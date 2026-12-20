@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Myth &amp; Metal – Card Forge</title>
+<title>Myth &amp; Metal</title>
+<link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Myth &amp; Metal"><meta name="theme-color" content="#0b0806">
 <meta name="claude:search" content="The Card Forge for the card game Myth &amp; Metal: a card designer where you edit a card's name, type, costs, stats, keywords and text and see the card redraw live from a template with a see-through parchment scroll, banner and stat hexes. Tap parts of the card to edit them, upload and crop art, and paint frame breaks.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Texturina:wght@500&family=Crimson+Pro:ital,wght@0,500;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya:wght@500;700;800&family=Texturina:wght@500&family=Crimson+Pro:ital,wght@0,500;0,700;0,800;1,500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#15100c;--pan:#211912;--pan2:#2b2118;--ln:#3d3024;--ink:#eee3cc;--dim:#a99a80;--gold:#d4a84b}
 *{box-sizing:border-box;min-width:0}
@@ -126,7 +128,7 @@ body.forge #menu,body:not(.forge) #app{display:none}
 <div id="dlg"><div><p id="dlgt"></p><div class="row"><button id="dlgn">Cancel</button><button id="dlgy" class="red">Delete</button></div></div></div>
 <script>
 {
-const VER="0.5.0";
+const VER="0.5.1";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item","Token"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -180,7 +182,7 @@ function maskOf(c,make){if(MASK[c.k])return Promise.resolve(MASK[c.k]);
  return blobImg(c.fb).then(i=>{if(MASK[c.k])return MASK[c.k];const m=mk();if(i)m.getContext("2d").drawImage(i,0,0,MW,MH);return m})}
 
 // ---------- card drawing (template) ----------
-const W=750,H=1050,cv=$("cv"),SER="'Crimson Pro',Georgia,serif";
+const W=750,H=1050,cv=$("cv"),SER="Alegreya,Georgia,serif",FLV="'Crimson Pro',Georgia,serif";
 let X=cv.getContext("2d"),HIT=[];const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
 // draws template picture n centred at x,y (w wide, height from the picture); false if there is none
 function pic(n,x,y,w,h){const i=TPL[n];if(!i)return false;h=h||w*i.height/i.width;X.drawImage(i,x-w/2,y-h/2,w,h);return true}
@@ -199,7 +201,7 @@ function hexP(x,y,r){const p=new Path2D();for(let i=0;i<6;i++){const a=Math.PI/3
 function bigNum(t,x,y,s,col){X.save();X.font=`800 ${s}px ${SER}`;X.textAlign="center";X.textBaseline="middle";X.lineJoin="round";X.lineWidth=s*.14;X.strokeStyle="#000";X.strokeText(t,x,y);X.fillStyle=col||"#fff";X.fillText(t,x,y);X.restore()}
 function hex(n,x,y,r,c1,c2,ic,v){if(!pic(n,x,y,r*2)){const p=hexP(x,y,r);X.save();X.shadowColor="#000";X.shadowBlur=8;const g=X.createLinearGradient(x,y-r,x,y+r);g.addColorStop(0,c1);g.addColorStop(1,c2);X.fillStyle=g;X.fill(p);X.restore();
  X.save();X.lineWidth=4;X.strokeStyle="#c9c1b4";X.stroke(p);X.lineWidth=2;X.strokeStyle="#000";X.stroke(hexP(x,y,r-4));X.clip(p);X.globalAlpha=.28;glyph(ic,x,y,r*1.1,"#fff");X.restore()}
- if(v!=="")bigNum(v,x,y+2,r*1.25)}
+ if(v!=="")bigNum(v,x,y+2,r*1.45)}
 function glyph(k,x,y,s,col){X.save();X.translate(x,y);X.fillStyle=X.strokeStyle=col;X.lineWidth=s*.08;const h=s/2;X.beginPath();
  if(k=="sword"){X.moveTo(-h*.7,h*.7);X.lineTo(h*.6,-h*.6);X.stroke();X.beginPath();X.moveTo(-h*.55,h*.25);X.lineTo(-h*.25,h*.55);X.stroke()}
  else if(k=="shield"){X.moveTo(0,-h*.8);X.lineTo(h*.7,-h*.5);X.lineTo(h*.55,h*.3);X.lineTo(0,h*.8);X.lineTo(-h*.55,h*.3);X.lineTo(-h*.7,-h*.5);X.closePath();X.stroke()}
@@ -217,6 +219,7 @@ function coin(x,y,d,kind,n){const k=KIND[kind]||KIND.GENERIC,r=d/2;
  if(n!=null)bigNum(String(n),x,y+1,d*.78,kind=="GENERIC"?"#16100a":"#fff")}
 function icon(k,x,y,s,dark){ // x = left, y = middle
  if(KIND[k])return coin(x+s/2,y,s,k,null);
+ if(k=="tribute"&&pic("cost_generic",x+s/2,y,s))return;
  if(pic("icon_"+k,x+s/2,y,s))return;
  X.save();X.translate(x+s/2,y);const h=s/2;X.lineWidth=s*.09;X.strokeStyle="#000";X.lineJoin="round";
  if(k=="defend"){const p=new Path2D();p.moveTo(0,-h);p.lineTo(h*.85,-h*.6);p.lineTo(h*.7,h*.25);p.lineTo(0,h);p.lineTo(-h*.7,h*.25);p.lineTo(-h*.85,-h*.6);p.closePath();const g=X.createLinearGradient(0,-h,0,h);g.addColorStop(0,"#9aa3ad");g.addColorStop(1,"#3a4048");X.fillStyle=g;X.fill(p);X.stroke(p)}
@@ -239,7 +242,7 @@ function parse(s,ul){const out=[];const re=new RegExp(CODE.source+"|\\n","g");le
   else out.push({br:1})}
  txt(s.slice(i));return out}
 function layout(toks,w,fs,b){const lh=fs*1.12,lines=[[]];let x=0;
- const font=t=>`${b.it&&!t.k?"italic ":""}${t.k?800:b.w} ${fs}px ${SER}`;
+ const font=t=>`${b.it&&!t.k?"italic ":""}${t.k?800:b.w} ${fs}px ${b.f||SER}`;
  for(const t of toks){if(t.br){lines.push([]);x=0;continue}
   if(t.i){const s=fs*.92;if(x+s>w&&x>0){lines.push([]);x=0}lines.at(-1).push({i:t.i,x:x+fs*.06,s});x+=s+fs*.18;continue}
   X.font=font(t);for(const p of t.s.split(/(\s+)/)){if(!p)continue;const pw=X.measureText(p).width;
@@ -254,8 +257,8 @@ function paint(L,x0,y0,w,dark,col,center){L.lines.forEach((ln,n)=>{const y=y0+n*
   if(!dark){X.lineJoin="round";X.lineWidth=parseFloat(t.f.match(/(\d+)px/)[1])*.2;X.strokeStyle="#000";X.strokeText(t.s,x,y)}
   X.fillStyle=c;X.fillText(t.s,x,y);if(t.u){if(!dark){X.fillStyle="#000";X.fillRect(x-1,y+2,t.w+2,6)}X.fillStyle=c;X.fillRect(x,y+3,t.w,3)}}})}
 function fit(t,w,f,s){for(;s>16;s--){X.font=f.replace("S",s);if(X.measureText(t).width<=w)break}return s}
-const fmt=v=>v==null||v===""?"":String(+(+v).toFixed(2));
-function banner(c){const n=banOf(c),col=BANC[n];if(!col)return;const w=150,h=152,pt=30;
+const BW=172,fmt=v=>v==null||v===""?"":String(+(+v).toFixed(2));
+function banner(c){const n=banOf(c),col=BANC[n];if(!col)return;const w=BW,h=150,pt=30;
  const bi=TPL["banner_"+n];if(bi){X.save();X.shadowColor="#000c";X.shadowBlur=12;X.shadowOffsetY=4;X.drawImage(bi,0,0,w,w*bi.height/bi.width);X.restore();return}
  const p=new Path2D();p.moveTo(0,0);p.lineTo(w,0);p.lineTo(w,h);p.lineTo(w/2,h+pt);p.lineTo(0,h);p.closePath();
  X.save();X.shadowColor="#000c";X.shadowBlur=12;X.shadowOffsetY=4;X.fillStyle=col;X.fill(p);X.restore();
@@ -263,14 +266,16 @@ function banner(c){const n=banOf(c),col=BANC[n];if(!col)return;const w=150,h=152
  X.strokeStyle="#0003";X.lineWidth=2;for(let x=8;x<w;x+=12){X.beginPath();X.moveTo(x,0);X.lineTo(x,h+pt);X.stroke()}X.restore();
  X.save();X.lineWidth=3;X.strokeStyle="#000a";X.stroke(p);X.restore()}
 function emblem(c,cx){const V=k=>fmt(c[k]),t=c.type;
- if(STATS[t]&&STATS[t][0][0]=="atk"){hex("hex_atk",cx-38,52,40,"#6b4a32","#2a1a10","sword",V("atk"));hex("hex_def",cx+38,52,40,"#5a7088","#1e2a38","shield",V("def"));hex(V("armor")!==""||!TPL.hex_armor_none?"hex_armor":"hex_armor_none",cx,120,40,"#4a3a1a","#1a1208","armor",V("armor"));return}
- if(t=="Equipment"){hex("hex_weapon",cx,64,52,"#5c5a58","#1c1b1a","sword",V("weapon_atk_bonus"));if(V("equip_def_bonus")!=="")hex("hex_def",cx+48,124,28,"#5a7088","#1e2a38","shield",V("equip_def_bonus"));return}
+ if(STATS[t]&&STATS[t][0][0]=="atk"){hex("hex_atk",cx-43,50,46,"#6b4a32","#2a1a10","sword",V("atk"));hex("hex_def",cx+43,50,46,"#5a7088","#1e2a38","shield",V("def"));hex(V("armor")!==""||!TPL.hex_armor_none?"hex_armor":"hex_armor_none",cx,124,46,"#4a3a1a","#1a1208","armor",V("armor"));return}
+ if(t=="Equipment"||t=="Item"){const b=[["hex_atk","#6b4a32","#2a1a10","sword","weapon_atk_bonus"],["hex_def","#5a7088","#1e2a38","shield","equip_def_bonus"],["hex_armor","#4a3a1a","#1a1208","armor","armor"]].filter(h=>V(h[4])!=="");
+  if(!b.length)b.push(["hex_item","#5c5a58","#1c1b1a","sword","x"]);const r=b.length>1?46:64;
+  b.forEach((h,i)=>hex(h[0],b.length>1?cx+(i-(b.length-1)/2)*86:cx,b.length>2&&i==2?124:r==64?72:50,r,h[1],h[2],h[3],V(h[4])));return}
  if(t=="Structure"){if(!pic("type_structure",cx,68,100)){X.save();X.shadowColor="#000";X.shadowBlur=8;X.fillStyle="#7a1414";X.strokeStyle="#e0c080";X.lineWidth=4;const p=new Path2D();p.moveTo(cx-36,112);p.lineTo(cx-36,34);p.lineTo(cx-24,34);p.lineTo(cx-24,22);p.lineTo(cx-8,22);p.lineTo(cx-8,34);p.lineTo(cx+8,34);p.lineTo(cx+8,22);p.lineTo(cx+24,22);p.lineTo(cx+24,34);p.lineTo(cx+36,34);p.lineTo(cx+36,112);p.closePath();X.fill(p);X.stroke(p);X.restore()}bigNum(V("structure_def"),cx,72,58);return}
- if(t=="Resource"){if(!pic("type_resource",cx,66,104))coin(cx,66,100,"FOOD",null);bigNum(String((c.produces||[]).length||1),cx,68,64);return}
+ if(t=="Resource"){const p=c.produces||[];coin(cx,72,124,p[0]||"FOOD",null);if(p.length>1||p[0]!="JEWEL")bigNum(String(p.length||1),cx,74,82);return}
  if(t=="Story"||t=="Event"){if(pic("type_"+t.toLowerCase(),cx,66,110)||pic("type_story",cx,66,110))return;X.save();X.translate(cx,66);X.fillStyle="#efe2c2";X.strokeStyle="#5a3a1a";X.lineWidth=3;X.fillRect(-40,-34,80,68);X.strokeRect(-40,-34,80,68);X.fillStyle="#c9b48c";for(const y of[-34,34]){X.beginPath();X.ellipse(0,y,46,9,0,0,7);X.fill();X.stroke()}X.fillStyle="#8a1a12";X.fillRect(-26,-14,52,4);X.fillRect(-26,-2,40,4);X.fillRect(-26,10,46,4);X.restore();return}
  if(t=="Trap"){if(pic("type_trap",cx,66,104))return;X.save();X.lineWidth=14;X.strokeStyle="#0f3a24";X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.lineWidth=6;X.strokeStyle="#8fd0a8";X.setLineDash([14,8]);X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.restore()}}
-function rarityMark(c){const r=c.rarity;if(!RNUM[r])return;const x=44,y=H-46;hit("rarity",x-32,y-34,64,68);
- if(pic("rarity_"+r.toLowerCase(),x,y,TPL["rarity_"+r.toLowerCase()]&&TPL["rarity_"+r.toLowerCase()].height>TPL["rarity_"+r.toLowerCase()].width*1.2?50:64))return;
+function rarityMark(c){const r=c.rarity;if(!RNUM[r])return;const x=46,y=H-58;hit("rarity",x-38,y-44,76,88);
+ if(pic("rarity_"+r.toLowerCase(),x,y,TPL["rarity_"+r.toLowerCase()]&&TPL["rarity_"+r.toLowerCase()].height>TPL["rarity_"+r.toLowerCase()].width*1.2?64:80))return;
  X.save();X.translate(x,y);X.shadowColor="#000";X.shadowBlur=6;
  if(r=="Gem"){const p=new Path2D();p.moveTo(0,-30);p.lineTo(20,-8);p.lineTo(14,24);p.lineTo(0,32);p.lineTo(-14,24);p.lineTo(-20,-8);p.closePath();const g=X.createLinearGradient(-20,-30,20,30);g.addColorStop(0,"#e6b8ff");g.addColorStop(.5,"#7a2ad0");g.addColorStop(1,"#2a0a50");X.fillStyle=g;X.fill(p);X.lineWidth=2;X.strokeStyle="#f0d8ff";X.stroke(p)}
  else{const n=r=="Gold"?8:r=="Steel"?10:7,R=28;const p=new Path2D();for(let i=0;i<n*2;i++){const a=Math.PI/n*i,rr=i%2?R*.72:R;p[i?"lineTo":"moveTo"](rr*Math.sin(a),-rr*Math.cos(a))}p.closePath();
@@ -286,24 +291,24 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
  if(mode=="o"){if(o)X.drawImage(o,0,0,W,H);else{X.fillStyle="#1d1611";X.fillRect(0,0,W,H);X.fillStyle="#a99a80";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("No old image for this card",W/2,H/2)}X.restore();return}
  X.fillStyle="#1d1611";X.fillRect(0,0,W,H);
  if(a)drawArt(X,c,a);else{X.fillStyle="#2a2018";for(let i=0;i<14;i++)X.fillRect(0,300+i*55,W,2);X.fillStyle="#7a6a55";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("Upload plain art",W/2,760)}
- const hasBan=!!BANC[banOf(c)]||!!STATS[c.type],ex=hasBan?166:24,ew=W-ex-16;
+ const hasBan=!!BANC[banOf(c)]||!!STATS[c.type]||c.type=="Item",ex=hasBan?BW+8:24,ew=W-ex-16;
  const fl=c.flavor_text||"",rt=c.rules_text||"";
  const nm=c.name||"Unnamed",sub=(c.subtype||"").split(",").map(s=>s.trim()).filter(Boolean),tline=(c.type=="General"?["General",...sub]:sub).map(s=>s+".").join(" ")||((c.type||"")+".");
- const FL=fl?layout(parse(fl),ew,25,{w:500}):null;
- const top=94;let sh=top+(FL?FL.h+4:0)+8;sh=Math.max(sh,hasBan?168:116);
+ const FL=fl?layout(parse(fl),ew,28,{w:500,f:FLV}):null;
+ const top=100;let sh=top+(FL?FL.h+4:0)+8;sh=Math.max(sh,hasBan?172:116);
  scroll(sh,c.k.length*97+13);
  // cost column under the scroll
  const coins=[],g=(c.cost||[]).filter(k=>k=="GENERIC").length;if(g)coins.push(["GENERIC",g]);(c.cost||[]).filter(k=>k!="GENERIC").forEach(k=>coins.push([k,null]));
- let cy=sh+44;const cy0=cy;coins.forEach(([k,n])=>{coin(42,cy,k=="GENERIC"?54:52,k,n);cy+=k=="GENERIC"?52:46});if(coins.length)hit("cost",10,cy0-30,64,cy-cy0+20);
- banner(c);if(hasBan)emblem(c,75);hit("stats",0,0,150,182);
+ let cy=sh+40;const cy0=cy;coins.forEach(([k,n])=>{coin(44,cy,62,k,n);cy+=70});if(coins.length)hit("cost",10,cy0-34,70,cy-cy0);
+ banner(c);if(hasBan)emblem(c,75);hit("stats",0,0,BW,182);
  // type badge, name, type line, flavor in the scroll
- X.font=`700 22px ${SER}`;X.textAlign="right";X.fillStyle="#2b1d10";X.fillText(c.type||"",W-14,24);hit("type",W-140,0,140,34);
- const ns=fit(nm,ew-70,`800 Spx ${SER}`,46);X.font=`800 ${ns}px ${SER}`;X.textAlign="left";X.fillStyle=NCOL[ncolOf(c)];X.fillText(nm,ex,44);hit("name",ex,0,ew-70,52);
- const ts=fit(tline,ew,`700 Spx ${SER}`,28);X.font=`700 ${ts}px ${SER}`;X.fillStyle="#1d140c";X.fillText(tline,ex,76);hit("sub",ex,54,ew,34);
+ X.font=`700 24px ${SER}`;X.textAlign="right";X.fillStyle="#2b1d10";X.fillText(c.type||"",W-36,28);hit("type",W-160,0,160,38);
+ const ns=fit(nm,ew-90,`800 Spx ${SER}`,50);X.font=`800 ${ns}px ${SER}`;X.textAlign="left";X.fillStyle=NCOL[ncolOf(c)];X.fillText(nm,ex,46);hit("name",ex,0,ew-70,52);
+ const ts=fit(tline,ew,`700 Spx ${SER}`,30);X.font=`700 ${ts}px ${SER}`;X.fillStyle="#1d140c";X.fillText(tline,ex,80);hit("sub",ex,56,ew,34);
  if(FL){paint(FL,ex,top-12,ew,1,"#2a1e12");hit("flavor",ex,top-12,ew,FL.h)}
  // rules text over the art
  const ry=sh+18;
- if(rt){const rx=coins.length?80:26,rw=W-rx-18,T=()=>parse(rt,{n:{},l:[],off:c.nou||[]});let R;if(c.rsz)R=layout(T(),rw,c.rsz,{w:700});else for(let fs=38;fs>=22;fs--){R=layout(T(),rw,fs,{w:700});if(R.h<H-ry-240)break}
+ if(rt){const rx=coins.length?84:26,rw=W-rx-18,T=()=>parse(rt,{n:{},l:[],off:c.nou||[]});let R;if(c.rsz)R=layout(T(),rw,c.rsz,{w:700});else for(let fs=44;fs>=22;fs--){R=layout(T(),rw,fs,{w:700});if(R.h<H-ry-240)break}
   const lo=Math.max(ry,H-58-R.h),y=Math.round(lo-(lo-ry)*(c.rp??100)/100);paint(R,rx,y,rw,0,"#fff");hit("rules",rx,y,rw,R.h)}
  // frame break: the art painted back on top where the mask is
  if(a&&m){const o2=OFF.getContext("2d");o2.globalCompositeOperation="source-over";o2.clearRect(0,0,W,H);drawArt(o2,c,a);o2.globalCompositeOperation="destination-in";o2.drawImage(m,0,0,W,H);o2.globalCompositeOperation="source-over";X.drawImage(OFF,0,0)}
@@ -485,7 +490,7 @@ function upgrade(c){if(c.ob&&c.credit===undefined)c.credit="temp ai gen";for(con
  const ed=await DB.all("c").catch(()=>[]),byK={};(ed||[]).forEach(c=>byK[c.k]=c);
  C=base.map(c=>{const k=slug(c.name),e=byK[k];if(e&&e.art===undefined&&c.art)e.art=c.art;return upgrade(e?Object.assign(e,{ob:1}):Object.assign(c,{k,ob:1}))});
  const seen=new Set(C.map(c=>c.k));Object.values(byK).forEach(c=>{if(!seen.has(c.k))C.push(upgrade(c))});
- drawList();await Promise.all([document.fonts.load(`800 44px 'Crimson Pro'`),document.fonts.load(`700 30px 'Crimson Pro'`),document.fonts.load(`500 30px 'Crimson Pro'`),document.fonts.load(`italic 500 30px 'Crimson Pro'`)]).catch(()=>{});
+ drawList();await Promise.all([document.fonts.load(`800 44px Alegreya`),document.fonts.load(`700 30px Alegreya`),document.fonts.load(`700 30px 'Crimson Pro'`),document.fonts.load(`500 30px 'Crimson Pro'`),document.fonts.load(`italic 500 30px 'Crimson Pro'`)]).catch(()=>{});
  const f=C.find(c=>!c.del);if(f&&innerWidth>820)openCard(f);else drawList()})();
 }
 </script>
