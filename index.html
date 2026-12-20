@@ -6,7 +6,7 @@
 <title>Myth &amp; Metal – Card Forge</title>
 <meta name="claude:search" content="The Card Forge for the card game Myth &amp; Metal: a card designer where you edit a card's name, type, costs, stats, keywords and text and see the card redraw live from a template with a see-through parchment scroll, banner and stat hexes. Tap parts of the card to edit them, upload and crop art, and paint frame breaks.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Crimson+Pro:ital,wght@0,500;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Texturina:wght@500&family=Crimson+Pro:ital,wght@0,500;0,700;0,800;1,500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#15100c;--pan:#211912;--pan2:#2b2118;--ln:#3d3024;--ink:#eee3cc;--dim:#a99a80;--gold:#d4a84b}
 *{box-sizing:border-box;min-width:0}
@@ -99,7 +99,7 @@ label{display:block;font-size:13px;color:var(--dim)}label>*{margin-top:3px}
 <div id="dlg"><div><p id="dlgt"></p><div class="row"><button id="dlgn">Cancel</button><button id="dlgy" class="red">Delete</button></div></div></div>
 <script>
 {
-const VER="0.3.0";
+const VER="0.4.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item","Token"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -110,13 +110,15 @@ const KEYW=["RUSH","GUARD","FLANK","RANGED","INFANTRY","CAVALRY","PIERCE","DEPLO
 const KVAL={GUARD:"Human",PIERCE:"1",IMPENDING:"3",UPKEEP:"1",HEAL:"1"};
 // supply kinds: coin colour, rim, letter
 const KIND={GENERIC:["#efe6d2","#3a2e22",""],FOOD:["#b3241c","#e0b45a","F"],STEEL:["#7f8c99","#d6dde3","S"],COIN:["#b07a22","#f0cf7a","C"],JADE:["#23804f","#9fe0b8","J"],GOLD:["#e2b437","#fff0b0","G"],GLASS:["#ffffff","#e9f4ff",""],WATER:["#3768bd","#b8d4ff","W"],X:["#6b4b9a","#d8c4ff","X"],JEWEL:["#9a3fd0","#efc8ff","✦"]};
-const BANC={red:"#9b1b1b",green:"#1f6b45",black:"#1f1d22",blue:"#1d4a86",purple:"#5a2a7a",gold:"#a87a1c",none:""};
+const BANC={red:"#9b1b1b",green:"#1f6b45",black:"#1f1d22",grey:"#55504a",blue:"#1d4a86",purple:"#5a2a7a",gold:"#a87a1c",none:""};
 const NCOL={brown:"#1d140c",red:"#8e1010",gold:"#9a6a08"},ncolOf=c=>NCOL[c.ncol]?c.ncol:c.type=="General"?"red":"brown";
 const banOf=c=>c.ban||(c.type=="General"?"black":c.type=="Trap"?"green":c.type=="Equipment"||c.type=="Item"?"none":"red");
 const STATS={Unit:[["atk","ATK"],["def","DEF"],["armor","Armor"]],General:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Vehicle:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Token:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Equipment:[["weapon_atk_bonus","ATK bonus"],["equip_def_bonus","DEF bonus"]],Structure:[["structure_def","Structure DEF"]]};
 // #codes in text. w = word in keyword style (c colour over art, d colour on the scroll), u = underlined word, i = icon
 const SYM={rush:{w:"Rush",c:"#ff2a1f",d:"#b3120c"},swift:{w:"Flank",c:"#ffd21a",d:"#a87a00"},flank:{w:"Flank",c:"#ffd21a",d:"#a87a00"},ranged:{w:"Ranged",c:"#5fd84a",d:"#2c7a1e"},deploy:{w:"Deploy",c:"#55a8ff",d:"#1d5c9c"},war:{w:"War",c:"#ff4a3a",d:"#a01d14"},wager:{w:"Wager",c:"#f0c050",d:"#7a5a12"},upkeep:{w:"Upkeep",c:"#c89aff",d:"#6a4b8c"},heal:{w:"Heal",c:"#4fe07a",d:"#1f7d43"},ambush:{w:"Ambush",c:"#b8a0ff",d:"#4b3b6e"},defeated:{w:"Defeated",c:"#ff8a7a",d:"#6b1d1d"},impending:{w:"Impending",c:"#ffa040",d:"#7a3b10"},pierce:{w:"Pierce",c:"#ff7a4a",d:"#7a2c18"},nito:{w:"Nitō",c:"#ff3d8f",d:"#b0145a"},guardhuman:{w:"Guard Human",c:"#7cc4ff",d:"#2c5a7a"},guardsamurai:{w:"Guard Samurai",c:"#7cc4ff",d:"#2c5a7a"},guard:{w:"Guard",c:"#7cc4ff",d:"#2c5a7a"},spy:{w:"Spy",u:1},find:{w:"Find",u:1},cleave:{w:"Cleave",c:"#ff7a4a",d:"#7a2c18"},provoke:{w:"Provoke",c:"#ff4a3a",d:"#a01d14"},infantry:{w:"Infantry",c:"#e8d08a",d:"#5a4a2a"},cavalry:{w:"Cavalry",c:"#e8d08a",d:"#5a4a2a"},leech:{w:"Leech",c:"#ff5a8a",d:"#6b1d3b"},excavate:{w:"Excavate",c:"#f0d070",d:"#6b5a2a"},defendwith:{w:"Defend with",u:1},structureUse:{w:"Structure. Use",u:1},
  draw:{i:"draw"},defend:{i:"defend"},exhausted:{i:"exhausted"},grave:{i:"grave"},sacrifice:{i:"sacrifice"},tribute:{i:"tribute"},food:{i:"FOOD"},steel:{i:"STEEL"},coin:{i:"COIN"},jade:{i:"JADE"},gold:{i:"GOLD"},glass:{i:"GLASS"},water:{i:"WATER"},jewel:{i:"JEWEL"}};
+// words underlined on their own in rules text; a card can turn single ones off (c.nou: "word#n")
+const ULW=/\b(take control|activate|act|attack|atk|awaken|consume|create|deal|deck|defends?|destroy(?:ed)?|discard|dmg|draws?|equip|exhausted|flip|gains?|general|grave|heal|hp|imprison|kami|negate|ninja|pay|prison|res|resources?|sacrifice|send|shuffle|spy|story|summon|target(?:'s|’s)?|units?|use|vehicles?)\b/gi;
 const INS=["#rush","#swift","#ranged","#deploy","#war","#upkeep","#heal","#ambush","#defeated","#impending","#pierce","#nito","#draw","#find","#spy","#defend","#exhausted","#grave","#sacrifice","#tribute","#food","#jade","#glass","#steel","#coin","#gold","#jewel","[Word]","__"];
 // Template pictures: every name in tpl/list.json is loaded from tpl/<name>.webp and drawn instead of the stand-in drawn in code.
 const TPL={};
@@ -193,8 +195,10 @@ function icon(k,x,y,s,dark){ // x = left, y = middle
  else if(k=="tribute"){X.fillStyle="#6a4b8c";X.fillRect(-h*.7,-h*.55,h*.8,h*1.1);X.strokeRect(-h*.7,-h*.55,h*.8,h*1.1);X.fillStyle="#c8b090";X.fillRect(-h*.05,-h*.75,h*.8,h*1.1);X.strokeRect(-h*.05,-h*.75,h*.8,h*1.1)}
  X.restore()}
 // text -> tokens. Codes: #word or $word (+digits), {KEY:Text}, [Word], __ or newline
-function parse(s){const out=[];const re=/[#$]([A-Za-zō]+)(\d*)|\{([^}:]*):([^}]*)\}|\[([^\]]*)\]|__|\n/g;let i=0,m;
- const txt=t=>{if(t)out.push({s:t})};
+function parse(s,ul){const out=[];const re=/[#$]([A-Za-zō]+)(\d*)|\{([^}:]*):([^}]*)\}|\[([^\]]*)\]|__|\n/g;let i=0,m;
+ const txt=t=>{if(!t)return;if(!ul){out.push({s:t});return}let j=0,m;ULW.lastIndex=0;
+  while(m=ULW.exec(t)){if(m.index>j)out.push({s:t.slice(j,m.index)});const w=m[0].toLowerCase(),n=ul.n[w]=(ul.n[w]||0)+1,key=w+"#"+n;ul.l.push(key);out.push(ul.off.includes(key)?{s:m[0]}:{s:m[0],u:1});j=m.index+m[0].length}
+  if(j<t.length)out.push({s:t.slice(j)})};
  while(m=re.exec(s)){txt(s.slice(i,m.index));i=re.lastIndex;
   if(m[1]){const y=SYM[m[1]]||SYM[m[1].toLowerCase()];if(y&&y.i)out.push({i:y.i});else if(y&&y.u)out.push({s:y.w,u:1});else out.push({s:y?y.w:m[1][0].toUpperCase()+m[1].slice(1),k:y||{c:"#f0b23a",d:"#7a4a10"}});if(m[2])out.push({s:(y&&y.i?"":" ")+m[2]})}
   else if(m[3]!==undefined)out.push({s:m[4],k:SYM[m[3].toLowerCase()]||{c:"#f0b23a",d:"#7a4a10"}});
@@ -266,11 +270,12 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
  if(FL){paint(FL,ex,top-12,ew,1,"#2a1e12");hit("flavor",ex,top-12,ew,FL.h)}
  // rules text over the art
  const ry=sh+18;
- if(rt){const rx=coins.length?80:26,rw=W-rx-18;let R;if(c.rsz)R=layout(parse(rt),rw,c.rsz,{w:700});else for(let fs=38;fs>=22;fs--){R=layout(parse(rt),rw,fs,{w:700});if(R.h<H-ry-240)break}paint(R,rx,ry,rw,0,"#fff");hit("rules",rx,ry,rw,R.h)}
+ if(rt){const rx=coins.length?80:26,rw=W-rx-18,T=()=>parse(rt,{n:{},l:[],off:c.nou||[]});let R;if(c.rsz)R=layout(T(),rw,c.rsz,{w:700});else for(let fs=38;fs>=22;fs--){R=layout(T(),rw,fs,{w:700});if(R.h<H-ry-240)break}
+  const lo=Math.max(ry,H-58-R.h),y=Math.round(lo-(lo-ry)*(c.rp??100)/100);paint(R,rx,y,rw,0,"#fff");hit("rules",rx,y,rw,R.h)}
  // frame break: the art painted back on top where the mask is
  if(a&&m){const o2=OFF.getContext("2d");o2.globalCompositeOperation="source-over";o2.clearRect(0,0,W,H);drawArt(o2,c,a);o2.globalCompositeOperation="destination-in";o2.drawImage(m,0,0,W,H);o2.globalCompositeOperation="source-over";X.drawImage(OFF,0,0)}
  rarityMark(c);
- const cr=c.credit??"";if(cr){X.font=`500 28px ${SER}`;X.textAlign="center";X.lineWidth=5;X.lineJoin="round";X.strokeStyle="#000a";X.strokeText(cr,W/2,H-16);X.fillStyle="#fff";X.fillText(cr,W/2,H-16)}hit("credit",W/2-160,H-50,320,50);
+ const cr=c.credit??"";if(cr){X.font="500 26px Texturina,serif";X.textAlign="center";X.lineWidth=5;X.lineJoin="round";X.strokeStyle="#000a";X.strokeText(cr,W/2,H-16);X.fillStyle="#fff";X.fillText(cr,W/2,H-16)}hit("credit",W/2-160,H-50,320,50);
  const bc=BANC[banOf(c)];if(bc){X.fillStyle=bc;X.fillRect(0,H-7,W,7)}
  if(fbMode&&m){const o2=OFF.getContext("2d");o2.clearRect(0,0,W,H);o2.fillStyle="#ff2020";o2.fillRect(0,0,W,H);o2.globalCompositeOperation="destination-in";o2.drawImage(m,0,0,W,H);o2.globalCompositeOperation="source-over";X.globalAlpha=.45;X.drawImage(OFF,0,0);X.globalAlpha=1}
  X.restore()}
@@ -319,7 +324,9 @@ function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim())
   <h2>Rules text</h2><div class="ins" id="ins">${INS.map(s=>`<button data-i="${esc(s)}">${esc(s)}</button>`).join("")}</div>
   <textarea id="f_rules">${esc(c.rules_text||"")}</textarea>
   <div class="note">Tap a code to put it in at the cursor: #rush shows as a keyword, #food as an icon, [Find] underlined, __ starts a new line.</div>
-  <label style="width:auto;display:inline-block">Rules text size${sel("f_rsz",[["","Auto"],...[22,24,26,28,30,32,34,36,38,40].map(n=>[n,n])],c.rsz||"")}</label>
+  <div class="nr"><label style="width:auto">Rules text size${sel("f_rsz",[["","Auto"],...[22,24,26,28,30,32,34,36,38,40].map(n=>[n,n])],c.rsz||"")}</label>
+  <label style="width:auto">Position (100 top, 0 bottom)<span class="kv"><button data-rp="-1" aria-label="Lower">−</button><input id="f_rp" type="number" min="0" max="100" inputmode="numeric" value="${c.rp??100}" style="width:64px"><button data-rp="1" aria-label="Higher">+</button></span></label></div>
+  <div id="uls"></div>
   <h2>Flavor text</h2><textarea id="f_flavor">${esc(c.flavor_text||"")}</textarea></div>
  <div class="pane" data-p="kw"><div class="chips" id="kws">${KEYW.map(k=>{const on=kwOn(k);return`<span class="kv"><button class="chip${on?" on":""}" data-k="${esc(k)}">${esc(k[0]+k.slice(1).toLowerCase())}</button>${on&&k in KVAL?`<input data-kv="${esc(k)}" value="${esc(on.split(":")[1]||"")}" aria-label="${esc(k)} value">`:""}</span>`}).join("")}</div>
   <div class="note">Keywords tell the game what the card does. Show them on the card with codes in the rules text.</div></div>
@@ -327,7 +334,7 @@ function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim())
  <div class="pane" data-p="narr"><div class="note">Voice clips the card plays. Death also plays when an effect removes the card. The text box is for writing the line down.</div>
   ${NARR.map(([k,l])=>`<div class="nr"><b>${l}</b><textarea data-r="${k}" aria-label="${l} line">${esc(n[k]||"")}</textarea><button data-up="${k}">${n[k+"A"]?"Replace clip":"Upload clip"}</button>${n[k+"A"]?`<button data-pl="${k}">Play</button><button data-rm="${k}" aria-label="Remove clip">✕</button>`:""}</div>`).join("")}
   <input id="afile" type="file" accept="audio/*" hidden></div>`;
- showTab(tab)}
+ drawUl();showTab(tab)}
 function grow(){$("form").querySelectorAll(".pane.on textarea").forEach(t=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"})}
 function showTab(t){tab=t;$("form").querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p==t));$("form").querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));grow()}
 const kinds=Object.keys(KIND);
@@ -342,6 +349,7 @@ const F2={f_name:"name",f_type:"type",f_rarity:"rarity",f_faction:"faction",f_ru
 $("form").addEventListener("input",e=>{const t=e.target;
  if(F2[t.id]){cur[F2[t.id]]=t.value;if(t.id=="f_name")cur.id=t.value}
  else if(t.id=="f_rsz"){if(t.value)cur.rsz=+t.value;else delete cur.rsz}
+ else if(t.id=="f_rp"){setRp(t.value);return}
  else if(t.id=="afile"){const f=t.files[0],k=t.dataset.k;t.value="";if(f&&k){const id="a"+Date.now().toString(36);DB.put("i",id,f).then(()=>{cur.narr=cur.narr||{};cur.narr[k+"A"]=id;changed(true)})}return}
  else if(t.dataset.n)cur[t.dataset.n]=num(t.value);
  else if(t.dataset.r){cur.narr=cur.narr||{};cur.narr[t.dataset.r]=t.value}
@@ -354,12 +362,18 @@ $("form").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
  else if(b.dataset.i!==undefined){const ta=$("f_rules"),s=ta.selectionStart??ta.value.length,ins=b.dataset.i;ta.value=ta.value.slice(0,s)+ins+ta.value.slice(ta.selectionEnd??s);ta.focus();ta.selectionStart=ta.selectionEnd=s+ins.length;cur.rules_text=ta.value;grow();changed()}
  else if(b.id=="addc"){$("costs").insertAdjacentHTML("beforeend",costRow("GENERIC",1));readCost();changed()}
  else if(b.id=="addp"){$("prods").insertAdjacentHTML("beforeend",prodRow("FOOD"));readCost();changed()}
+ else if(b.dataset.rp){setRp((cur.rp??100)+ +b.dataset.rp);$("f_rp").value=cur.rp}
+ else if(b.dataset.ul){const o=cur.nou=cur.nou||[],i=o.indexOf(b.dataset.ul);if(i<0)o.push(b.dataset.ul);else o.splice(i,1);if(!o.length)delete cur.nou;changed()}
  else if(b.dataset.nc){cur.ncol=b.dataset.nc;changed(true)}
  else if(b.dataset.up){const f=$("afile");f.dataset.k=b.dataset.up;f.click()}
  else if(b.dataset.pl){DB.get("i",cur.narr[b.dataset.pl+"A"]).then(bl=>{if(bl){const a=new Audio(URL.createObjectURL(bl));a.play().catch(()=>{})}})}
  else if(b.dataset.rm){delete cur.narr[b.dataset.rm+"A"];changed(true)}
  else if(b.hasAttribute("data-x")){b.parentNode.remove();readCost();changed()}});
-let sT=0;function changed(re){$("saved").textContent="Saving…";if(re){const y=$("main").scrollTop;drawForm();$("main").scrollTop=y}render();drawList();clearTimeout(sT);sT=setTimeout(save,500)}
+function setRp(v){v=Math.max(0,Math.min(100,Math.round(+v)));if(isNaN(v))return;if(v==100)delete cur.rp;else cur.rp=v;changed()}
+// chips for the words underlined on their own; tap one to turn its underline off or on
+function drawUl(){const u=$("uls");if(!u)return;const ul={n:{},l:[],off:[]};parse(cur.rules_text||"",ul);const off=cur.nou||[];
+ u.innerHTML=ul.l.length?`<div class="note">Underlined on their own (tap to turn one off):</div><div class="chips">${ul.l.map(k=>`<button class="chip${off.includes(k)?"":" on"}" data-ul="${esc(k)}">${esc(k.split("#")[0])}${ul.n[k.split("#")[0]]>1?" "+k.split("#")[1]:""}</button>`).join("")}</div>`:""}
+let sT=0;function changed(re){$("saved").textContent="Saving…";if(re){const y=$("main").scrollTop;drawForm();$("main").scrollTop=y}drawUl();render();drawList();clearTimeout(sT);sT=setTimeout(save,500)}
 function save(){const c=cur;c.ed=Date.now();return DB.put("c",c.k,JSON.parse(JSON.stringify(c))).then(()=>{if(c==cur)$("saved").textContent="Saved on this device"})}
 $("rev").onclick=()=>{if(!cur)return;const o=JSON.parse(orig);Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,o);delete MASK[cur.k];drawForm();setMode();changed()};
 $("back").onclick=()=>{fbOff();document.body.classList.remove("open")};
