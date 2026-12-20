@@ -128,7 +128,7 @@ body.forge #menu,body:not(.forge) #app{display:none}
 <div id="dlg"><div><p id="dlgt"></p><div class="row"><button id="dlgn">Cancel</button><button id="dlgy" class="red">Delete</button></div></div></div>
 <script>
 {
-const VER="0.5.1";
+const VER="0.5.2";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item","Token"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -143,7 +143,7 @@ const BANC={red:"#9b1b1b",green:"#1f6b45",black:"#1f1d22",grey:"#55504a",purple:
 const NCOL={brown:"#1d140c",red:"#8e1010",gold:"#9a6a08"},ncolOf=c=>NCOL[c.ncol]?c.ncol:c.type=="General"?"red":"brown";
 // banner colour by faction (owner: Neutral black, Yamato red, Americas green, Order grey)
 const FBAN={Neutral:"black",Yamato:"red",Americas:"green",Order:"grey",Imperium:"purple",Egyptica:"gold"};
-const banOf=c=>c.ban||(c.type=="Equipment"||c.type=="Item"?"none":FBAN[c.faction]||"black");
+const banOf=c=>c.ban||FBAN[c.faction]||"black";
 const STATS={Unit:[["atk","ATK"],["def","DEF"],["armor","Armor"]],General:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Vehicle:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Token:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Equipment:[["weapon_atk_bonus","ATK bonus"],["equip_def_bonus","DEF bonus"]],Structure:[["structure_def","Structure DEF"]]};
 // #codes in text. w = word in keyword style (c colour over art, d colour on the scroll), u = underlined word, i = icon
 const SYM={rush:{w:"Rush",c:"#ff2a1f",d:"#b3120c"},swift:{w:"Flank",c:"#ffd21a",d:"#a87a00"},flank:{w:"Flank",c:"#ffd21a",d:"#a87a00"},ranged:{w:"Ranged",c:"#5fd84a",d:"#2c7a1e"},deploy:{w:"Deploy",c:"#55a8ff",d:"#1d5c9c"},war:{w:"War",c:"#ff4a3a",d:"#a01d14"},wager:{w:"Wager",c:"#f0c050",d:"#7a5a12"},upkeep:{w:"Upkeep",c:"#c89aff",d:"#6a4b8c"},heal:{w:"Heal",c:"#4fe07a",d:"#1f7d43"},ambush:{w:"Ambush",c:"#b8a0ff",d:"#4b3b6e"},defeated:{w:"Defeated",c:"#ff8a7a",d:"#6b1d1d"},impending:{w:"Impending",c:"#ffa040",d:"#7a3b10"},pierce:{w:"Pierce",c:"#ff7a4a",d:"#7a2c18"},nito:{w:"Nitō",c:"#ff3d8f",d:"#b0145a"},guardhuman:{w:"Guard Human",c:"#7cc4ff",d:"#2c5a7a"},guardsamurai:{w:"Guard Samurai",c:"#7cc4ff",d:"#2c5a7a"},guard:{w:"Guard",c:"#7cc4ff",d:"#2c5a7a"},spy:{w:"Spy",u:1},find:{w:"Find",u:1},cleave:{w:"Cleave",c:"#ff7a4a",d:"#7a2c18"},provoke:{w:"Provoke",c:"#ff4a3a",d:"#a01d14"},infantry:{w:"Infantry",c:"#e8d08a",d:"#5a4a2a"},cavalry:{w:"Cavalry",c:"#e8d08a",d:"#5a4a2a"},leech:{w:"Leech",c:"#ff5a8a",d:"#6b1d3b"},excavate:{w:"Excavate",c:"#f0d070",d:"#6b5a2a"},defendwith:{w:"Defend with",u:1},structureUse:{w:"Structure. Use",u:1},
@@ -271,7 +271,7 @@ function emblem(c,cx){const V=k=>fmt(c[k]),t=c.type;
   if(!b.length)b.push(["hex_item","#5c5a58","#1c1b1a","sword","x"]);const r=b.length>1?46:64;
   b.forEach((h,i)=>hex(h[0],b.length>1?cx+(i-(b.length-1)/2)*86:cx,b.length>2&&i==2?124:r==64?72:50,r,h[1],h[2],h[3],V(h[4])));return}
  if(t=="Structure"){if(!pic("type_structure",cx,68,100)){X.save();X.shadowColor="#000";X.shadowBlur=8;X.fillStyle="#7a1414";X.strokeStyle="#e0c080";X.lineWidth=4;const p=new Path2D();p.moveTo(cx-36,112);p.lineTo(cx-36,34);p.lineTo(cx-24,34);p.lineTo(cx-24,22);p.lineTo(cx-8,22);p.lineTo(cx-8,34);p.lineTo(cx+8,34);p.lineTo(cx+8,22);p.lineTo(cx+24,22);p.lineTo(cx+24,34);p.lineTo(cx+36,34);p.lineTo(cx+36,112);p.closePath();X.fill(p);X.stroke(p);X.restore()}bigNum(V("structure_def"),cx,72,58);return}
- if(t=="Resource"){const p=c.produces||[];coin(cx,72,124,p[0]||"FOOD",null);if(p.length>1||p[0]!="JEWEL")bigNum(String(p.length||1),cx,74,82);return}
+ if(t=="Resource"){const p=(c.produces||[]).slice(0,3),n=p.length||1,d=n>1?78:124;(p.length?p:["FOOD"]).forEach((k,i)=>coin(cx+(i-(n-1)/2)*(d*.62),n>1?62+i%2*44:72,d,k,null));return}
  if(t=="Story"||t=="Event"){if(pic("type_"+t.toLowerCase(),cx,66,110)||pic("type_story",cx,66,110))return;X.save();X.translate(cx,66);X.fillStyle="#efe2c2";X.strokeStyle="#5a3a1a";X.lineWidth=3;X.fillRect(-40,-34,80,68);X.strokeRect(-40,-34,80,68);X.fillStyle="#c9b48c";for(const y of[-34,34]){X.beginPath();X.ellipse(0,y,46,9,0,0,7);X.fill();X.stroke()}X.fillStyle="#8a1a12";X.fillRect(-26,-14,52,4);X.fillRect(-26,-2,40,4);X.fillRect(-26,10,46,4);X.restore();return}
  if(t=="Trap"){if(pic("type_trap",cx,66,104))return;X.save();X.lineWidth=14;X.strokeStyle="#0f3a24";X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.lineWidth=6;X.strokeStyle="#8fd0a8";X.setLineDash([14,8]);X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.restore()}}
 function rarityMark(c){const r=c.rarity;if(!RNUM[r])return;const x=46,y=H-58;hit("rarity",x-38,y-44,76,88);
@@ -291,7 +291,7 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
  if(mode=="o"){if(o)X.drawImage(o,0,0,W,H);else{X.fillStyle="#1d1611";X.fillRect(0,0,W,H);X.fillStyle="#a99a80";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("No old image for this card",W/2,H/2)}X.restore();return}
  X.fillStyle="#1d1611";X.fillRect(0,0,W,H);
  if(a)drawArt(X,c,a);else{X.fillStyle="#2a2018";for(let i=0;i<14;i++)X.fillRect(0,300+i*55,W,2);X.fillStyle="#7a6a55";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("Upload plain art",W/2,760)}
- const hasBan=!!BANC[banOf(c)]||!!STATS[c.type]||c.type=="Item",ex=hasBan?BW+8:24,ew=W-ex-16;
+ const hasBan=!!BANC[banOf(c)]||!!STATS[c.type],ex=hasBan?BW+8:24,ew=W-ex-16;
  const fl=c.flavor_text||"",rt=c.rules_text||"";
  const nm=c.name||"Unnamed",sub=(c.subtype||"").split(",").map(s=>s.trim()).filter(Boolean),tline=(c.type=="General"?["General",...sub]:sub).map(s=>s+".").join(" ")||((c.type||"")+".");
  const FL=fl?layout(parse(fl),ew,28,{w:500,f:FLV}):null;
@@ -300,7 +300,7 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
  // cost column under the scroll
  const coins=[],g=(c.cost||[]).filter(k=>k=="GENERIC").length;if(g)coins.push(["GENERIC",g]);(c.cost||[]).filter(k=>k!="GENERIC").forEach(k=>coins.push([k,null]));
  let cy=sh+40;const cy0=cy;coins.forEach(([k,n])=>{coin(44,cy,62,k,n);cy+=70});if(coins.length)hit("cost",10,cy0-34,70,cy-cy0);
- banner(c);if(hasBan)emblem(c,75);hit("stats",0,0,BW,182);
+ banner(c);if(hasBan)emblem(c,BW/2);hit("stats",0,0,BW,182);
  // type badge, name, type line, flavor in the scroll
  X.font=`700 24px ${SER}`;X.textAlign="right";X.fillStyle="#2b1d10";X.fillText(c.type||"",W-36,28);hit("type",W-160,0,160,38);
  const ns=fit(nm,ew-90,`800 Spx ${SER}`,50);X.font=`800 ${ns}px ${SER}`;X.textAlign="left";X.fillStyle=NCOL[ncolOf(c)];X.fillText(nm,ex,46);hit("name",ex,0,ew-70,52);
@@ -376,7 +376,8 @@ function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim())
 function grow(){$("form").querySelectorAll(".pane.on textarea").forEach(t=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"})}
 function showTab(t){tab=t;$("form").querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p==t));$("form").querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));grow()}
 const kinds=Object.keys(KIND);
-const costRow=(k,n)=>`<div class="cr"><input type="number" min="1" inputmode="numeric" value="${n}" aria-label="Amount">${sel("",kinds,k)}<button data-x aria-label="Remove">✕</button></div>`;
+const kindOpts=kinds.map(k=>[k,k=="GENERIC"?"TRIBUTE":k]);
+const costRow=(k,n)=>`<div class="cr"><input type="number" min="1" inputmode="numeric" value="${n}" aria-label="Amount">${sel("",kindOpts,k)}<button data-x aria-label="Remove">✕</button></div>`;
 const prodRow=k=>`<div class="cr">${sel("",kinds,k)}<button data-x aria-label="Remove">✕</button></div>`;
 function readCost(){cur.cost=[];$("costs").querySelectorAll(".cr").forEach(r=>{const n=Math.max(0,Math.min(20,parseInt(r.querySelector("input").value)||0)),k=r.querySelector("select").value;for(let i=0;i<n;i++)cur.cost.push(k)});if($("prods"))cur.produces=[...$("prods").querySelectorAll("select")].map(s=>s.value)}
 function readSubs(){const on=[...$("subs").querySelectorAll(".on")].map(b=>b.dataset.s),o=$("f_osub").value.split(",").map(s=>s.trim()).filter(Boolean);cur.subtype=[...on,...o].join(", ")}
