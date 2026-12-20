@@ -12,14 +12,14 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
-button{background:var(--pan2);border:1px solid var(--ln);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button{background:var(--pan2);border:1px solid var(--ln);border-radius:8px;padding:6px 11px;min-height:38px;cursor:pointer}
 button:hover{border-color:var(--gold)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 button:disabled{opacity:.45;cursor:default}
-input,select,textarea{background:#120d09;border:1px solid var(--ln);border-radius:7px;padding:8px 10px;font-size:16px;width:100%}
+input,select,textarea{background:#120d09;border:1px solid var(--ln);border-radius:7px;padding:6px 9px;font-size:16px;width:100%}
 input[type=color]{padding:2px;height:40px;width:60px}
 textarea{resize:none;overflow:hidden;min-height:44px;font-family:"Crimson Pro",Georgia,serif;font-size:18px;line-height:1.35}
 h1{font:800 22px/1.1 Cinzel,serif;color:var(--gold);margin:0}
-h2{font:600 15px/1.2 Cinzel,serif;color:var(--gold);margin:16px 0 8px}
+h2{font:600 15px/1.2 Cinzel,serif;color:var(--gold);margin:12px 0 6px}
 #app{display:grid;grid-template-columns:270px minmax(0,1fr);height:100vh}
 #side{background:var(--pan);border-right:1px solid var(--ln);display:flex;flex-direction:column;padding:14px;gap:8px;overflow:hidden}
 #side .row{display:flex;gap:6px}
@@ -38,13 +38,15 @@ h2{font:600 15px/1.2 Cinzel,serif;color:var(--gold);margin:16px 0 8px}
 .seg{display:flex;border:1px solid var(--ln);border-radius:8px;overflow:hidden}
 .seg button{flex:1;border:0;border-radius:0;background:transparent}.seg button.on{background:#3a2a17;color:var(--gold)}
 .note{color:var(--dim);font-size:13px;margin:6px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.grid{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end}.grid label{flex:0 0 auto}.grid select{width:auto;min-width:96px}.grid .wide{flex:1 1 240px}
+.num input{width:64px}.row2{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:flex-start}
+.nr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}.nr b{width:56px;font-weight:600;color:var(--dim)}.nr textarea{flex:1 1 200px;min-height:38px;font-size:16px}.nr audio{display:none}
 label{display:block;font-size:13px;color:var(--dim)}label>*{margin-top:3px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{min-height:34px;padding:5px 10px;border-radius:17px;font-size:14px}
 .chip.on{background:#4a3417;border-color:var(--gold);color:#fff}
 .kv{display:inline-flex;gap:4px;align-items:center}.kv input{width:90px;padding:5px 8px;font-size:15px}
-.cr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.cr input{width:80px}.cr select{width:150px}
+.cr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.cr input{width:60px}.cr select{width:120px}
 .ins{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.ins button{min-height:30px;padding:2px 8px;font-size:13px}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
 #tabs{position:sticky;top:-16px;z-index:2;background:var(--bg);padding:4px 0 8px;display:flex;gap:4px;flex-wrap:wrap}
@@ -97,7 +99,7 @@ label{display:block;font-size:13px;color:var(--dim)}label>*{margin-top:3px}
 <div id="dlg"><div><p id="dlgt"></p><div class="row"><button id="dlgn">Cancel</button><button id="dlgy" class="red">Delete</button></div></div></div>
 <script>
 {
-const VER="0.2.0";
+const VER="0.3.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item","Token"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -109,16 +111,14 @@ const KVAL={GUARD:"Human",PIERCE:"1",IMPENDING:"3",UPKEEP:"1",HEAL:"1"};
 // supply kinds: coin colour, rim, letter
 const KIND={GENERIC:["#efe6d2","#3a2e22",""],FOOD:["#b3241c","#e0b45a","F"],STEEL:["#7f8c99","#d6dde3","S"],COIN:["#b07a22","#f0cf7a","C"],JADE:["#23804f","#9fe0b8","J"],GOLD:["#e2b437","#fff0b0","G"],GLASS:["#ffffff","#e9f4ff",""],WATER:["#3768bd","#b8d4ff","W"],X:["#6b4b9a","#d8c4ff","X"],JEWEL:["#9a3fd0","#efc8ff","✦"]};
 const BANC={red:"#9b1b1b",green:"#1f6b45",black:"#1f1d22",blue:"#1d4a86",purple:"#5a2a7a",gold:"#a87a1c",none:""};
+const NCOL={brown:"#1d140c",red:"#8e1010",gold:"#9a6a08"},ncolOf=c=>NCOL[c.ncol]?c.ncol:c.type=="General"?"red":"brown";
 const banOf=c=>c.ban||(c.type=="General"?"black":c.type=="Trap"?"green":c.type=="Equipment"||c.type=="Item"?"none":"red");
 const STATS={Unit:[["atk","ATK"],["def","DEF"],["armor","Armor"]],General:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Vehicle:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Token:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Equipment:[["weapon_atk_bonus","ATK bonus"],["equip_def_bonus","DEF bonus"]],Structure:[["structure_def","Structure DEF"]]};
 // #codes in text. w = word in keyword style (c colour over art, d colour on the scroll), u = underlined word, i = icon
 const SYM={rush:{w:"Rush",c:"#ff2a1f",d:"#b3120c"},swift:{w:"Flank",c:"#ffd21a",d:"#a87a00"},flank:{w:"Flank",c:"#ffd21a",d:"#a87a00"},ranged:{w:"Ranged",c:"#5fd84a",d:"#2c7a1e"},deploy:{w:"Deploy",c:"#55a8ff",d:"#1d5c9c"},war:{w:"War",c:"#ff4a3a",d:"#a01d14"},wager:{w:"Wager",c:"#f0c050",d:"#7a5a12"},upkeep:{w:"Upkeep",c:"#c89aff",d:"#6a4b8c"},heal:{w:"Heal",c:"#4fe07a",d:"#1f7d43"},ambush:{w:"Ambush",c:"#b8a0ff",d:"#4b3b6e"},defeated:{w:"Defeated",c:"#ff8a7a",d:"#6b1d1d"},impending:{w:"Impending",c:"#ffa040",d:"#7a3b10"},pierce:{w:"Pierce",c:"#ff7a4a",d:"#7a2c18"},nito:{w:"Nitō",c:"#ff3d8f",d:"#b0145a"},guardhuman:{w:"Guard Human",c:"#7cc4ff",d:"#2c5a7a"},guardsamurai:{w:"Guard Samurai",c:"#7cc4ff",d:"#2c5a7a"},guard:{w:"Guard",c:"#7cc4ff",d:"#2c5a7a"},spy:{w:"Spy",u:1},find:{w:"Find",u:1},cleave:{w:"Cleave",c:"#ff7a4a",d:"#7a2c18"},provoke:{w:"Provoke",c:"#ff4a3a",d:"#a01d14"},infantry:{w:"Infantry",c:"#e8d08a",d:"#5a4a2a"},cavalry:{w:"Cavalry",c:"#e8d08a",d:"#5a4a2a"},leech:{w:"Leech",c:"#ff5a8a",d:"#6b1d3b"},excavate:{w:"Excavate",c:"#f0d070",d:"#6b5a2a"},defendwith:{w:"Defend with",u:1},structureUse:{w:"Structure. Use",u:1},
  draw:{i:"draw"},defend:{i:"defend"},exhausted:{i:"exhausted"},grave:{i:"grave"},sacrifice:{i:"sacrifice"},tribute:{i:"tribute"},food:{i:"FOOD"},steel:{i:"STEEL"},coin:{i:"COIN"},jade:{i:"JADE"},gold:{i:"GOLD"},glass:{i:"GLASS"},water:{i:"WATER"},jewel:{i:"JEWEL"}};
 const INS=["#rush","#swift","#ranged","#deploy","#war","#upkeep","#heal","#ambush","#defeated","#impending","#pierce","#nito","#draw","#find","#spy","#defend","#exhausted","#grave","#sacrifice","#tribute","#food","#jade","#glass","#steel","#coin","#gold","#jewel","[Word]","__"];
-// Template pictures. Any file found at tpl/<name>.png is drawn instead of the stand-in drawn in code.
-const ASSETS=["scroll",...Object.keys(BANC).filter(k=>k!="none").map(k=>"banner_"+k),"hex_atk","hex_def","hex_armor","hex_weapon",
- ...Object.keys(KIND).map(k=>"cost_"+k.toLowerCase()),"type_story","type_event","type_trap","type_structure","type_resource",
- ...Object.keys(RNUM).map(k=>"rarity_"+k.toLowerCase()),"icon_draw","icon_defend","icon_exhausted","icon_grave","icon_sacrifice","icon_tribute"];
+// Template pictures: every name in tpl/list.json is loaded from tpl/<name>.webp and drawn instead of the stand-in drawn in code.
 const TPL={};
 
 const $=i=>document.getElementById(i),slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
@@ -172,6 +172,7 @@ function glyph(k,x,y,s,col){X.save();X.translate(x,y);X.fillStyle=X.strokeStyle=
  else if(k=="armor"){X.rect(-h*.5,-h*.6,h,h*1.1);X.moveTo(-h*.5,-h*.2);X.lineTo(h*.5,-h*.2);X.moveTo(-h*.5,h*.15);X.lineTo(h*.5,h*.15);X.stroke()}
  X.restore()}
 function coin(x,y,d,kind,n){const k=KIND[kind]||KIND.GENERIC,r=d/2;
+ if(kind=="GENERIC"&&n!=null&&pic("cost_generic_"+n,x,y,d*1.08,d*1.08))return;
  if(!pic("cost_"+kind.toLowerCase(),x,y,d,d)){X.save();
  if(kind=="GLASS"){X.beginPath();X.arc(x,y,r,0,7);const g=X.createRadialGradient(x-r*.3,y-r*.35,1,x,y,r);g.addColorStop(0,"#ffffffcc");g.addColorStop(.5,"#ffffff30");g.addColorStop(1,"#b8c8d8aa");X.fillStyle=g;X.fill();X.lineWidth=d*.11;X.strokeStyle="#e9eef3";X.stroke();X.lineWidth=d*.04;X.strokeStyle="#6a7480";X.stroke()}
  else if(kind=="GENERIC"){X.beginPath();X.arc(x,y,r,0,7);const g=X.createRadialGradient(x-r*.3,y-r*.3,1,x,y,r);g.addColorStop(0,"#fffaf0");g.addColorStop(1,"#cfc2a6");X.fillStyle=g;X.fill();X.lineWidth=d*.07;X.strokeStyle="#3a2e22";X.stroke()}
@@ -218,21 +219,21 @@ function paint(L,x0,y0,w,dark,col,center){L.lines.forEach((ln,n)=>{const y=y0+n*
 function fit(t,w,f,s){for(;s>16;s--){X.font=f.replace("S",s);if(X.measureText(t).width<=w)break}return s}
 const fmt=v=>v==null||v===""?"":String(+(+v).toFixed(2));
 function banner(c){const n=banOf(c),col=BANC[n];if(!col)return;const w=150,h=152,pt=30;
- if(TPL["banner_"+n]){X.drawImage(TPL["banner_"+n],0,0,w,h+pt);return}
+ const bi=TPL["banner_"+n];if(bi){X.save();X.shadowColor="#000c";X.shadowBlur=12;X.shadowOffsetY=4;X.drawImage(bi,0,0,w,w*bi.height/bi.width);X.restore();return}
  const p=new Path2D();p.moveTo(0,0);p.lineTo(w,0);p.lineTo(w,h);p.lineTo(w/2,h+pt);p.lineTo(0,h);p.closePath();
  X.save();X.shadowColor="#000c";X.shadowBlur=12;X.shadowOffsetY=4;X.fillStyle=col;X.fill(p);X.restore();
  X.save();X.clip(p);const g=X.createLinearGradient(0,0,w,0);g.addColorStop(0,"#0006");g.addColorStop(.5,"#fff2");g.addColorStop(1,"#0007");X.fillStyle=g;X.fillRect(0,0,w,h+pt);
  X.strokeStyle="#0003";X.lineWidth=2;for(let x=8;x<w;x+=12){X.beginPath();X.moveTo(x,0);X.lineTo(x,h+pt);X.stroke()}X.restore();
  X.save();X.lineWidth=3;X.strokeStyle="#000a";X.stroke(p);X.restore()}
 function emblem(c,cx){const V=k=>fmt(c[k]),t=c.type;
- if(STATS[t]&&STATS[t][0][0]=="atk"){hex("hex_atk",cx-38,52,40,"#6b4a32","#2a1a10","sword",V("atk"));hex("hex_def",cx+38,52,40,"#5a7088","#1e2a38","shield",V("def"));hex("hex_armor",cx,120,40,"#4a3a1a","#1a1208","armor",V("armor"));return}
+ if(STATS[t]&&STATS[t][0][0]=="atk"){hex("hex_atk",cx-38,52,40,"#6b4a32","#2a1a10","sword",V("atk"));hex("hex_def",cx+38,52,40,"#5a7088","#1e2a38","shield",V("def"));hex(V("armor")!==""||!TPL.hex_armor_none?"hex_armor":"hex_armor_none",cx,120,40,"#4a3a1a","#1a1208","armor",V("armor"));return}
  if(t=="Equipment"){hex("hex_weapon",cx,64,52,"#5c5a58","#1c1b1a","sword",V("weapon_atk_bonus"));if(V("equip_def_bonus")!=="")hex("hex_def",cx+48,124,28,"#5a7088","#1e2a38","shield",V("equip_def_bonus"));return}
  if(t=="Structure"){if(!pic("type_structure",cx,68,100)){X.save();X.shadowColor="#000";X.shadowBlur=8;X.fillStyle="#7a1414";X.strokeStyle="#e0c080";X.lineWidth=4;const p=new Path2D();p.moveTo(cx-36,112);p.lineTo(cx-36,34);p.lineTo(cx-24,34);p.lineTo(cx-24,22);p.lineTo(cx-8,22);p.lineTo(cx-8,34);p.lineTo(cx+8,34);p.lineTo(cx+8,22);p.lineTo(cx+24,22);p.lineTo(cx+24,34);p.lineTo(cx+36,34);p.lineTo(cx+36,112);p.closePath();X.fill(p);X.stroke(p);X.restore()}bigNum(V("structure_def"),cx,72,58);return}
  if(t=="Resource"){if(!pic("type_resource",cx,66,104))coin(cx,66,100,"FOOD",null);bigNum(String((c.produces||[]).length||1),cx,68,64);return}
  if(t=="Story"||t=="Event"){if(pic("type_"+t.toLowerCase(),cx,66,110)||pic("type_story",cx,66,110))return;X.save();X.translate(cx,66);X.fillStyle="#efe2c2";X.strokeStyle="#5a3a1a";X.lineWidth=3;X.fillRect(-40,-34,80,68);X.strokeRect(-40,-34,80,68);X.fillStyle="#c9b48c";for(const y of[-34,34]){X.beginPath();X.ellipse(0,y,46,9,0,0,7);X.fill();X.stroke()}X.fillStyle="#8a1a12";X.fillRect(-26,-14,52,4);X.fillRect(-26,-2,40,4);X.fillRect(-26,10,46,4);X.restore();return}
  if(t=="Trap"){if(pic("type_trap",cx,66,104))return;X.save();X.lineWidth=14;X.strokeStyle="#0f3a24";X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.lineWidth=6;X.strokeStyle="#8fd0a8";X.setLineDash([14,8]);X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.restore()}}
 function rarityMark(c){const r=c.rarity;if(!RNUM[r])return;const x=44,y=H-46;hit("rarity",x-32,y-34,64,68);
- if(pic("rarity_"+r.toLowerCase(),x,y,64))return;
+ if(pic("rarity_"+r.toLowerCase(),x,y,TPL["rarity_"+r.toLowerCase()]&&TPL["rarity_"+r.toLowerCase()].height>TPL["rarity_"+r.toLowerCase()].width*1.2?50:64))return;
  X.save();X.translate(x,y);X.shadowColor="#000";X.shadowBlur=6;
  if(r=="Gem"){const p=new Path2D();p.moveTo(0,-30);p.lineTo(20,-8);p.lineTo(14,24);p.lineTo(0,32);p.lineTo(-14,24);p.lineTo(-20,-8);p.closePath();const g=X.createLinearGradient(-20,-30,20,30);g.addColorStop(0,"#e6b8ff");g.addColorStop(.5,"#7a2ad0");g.addColorStop(1,"#2a0a50");X.fillStyle=g;X.fill(p);X.lineWidth=2;X.strokeStyle="#f0d8ff";X.stroke(p)}
  else{const n=r=="Gold"?8:r=="Steel"?10:7,R=28;const p=new Path2D();for(let i=0;i<n*2;i++){const a=Math.PI/n*i,rr=i%2?R*.72:R;p[i?"lineTo":"moveTo"](rr*Math.sin(a),-rr*Math.cos(a))}p.closePath();
@@ -249,12 +250,10 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
  X.fillStyle="#1d1611";X.fillRect(0,0,W,H);
  if(a)drawArt(X,c,a);else{X.fillStyle="#2a2018";for(let i=0;i<14;i++)X.fillRect(0,300+i*55,W,2);X.fillStyle="#7a6a55";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("Upload plain art",W/2,760)}
  const hasBan=!!BANC[banOf(c)]||!!STATS[c.type],ex=hasBan?166:24,ew=W-ex-16;
- const rIn=c.rpos=="scroll",fpos=c.fpos||"scroll",fl=c.flavor_text||"",rt=c.rules_text||"";
+ const fl=c.flavor_text||"",rt=c.rules_text||"";
  const nm=c.name||"Unnamed",sub=(c.subtype||"").split(",").map(s=>s.trim()).filter(Boolean),tline=(c.type=="General"?["General",...sub]:sub).map(s=>s+".").join(" ")||((c.type||"")+".");
- let FL=null,RS=null;
- if(fl&&fpos=="scroll")FL=layout(parse(fl),ew,25,{w:500});
- if(rt&&rIn)for(let fs=32;fs>=22;fs--){RS=layout(parse(rt),ew,fs,{w:700});if(RS.h<170)break}
- const top=94;let sh=top+(FL?FL.h+4:0)+(RS?RS.h+6:0)+8;sh=Math.max(sh,hasBan?168:116);
+ const FL=fl?layout(parse(fl),ew,25,{w:500}):null;
+ const top=94;let sh=top+(FL?FL.h+4:0)+8;sh=Math.max(sh,hasBan?168:116);
  scroll(sh,c.k.length*97+13);
  // cost column under the scroll
  const coins=[],g=(c.cost||[]).filter(k=>k=="GENERIC").length;if(g)coins.push(["GENERIC",g]);(c.cost||[]).filter(k=>k!="GENERIC").forEach(k=>coins.push([k,null]));
@@ -262,14 +261,12 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
  banner(c);if(hasBan)emblem(c,75);hit("stats",0,0,150,182);
  // type badge, name, type line, flavor in the scroll
  X.font=`700 22px ${SER}`;X.textAlign="right";X.fillStyle="#2b1d10";X.fillText(c.type||"",W-14,24);hit("type",W-140,0,140,34);
- const ns=fit(nm,ew-70,`800 Spx ${SER}`,46);X.font=`800 ${ns}px ${SER}`;X.textAlign="left";X.fillStyle=c.ncol||"#1d140c";X.fillText(nm,ex,44);hit("name",ex,0,ew-70,52);
+ const ns=fit(nm,ew-70,`800 Spx ${SER}`,46);X.font=`800 ${ns}px ${SER}`;X.textAlign="left";X.fillStyle=NCOL[ncolOf(c)];X.fillText(nm,ex,44);hit("name",ex,0,ew-70,52);
  const ts=fit(tline,ew,`700 Spx ${SER}`,28);X.font=`700 ${ts}px ${SER}`;X.fillStyle="#1d140c";X.fillText(tline,ex,76);hit("sub",ex,54,ew,34);
- let ty=top;if(RS){paint(RS,ex,ty-14,ew,1,"#1d140c");hit("rules",ex,ty-14,ew,RS.h);ty+=RS.h}
- if(FL){paint(FL,ex,ty-12,ew,1,c.fcol||"#2a1e12");hit("flavor",ex,ty-12,ew,FL.h)}
+ if(FL){paint(FL,ex,top-12,ew,1,"#2a1e12");hit("flavor",ex,top-12,ew,FL.h)}
  // rules text over the art
- let ry=sh+18;
- if(rt&&!rIn){const rx=coins.length?80:26,rw=W-rx-18;let R;for(let fs=38;fs>=24;fs--){R=layout(parse(rt),rw,fs,{w:700});if(R.h<H-ry-240)break}paint(R,rx,ry,rw,0,"#fff");hit("rules",rx,ry,rw,R.h);ry+=R.h+12}
- if(fl&&fpos=="rules"){const L=layout(parse(fl),W-52,27,{w:500,it:1});paint(L,26,ry,W-52,0,c.fcol||"#f3ead8",1);hit("flavor",26,ry,W-52,L.h)}
+ const ry=sh+18;
+ if(rt){const rx=coins.length?80:26,rw=W-rx-18;let R;if(c.rsz)R=layout(parse(rt),rw,c.rsz,{w:700});else for(let fs=38;fs>=22;fs--){R=layout(parse(rt),rw,fs,{w:700});if(R.h<H-ry-240)break}paint(R,rx,ry,rw,0,"#fff");hit("rules",rx,ry,rw,R.h)}
  // frame break: the art painted back on top where the mask is
  if(a&&m){const o2=OFF.getContext("2d");o2.globalCompositeOperation="source-over";o2.clearRect(0,0,W,H);drawArt(o2,c,a);o2.globalCompositeOperation="destination-in";o2.drawImage(m,0,0,W,H);o2.globalCompositeOperation="source-over";X.drawImage(OFF,0,0)}
  rarityMark(c);
@@ -296,39 +293,40 @@ function setMode(){[...$("mode").children].forEach(b=>b.classList.toggle("on",b.
  $("az").value=has?cur.art.s||1:1;$("az").disabled=$("ac").disabled=$("ar").disabled=$("fb").disabled=!has}
 $("mode").onclick=e=>{const b=e.target.closest("button");if(b){mode=b.dataset.m;if(mode=="o")fbOff();setMode();render()}};
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>{const[val,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(val)}"${val==v?" selected":""}>${esc(l)}</option>`}).join("")}</select>`;
-const TABS=[["card","Card"],["stats","Cost & stats"],["text","Text"],["kw","Keywords"],["narr","Narrator"]];
+const TABS=[["card","Card"],["stats","Cost & stats"],["text","Text"],["kw","Keywords"],["ab","Abilities"],["narr","Narrator"]];
+const NARR=[["entry","Entry"],["attack","Attack"],["defend","Defend"],["death","Death"]];
 function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim()).filter(Boolean),kws=c.keywords||[];
  const kwOn=k=>kws.find(x=>x.split(":")[0].toUpperCase()==k.toUpperCase());
  const other=subs.filter(s=>!SUBS.includes(s)).join(", ");
  const fx=FACT.includes(c.faction)||!c.faction?FACT:[...FACT,c.faction],n=c.narr||{};
  $("form").innerHTML=`<div id="tabs">${TABS.map(([k,l])=>`<button data-t="${k}" class="${tab==k?"on":""}">${l}</button>`).join("")}</div>
  <div class="pane" data-p="card"><div class="grid">
-  <label style="grid-column:1/-1">Name<input id="f_name" value="${esc(c.name||"")}"></label>
+  <label class="wide">Name<input id="f_name" value="${esc(c.name||"")}"></label>
   <label>Type${sel("f_type",TYPES.includes(c.type)?TYPES:[...TYPES,c.type],c.type)}</label>
   <label>Rarity${sel("f_rarity",RAR,c.rarity||"")}</label>
   <label>Faction${sel("f_faction",fx,c.faction)}</label>
   <label>Banner${sel("f_ban",Object.keys(BANC).map(k=>[k,k[0].toUpperCase()+k.slice(1)]),banOf(c))}</label>
-  <label>Name colour<input type="color" id="f_ncol" value="${c.ncol||"#1d140c"}"></label>
-  <label>Art credit<input id="f_credit" value="${esc(c.credit??"")}" placeholder="e.g. temp ai gen"></label></div>
+  <label>Name colour<span class="seg" id="ncol">${Object.keys(NCOL).map(k=>`<button data-nc="${k}" class="${ncolOf(c)==k?"on":""}">${k[0].toUpperCase()+k.slice(1)}</button>`).join("")}</span></label>
+  <label class="wide">Art credit<input id="f_credit" value="${esc(c.credit??"")}"></label></div>
   <h2 id="h_sub">Subtypes</h2><div class="chips" id="subs">${SUBS.map(s=>`<button class="chip${subs.includes(s)?" on":""}" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>
   <label style="margin-top:8px">Other subtypes (comma separated)<input id="f_osub" value="${esc(other)}"></label></div>
  <div class="pane" data-p="stats">
-  ${(STATS[c.type]||[]).length?`<h2>Stats</h2><div class="grid">${STATS[c.type].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" data-n="${k}" value="${c[k]==null?"":fmt(c[k])}"></label>`).join("")}</div>`:`<div class="note">${esc(c.type)} cards have no stats.</div>`}
-  <h2>Cost</h2><div id="costs">${(()=>{const g={};(c.cost||[]).forEach(k=>g[k]=(g[k]||0)+1);return Object.entries(g).map(([k,n])=>costRow(k,n)).join("")})()}</div><button id="addc">+ Add cost</button>
-  ${c.type=="Resource"?`<h2>Produces</h2><div id="prods">${(c.produces||[]).map(k=>prodRow(k)).join("")}</div><button id="addp">+ Add supply</button>`:""}</div>
+<div class="row2">
+  ${(STATS[c.type]||[]).length?`<div><h2>Stats</h2><div class="grid num">${STATS[c.type].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" data-n="${k}" value="${c[k]==null?"":fmt(c[k])}"></label>`).join("")}</div></div>`:""}
+  <div><h2>Cost</h2><div id="costs">${(()=>{const g={};(c.cost||[]).forEach(k=>g[k]=(g[k]||0)+1);return Object.entries(g).map(([k,n])=>costRow(k,n)).join("")})()}</div><button id="addc">+ Add cost</button></div>
+  ${c.type=="Resource"?`<div><h2>Produces</h2><div id="prods">${(c.produces||[]).map(k=>prodRow(k)).join("")}</div><button id="addp">+ Add supply</button></div>`:""}</div></div>
  <div class="pane" data-p="text">
   <h2>Rules text</h2><div class="ins" id="ins">${INS.map(s=>`<button data-i="${esc(s)}">${esc(s)}</button>`).join("")}</div>
   <textarea id="f_rules">${esc(c.rules_text||"")}</textarea>
   <div class="note">Tap a code to put it in at the cursor: #rush shows as a keyword, #food as an icon, [Find] underlined, __ starts a new line.</div>
-  <label>Rules text sits${sel("f_rpos",[["art","Over the art"],["scroll","In the scroll"]],c.rpos||"art")}</label>
-  <h2>Flavor text</h2><textarea id="f_flavor">${esc(c.flavor_text||"")}</textarea>
-  <div class="grid" style="margin-top:8px"><label>Flavor sits${sel("f_fpos",[["scroll","In the scroll"],["rules","Under the rules text"],["none","Hidden"]],c.fpos||"scroll")}</label>
-  <label>Flavor colour<span style="display:flex;gap:6px"><input type="color" id="f_fcol" value="${c.fcol||((c.fpos||"scroll")=="scroll"?"#2a1e12":"#f3ead8")}"><button id="fcr">Default</button></span></label></div></div>
+  <label style="width:auto;display:inline-block">Rules text size${sel("f_rsz",[["","Auto"],...[22,24,26,28,30,32,34,36,38,40].map(n=>[n,n])],c.rsz||"")}</label>
+  <h2>Flavor text</h2><textarea id="f_flavor">${esc(c.flavor_text||"")}</textarea></div>
  <div class="pane" data-p="kw"><div class="chips" id="kws">${KEYW.map(k=>{const on=kwOn(k);return`<span class="kv"><button class="chip${on?" on":""}" data-k="${esc(k)}">${esc(k[0]+k.slice(1).toLowerCase())}</button>${on&&k in KVAL?`<input data-kv="${esc(k)}" value="${esc(on.split(":")[1]||"")}" aria-label="${esc(k)} value">`:""}</span>`}).join("")}</div>
   <div class="note">Keywords tell the game what the card does. Show them on the card with codes in the rules text.</div></div>
- <div class="pane" data-p="narr"><div class="note">What the narrator says. Death also plays when an effect removes the card.</div>
-  ${[["entry","Entry"],["attack","Attack"],["defend","Defend"],["death","Death"]].map(([k,l])=>`<label style="margin-top:8px">${l}<textarea data-r="${k}">${esc(n[k]||"")}</textarea></label>`).join("")}</div>
- <h2>Abilities</h2><div class="note">${(c.abilities||[]).length} saved. The ability builder comes next; abilities already made are kept.</div>`;
+ <div class="pane" data-p="ab"><div class="note">${(c.abilities||[]).length} saved. The ability builder comes next; abilities already made are kept.</div></div>
+ <div class="pane" data-p="narr"><div class="note">Voice clips the card plays. Death also plays when an effect removes the card. The text box is for writing the line down.</div>
+  ${NARR.map(([k,l])=>`<div class="nr"><b>${l}</b><textarea data-r="${k}" aria-label="${l} line">${esc(n[k]||"")}</textarea><button data-up="${k}">${n[k+"A"]?"Replace clip":"Upload clip"}</button>${n[k+"A"]?`<button data-pl="${k}">Play</button><button data-rm="${k}" aria-label="Remove clip">✕</button>`:""}</div>`).join("")}
+  <input id="afile" type="file" accept="audio/*" hidden></div>`;
  showTab(tab)}
 function grow(){$("form").querySelectorAll(".pane.on textarea").forEach(t=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"})}
 function showTab(t){tab=t;$("form").querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p==t));$("form").querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));grow()}
@@ -340,13 +338,15 @@ function readSubs(){const on=[...$("subs").querySelectorAll(".on")].map(b=>b.dat
 function readKw(){const old=cur.keywords||[],on=new Set([...$("kws").querySelectorAll(".chip.on")].map(b=>b.dataset.k.toUpperCase()));
  const keep=old.filter(x=>!KEYW.some(k=>k.toUpperCase()==x.split(":")[0].toUpperCase()));
  cur.keywords=[...keep,...KEYW.filter(k=>on.has(k.toUpperCase())).map(k=>{const i=$("kws").querySelector(`[data-kv="${k}"]`);return k in KVAL?k+":"+(i?i.value:KVAL[k]):k})]}
-const F2={f_name:"name",f_type:"type",f_rarity:"rarity",f_faction:"faction",f_rules:"rules_text",f_flavor:"flavor_text",f_ban:"ban",f_ncol:"ncol",f_credit:"credit",f_rpos:"rpos",f_fpos:"fpos",f_fcol:"fcol"};
+const F2={f_name:"name",f_type:"type",f_rarity:"rarity",f_faction:"faction",f_rules:"rules_text",f_flavor:"flavor_text",f_ban:"ban",f_credit:"credit"};
 $("form").addEventListener("input",e=>{const t=e.target;
  if(F2[t.id]){cur[F2[t.id]]=t.value;if(t.id=="f_name")cur.id=t.value}
+ else if(t.id=="f_rsz"){if(t.value)cur.rsz=+t.value;else delete cur.rsz}
+ else if(t.id=="afile"){const f=t.files[0],k=t.dataset.k;t.value="";if(f&&k){const id="a"+Date.now().toString(36);DB.put("i",id,f).then(()=>{cur.narr=cur.narr||{};cur.narr[k+"A"]=id;changed(true)})}return}
  else if(t.dataset.n)cur[t.dataset.n]=num(t.value);
  else if(t.dataset.r){cur.narr=cur.narr||{};cur.narr[t.dataset.r]=t.value}
  else if(t.id=="f_osub")readSubs();else if(t.dataset.kv!==undefined)readKw();else if(t.closest("#costs,#prods"))readCost();
- if(t.tagName=="TEXTAREA")grow();changed(t.id=="f_type"||t.id=="f_fpos")});
+ if(t.tagName=="TEXTAREA")grow();changed(t.id=="f_type")});
 $("form").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.t)showTab(b.dataset.t);
  else if(b.dataset.s!==undefined){b.classList.toggle("on");readSubs();changed()}
@@ -354,7 +354,10 @@ $("form").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
  else if(b.dataset.i!==undefined){const ta=$("f_rules"),s=ta.selectionStart??ta.value.length,ins=b.dataset.i;ta.value=ta.value.slice(0,s)+ins+ta.value.slice(ta.selectionEnd??s);ta.focus();ta.selectionStart=ta.selectionEnd=s+ins.length;cur.rules_text=ta.value;grow();changed()}
  else if(b.id=="addc"){$("costs").insertAdjacentHTML("beforeend",costRow("GENERIC",1));readCost();changed()}
  else if(b.id=="addp"){$("prods").insertAdjacentHTML("beforeend",prodRow("FOOD"));readCost();changed()}
- else if(b.id=="fcr"){delete cur.fcol;changed(true)}
+ else if(b.dataset.nc){cur.ncol=b.dataset.nc;changed(true)}
+ else if(b.dataset.up){const f=$("afile");f.dataset.k=b.dataset.up;f.click()}
+ else if(b.dataset.pl){DB.get("i",cur.narr[b.dataset.pl+"A"]).then(bl=>{if(bl){const a=new Audio(URL.createObjectURL(bl));a.play().catch(()=>{})}})}
+ else if(b.dataset.rm){delete cur.narr[b.dataset.rm+"A"];changed(true)}
  else if(b.hasAttribute("data-x")){b.parentNode.remove();readCost();changed()}});
 let sT=0;function changed(re){$("saved").textContent="Saving…";if(re){const y=$("main").scrollTop;drawForm();$("main").scrollTop=y}render();drawList();clearTimeout(sT);sT=setTimeout(save,500)}
 function save(){const c=cur;c.ed=Date.now();return DB.put("c",c.k,JSON.parse(JSON.stringify(c))).then(()=>{if(c==cur)$("saved").textContent="Saved on this device"})}
@@ -402,10 +405,10 @@ function dab(m,x,y,px,py){const g=m.getContext("2d"),k=MW/W;g.globalCompositeOpe
 
 // ---------- start ----------
 // older saves: $codes become #codes, the narrator line becomes the Entry line
-function upgrade(c){for(const f of["rules_text","flavor_text"])if(c[f])c[f]=c[f].replace(/\$([A-Za-zō])/g,"#$1");if(!c.narr){c.narr={};if(c.narrator_text)c.narr.entry=c.narrator_text}delete c.narrator_text;return c}
+function upgrade(c){if(c.ob&&c.credit===undefined)c.credit="temp ai gen";for(const k of["rpos","fpos","fcol"])delete c[k];if(c.ncol&&!NCOL[c.ncol])delete c.ncol;for(const f of["rules_text","flavor_text"])if(c[f])c[f]=c[f].replace(/\$([A-Za-zō])/g,"#$1");if(!c.narr){c.narr={};if(c.narrator_text)c.narr.entry=c.narrator_text}delete c.narrator_text;return c}
 (async()=>{let base=[];try{base=(await (await fetch("cards.json")).json()).cards}catch(e){}
  let have=[];try{have=await (await fetch("tpl/list.json")).json()}catch(e){}
- await Promise.all(ASSETS.filter(n=>have.includes(n)).map(n=>img("tpl/"+n+".png","t"+n).then(i=>{if(i)TPL[n]=i})));
+ await Promise.all(have.map(n=>img("tpl/"+n+".webp","t"+n).then(i=>{if(i)TPL[n]=i})));
  const ed=await DB.all("c").catch(()=>[]),byK={};(ed||[]).forEach(c=>byK[c.k]=c);
  C=base.map(c=>{const k=slug(c.name);return upgrade(byK[k]?Object.assign(byK[k],{ob:1}):Object.assign(c,{k,ob:1}))});
  const seen=new Set(C.map(c=>c.k));Object.values(byK).forEach(c=>{if(!seen.has(c.k))C.push(upgrade(c))});
