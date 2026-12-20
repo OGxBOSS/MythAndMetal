@@ -9,7 +9,7 @@ A card game for 2–4 players (ancient history theme), played in a web page on p
 
 ## Plan (steps)
 1. Card Forge base (done, v0.1.0–0.2.0): card list, editor for every field, live card drawn from its stats, plain-art upload with drag/zoom crop. Saved on the device (IndexedDB `mmforge`: store `c` cards by key `k`, store `i` art blobs).
-2. Ability builder inside the Forge: When / If / Do (actions, if, repeat, choose, set variable, nested) / Targets / Limit, plus auras. Keep the design of the old Godot builder (it was right), make it read like a sentence. Old abilities (`abilities` in cards.json) must keep loading.
+2. Ability builder inside the Forge (built v0.6.0, see below).
 3. Online saving: own free Firebase project; official cards only writable by the owner's login (that is the real "dev password").
 4. The game: rules engine, table, binder lobby (table size, AI fills seats, players replace AI), computer player, online play.
 
@@ -70,3 +70,14 @@ Remind the owner to set effort to high before work on the ability builder or the
 - `manifest.webmanifest` + `icons/` (dimmed compass star from the card back with the owner's Myth & Metal logo on two lines: 512, 192, apple-touch 180, favicon 64). Page title is "Myth & Metal".
 - GitHub Pages caches pages for 10 minutes, so right after a push the old version can still show.
 - Icon codes (#grave, #draw, …) show only the icon, never the word (owner, Dec 2026). Words already written on cards stay.
+
+## Ability builder (v0.6.0)
+- Abilities tab. Each ability is a box: the sentence on top (`say`), then When, Only if, Do, How often. The editor lines are the same templates as the sentence, with dropdowns and number boxes in place of the words (`fill(step, ed)`).
+- Data (`card.abilities`, the Godot tree shape): `{trigger, trigger_details, conditions:{type:"group",op:AND|OR,children:[leaf|group]}, sequence:[step], limit:{type,n}}`.
+  - Steps: `action {action, params, target, may, save_as}`, `if {condition, then, else}`, `repeat {mode: COUNT|FOR_EACH|WHILE|UNTIL, count, target, condition, do}` (20 times at most), `choose {mode: ONE|UP_TO_N|ANY_NUMBER, n, options:[[step]]}`, `set_variable {name, value}`.
+  - Targets are inline objects `{base, n, upto, any, filters:[{field,op,value}]}` (Godot's separate `targets` list and `target_ref` are folded in on load). `VAR:<name>` = cards named with "Name the result" (`save_as`); `EACH` = "it" inside For each.
+  - Numbers can be plain or `{v:"X"}`, `{v:"COUNT",t}`, `{v:"STAT",s:atk|def|armor,t}`, `{v:"VAR",name}` (set by Remember). The sentence writes them as X, Y… with "where X is …".
+  - Leaves: `left` IS (target + `f` filter), STAT, COUNT, ZONE (player's hand/deck/grave/prison), VAR, TURN.
+- Triggers (`TRIG`): card events with who (this card, the equipped unit, your/enemy/any unit, your/any card), turns with whose, player events with who, game start, ALWAYS (auras: "While this is on the field", no duration or limit) and USE (activated: exhaust this, pay Tribute, sacrifice this, discard cards). Godot's separate aura rows are just ALWAYS abilities now.
+- Actions (`ACT`): draw, discard (choice/random), look at / reveal top, search deck, mill, shuffle, move card to a zone, damage, heal, destroy, sacrifice, +ATK/+DEF/+Armor, set stat, give/take keyword, exhaust, ready, take control, counters, create tokens (for a player, where, ready/exhausted, extra keywords), equip a card, remove equipment, gain/lose resources and victory points, end the turn. Any action can be made optional ("you may").
+- `abFix` runs on load (`upgrade`) and after every change: fills defaults, turns the old flat `{effect, params, trigger}` abilities into one-step trees, keeps everything valid. Nothing runs these yet: the rules engine (step 4) will.
