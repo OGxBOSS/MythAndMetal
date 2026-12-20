@@ -8,7 +8,7 @@ A card game for 2–4 players (ancient history theme), played in a web page on p
 - Test only what could break the game or saved cards; skip tests for small visual changes.
 
 ## Plan (steps)
-1. Card Forge base (done, v0.1.0): card list, editor for every field, live card drawn from its stats, plain-art upload with drag/zoom crop. Saved on the device (IndexedDB `mmforge`: store `c` cards by key `k`, store `i` art blobs).
+1. Card Forge base (done, v0.1.0–0.2.0): card list, editor for every field, live card drawn from its stats, plain-art upload with drag/zoom crop. Saved on the device (IndexedDB `mmforge`: store `c` cards by key `k`, store `i` art blobs).
 2. Ability builder inside the Forge: When / If / Do (actions, if, repeat, choose, set variable, nested) / Targets / Limit, plus auras. Keep the design of the old Godot builder (it was right), make it read like a sentence. Old abilities (`abilities` in cards.json) must keep loading.
 3. Online saving: own free Firebase project; official cards only writable by the owner's login (that is the real "dev password").
 4. The game: rules engine, table, binder lobby (table size, AI fills seats, players replace AI), computer player, online play.
@@ -19,9 +19,12 @@ A card game for 2–4 players (ancient history theme), played in a web page on p
 - `art/old/{k}.webp` – the old finished card fronts (text baked in), shown under "Old image". New plain art goes in `card.art = {id, x, y, s}` (focal point 0–1, zoom).
 
 ## Card template (drawn in code, 750×1050 canvas, `render()`)
-- Parchment panel on top that grows with the text; cost gems down the left (one gem per supply kind with its count, `KIND` colours); type top right; name (Cinzel), type line, rules text, flavor (EB Garamond). ATK bottom left, DEF bottom right, Armor beside DEF; rarity gem and faction at the bottom centre; frame line in the rarity colour.
-- Rules text codes: `$word` = keyword or icon (`SYM`), digits after it are kept (`$draw1` → Draw 1), `{KEY:Text}` = keyword styled text, `[Word]` = bold underlined, `__` or a newline = new line.
-- Later the owner wants players to move template elements around within the borders, so keep positions easy to turn into data.
+- The owner's latest look is the model: see-through torn parchment scroll across the top (name, "Subtype. Subtype." line, flavor), a coloured banner hanging at the top left with the stat hexes (ATK, DEF, Armor) or the type emblem (Story scroll, Trap ring, Structure tower, Resource coin, Equipment hex), cost coins down the left under the scroll (generic as one numbered circle, each material its own coin), rules text in white with a black outline over the art (keywords coloured, action words underlined), rarity emblem bottom left with its copy count, art credit bottom centre, a thin strip in the banner colour along the bottom. Old fronts with solid parchment and costs at the top left (e.g. Cougar the Speed Demon, Ono) are an outdated look: don't copy them.
+- Template pictures: any file listed in `tpl/list.json` is loaded from `tpl/<name>.png` and drawn instead of the code stand-in (names in `ASSETS`: scroll, banner_<colour>, hex_atk/def/armor/weapon, cost_<kind>, type_story/event/trap/structure/resource, rarity_<rarity>, icon_draw/defend/exhausted/grave/sacrifice/tribute). The owner has the originals and supplies them.
+- Card fields added in the Forge: `art {id,x,y,s}`, `fb` (frame-break mask id: a 375×525 PNG; the art is drawn again on top of the frame where it is painted), `ban` (banner colour), `ncol` (name colour), `credit`, `rpos` (rules "art"/"scroll"), `fpos` (flavor "scroll"/"rules"/"none"), `fcol`, `narr {entry,attack,defend,death}` (narrator lines; death also when an effect removes the card; old `narrator_text` becomes entry).
+- Text codes: `#word` (old `$word` still works and is turned into `#` on load) = keyword or icon (`SYM`), digits after it are kept, `{KEY:Text}` = keyword styled text, `[Word]` = underlined, `__` or a newline = new line.
+- Tapping a part of the card (`HIT` boxes recorded while drawing) opens its tab and field; dragging moves the art.
+- Later the owner wants players to move template elements around within the borders.
 
 ## Rulebook
 When rewriting the rulebook, collect every wording change and addition and show the owner all of them at once before changing it.
