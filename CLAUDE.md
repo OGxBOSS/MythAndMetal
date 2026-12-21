@@ -67,8 +67,12 @@ Remind the owner to set effort to high before work on the ability builder or the
 - "Defeated or destroyed" does not include being sent to the grave, returned to hand or exiled.
 - A stat change with no duration stays until the card leaves the field in any way.
 - A sacrifice made "for you" counts as your sacrifice (for cards that count or need sacrifices), not the player who sacrificed.
-- Units are exhausted the turn they're played; "Use (even the turn this arrives)" lets an ability be used right away (Tetsu).
-- Tokens always have the black banner. Resource cards show how many of each material they give on their coin; cost materials never show numbers.
+- Units are exhausted the turn they're played or flipped (Ambush ones aren't after a flip). A face-down card can't be flipped on an opponent's turn except in response (e.g. to Provoke). Keywords like Guard only work once the card is face up on the field.
+- A Use ability can also fire on Deploy (`dep`, "Deploy, or exhaust this:"), e.g. Tetsu: one option on arrival, the others later.
+- Impending Events (limited to 2 per deck) shuffle your deck after they resolve, on purpose.
+- A Ranged weapon makes its unit Ranged, including returning to hand after attacking. Open question (owner, Dec 2026): what happens to an equipped Shuriken then.
+- Banked sacrifices show as the small sacrifice emblem above your hand, like the other banked resources (as in the old Godot game).
+- Any card can be a token (`tok`: a token Unit, a token weapon…; the corner says Token). The old type "Token" is turned into the real type plus `tok` on load (`upgrade`). Tokens always have the black banner. Resource cards show how many of each material they give on their coin; cost materials never show numbers.
 
 ## Phone table ideas (owner, keep these)
 - Dragging is fine, but there must be a second way (tap card → action → tap target).

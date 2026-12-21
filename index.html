@@ -139,9 +139,9 @@ body.forge #menu,body:not(.forge) #app{display:none}
 <div id="dlg"><div><p id="dlgt"></p><div class="row"><button id="dlgn">Cancel</button><button id="dlgy" class="red">Delete</button></div></div></div>
 <script>
 {
-const VER="0.8.0";
+const VER="0.8.1";
 // ---------- data tables ----------
-const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item","Token"];
+const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
 const RNUM={Stone:6,Steel:3,Gold:2,Gem:1};
 const FACT=["Neutral","Yamato","Imperium","Order","Egyptica","Americas"];
@@ -154,10 +154,9 @@ const BANC={red:"#9b1b1b",green:"#1f6b45",black:"#1f1d22",grey:"#55504a",purple:
 const NCOL={brown:"#1d140c",red:"#8e1010",gold:"#9a6a08"},ncolOf=c=>NCOL[c.ncol]?c.ncol:c.type=="General"?"red":"brown";
 // banner colour by faction (owner: Neutral black, Yamato red, Americas green, Order grey)
 const FBAN={Neutral:"black",Yamato:"red",Americas:"green",Order:"grey",Imperium:"purple",Egyptica:"gold"};
-// a token that is a weapon or piece of gear shows and edits like equipment
-const stT=c=>c.type=="Token"&&/Equipment|Item/.test(c.subtype||"")?"Equipment":c.type;
-const banOf=c=>c.type=="Token"?"black":c.ban||FBAN[c.faction]||"black";
-const STATS={Unit:[["atk","ATK"],["def","DEF"],["armor","Armor"]],General:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Vehicle:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Token:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Equipment:[["weapon_atk_bonus","ATK bonus"],["equip_def_bonus","DEF bonus"]],Structure:[["structure_def","Structure DEF"]]};
+// tokens (any type can be one) always hang the black banner
+const banOf=c=>c.tok?"black":c.ban||FBAN[c.faction]||"black";
+const STATS={Unit:[["atk","ATK"],["def","DEF"],["armor","Armor"]],General:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Vehicle:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Equipment:[["weapon_atk_bonus","ATK bonus"],["equip_def_bonus","DEF bonus"]],Structure:[["structure_def","Structure DEF"]]};
 // #codes in text. w = word in keyword style (c colour over art, d colour on the scroll), u = underlined word, i = icon
 const SYM={rush:{w:"Rush",c:"#ff2a1f",d:"#b3120c"},swift:{w:"Flank",c:"#ffd21a",d:"#a87a00"},flank:{w:"Flank",c:"#ffd21a",d:"#a87a00"},ranged:{w:"Ranged",c:"#5fd84a",d:"#2c7a1e"},deploy:{w:"Deploy",c:"#55a8ff",d:"#1d5c9c"},war:{w:"War",c:"#ff4a3a",d:"#a01d14"},wager:{w:"Wager",c:"#f0c050",d:"#7a5a12"},upkeep:{w:"Upkeep",c:"#c89aff",d:"#6a4b8c"},heal:{w:"Heal",c:"#4fe07a",d:"#1f7d43"},ambush:{w:"Ambush",c:"#b8a0ff",d:"#4b3b6e"},defeated:{w:"Defeated",c:"#ff8a7a",d:"#6b1d1d"},impending:{w:"Impending",c:"#ffa040",d:"#7a3b10"},pierce:{w:"Pierce",c:"#ff7a4a",d:"#7a2c18"},nito:{w:"Nitō",c:"#ff3d8f",d:"#b0145a"},guardhuman:{w:"Guard Human",c:"#7cc4ff",d:"#2c5a7a"},guardsamurai:{w:"Guard Samurai",c:"#7cc4ff",d:"#2c5a7a"},guard:{w:"Guard",c:"#7cc4ff",d:"#2c5a7a"},spy:{w:"Spy",u:1},find:{w:"Find",u:1},cleave:{w:"Cleave",c:"#ff7a4a",d:"#7a2c18"},provoke:{w:"Provoke",c:"#ff4a3a",d:"#a01d14"},infantry:{w:"Infantry",c:"#e8d08a",d:"#5a4a2a"},cavalry:{w:"Cavalry",c:"#e8d08a",d:"#5a4a2a"},leech:{w:"Leech",c:"#ff5a8a",d:"#6b1d3b"},excavate:{w:"Excavate",c:"#f0d070",d:"#6b5a2a"},defendwith:{w:"Defend with",u:1},structureUse:{w:"Structure. Use",u:1},
  draw:{i:"draw"},defend:{i:"defend"},exhausted:{i:"exhausted"},grave:{i:"grave"},sacrifice:{i:"sacrifice"},tribute:{i:"tribute"},food:{i:"FOOD"},steel:{i:"STEEL"},coin:{i:"COIN"},jade:{i:"JADE"},gold:{i:"GOLD"},glass:{i:"GLASS"},water:{i:"WATER"},jewel:{i:"JEWEL"}};
@@ -278,7 +277,7 @@ function banner(c){const n=banOf(c),col=BANC[n];if(!col)return;const w=BW,h=150,
  X.save();X.clip(p);const g=X.createLinearGradient(0,0,w,0);g.addColorStop(0,"#0006");g.addColorStop(.5,"#fff2");g.addColorStop(1,"#0007");X.fillStyle=g;X.fillRect(0,0,w,h+pt);
  X.strokeStyle="#0003";X.lineWidth=2;for(let x=8;x<w;x+=12){X.beginPath();X.moveTo(x,0);X.lineTo(x,h+pt);X.stroke()}X.restore();
  X.save();X.lineWidth=3;X.strokeStyle="#000a";X.stroke(p);X.restore()}
-function emblem(c,cx){const V=k=>fmt(c[k]),t=stT(c);
+function emblem(c,cx){const V=k=>fmt(c[k]),t=c.type;
  if(STATS[t]&&STATS[t][0][0]=="atk"){hex("hex_atk",cx-40,54,46,"#6b4a32","#2a1a10","sword",V("atk"));hex("hex_def",cx+40,54,46,"#5a7088","#1e2a38","shield",V("def"));hex(V("armor")!==""||!TPL.hex_armor_none?"hex_armor":"hex_armor_none",cx,119,45,"#4a3a1a","#1a1208","armor",V("armor"));return}
  if(t=="Equipment"||t=="Item"){const b=[["hex_atk","#6b4a32","#2a1a10","sword","weapon_atk_bonus"],["hex_def","#5a7088","#1e2a38","shield","equip_def_bonus"],["hex_armor","#4a3a1a","#1a1208","armor","armor"]].filter(h=>V(h[4])!=="");
   if(!b.length)b.push(["hex_item","#5c5a58","#1c1b1a","sword","x"]);const r=b.length>1?46:72.4;
@@ -306,7 +305,7 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
  if(mode=="o"){if(o)X.drawImage(o,0,0,W,H);else{X.fillStyle="#1d1611";X.fillRect(0,0,W,H);X.fillStyle="#a99a80";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("No old image for this card",W/2,H/2)}X.restore();return}
  X.fillStyle="#1d1611";X.fillRect(0,0,W,H);
  if(a)drawArt(X,c,a);else{X.fillStyle="#2a2018";for(let i=0;i<14;i++)X.fillRect(0,300+i*55,W,2);X.fillStyle="#7a6a55";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("Upload plain art",W/2,760)}
- const hasBan=!!BANC[banOf(c)]||!!STATS[stT(c)],ex=hasBan?BW+8:24,ew=W-ex-16;
+ const hasBan=!!BANC[banOf(c)]||!!STATS[c.type],ex=hasBan?BW+8:24,ew=W-ex-16;
  const fl=c.flavor_text||"",rt=c.rules_text||"";
  const nm=c.name||"Unnamed",sub=(c.subtype||"").split(",").map(s=>s.trim()).filter(Boolean),tline=(c.type=="General"?["General",...sub]:sub).map(s=>s+".").join(" ")||((c.type||"")+".");
  const FL=fl?layout(parse(fl),ew,28,{w:500,f:FLV}):null;
@@ -317,7 +316,7 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
  let cy=sh+14;const cy0=cy;coins.forEach(([k,n])=>{coin(47,cy,60,k,n);cy+=75});if(coins.length)hit("cost",10,cy0-34,70,cy-cy0);
  banner(c);if(hasBan)emblem(c,89.5);hit("stats",0,0,BW,182);
  // type badge, name, type line, flavor in the scroll
- X.font=`700 24px ${SER}`;X.textAlign="right";X.fillStyle="#2b1d10";X.fillText(c.type||"",W-36,28);hit("type",W-160,0,160,38);
+ X.font=`700 24px ${SER}`;X.textAlign="right";X.fillStyle="#2b1d10";X.fillText(c.tok?"Token":c.type||"",W-36,28);hit("type",W-160,0,160,38);
  const ns=fit(nm,ew-90,`800 Spx ${SER}`,50);X.font=`800 ${ns}px ${SER}`;X.textAlign="left";X.fillStyle=NCOL[ncolOf(c)];X.fillText(nm,ex,46);hit("name",ex,0,ew-70,52);
  const ts=fit(tline,ew,`700 Spx ${SER}`,30);X.font=`700 ${ts}px ${SER}`;X.fillStyle="#1d140c";X.fillText(tline,ex,80);hit("sub",ex,56,ew,34);
  if(FL){paint(FL,ex,top-12,ew,1,"#2a1e12");hit("flavor",ex,top-12,ew,FL.h)}
@@ -338,7 +337,7 @@ const total=c=>(c.cost||[]).length;
 function drawList(){const q=$("q").value.toLowerCase(),ft=$("ft").value,so=$("so").value;
  let L=C.filter(c=>!c.del&&(!ft||c.type==ft)&&(c.name||"").toLowerCase().includes(q));
  L.sort((a,b)=>so=="cost"?total(a)-total(b)||a.name.localeCompare(b.name):so=="type"?(a.type||"").localeCompare(b.type||"")||a.name.localeCompare(b.name):(a.name||"").localeCompare(b.name||""));
- $("list").innerHTML=L.map(c=>`<div data-k="${esc(c.k)}" class="${cur&&cur.k==c.k?"on":""}">${esc(c.name||"Unnamed")}<i>${esc(c.type||"")}</i></div>`).join("");
+ $("list").innerHTML=L.map(c=>`<div data-k="${esc(c.k)}" class="${cur&&cur.k==c.k?"on":""}">${esc(c.name||"Unnamed")}<i>${esc((c.type||"")+(c.tok?" token":""))}</i></div>`).join("");
  $("cnt").textContent=L.length+" of "+C.filter(c=>!c.del).length+" cards"}
 $("list").onclick=e=>{const d=e.target.closest("[data-k]");if(d)openCard(C.find(c=>c.k==d.dataset.k))};
 ["q","ft","so"].forEach(i=>$(i).addEventListener("input",drawList));
@@ -361,6 +360,7 @@ function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim())
  <div class="pane" data-p="card"><div class="grid">
   <label class="wide">Name<input id="f_name" value="${esc(c.name||"")}"></label>
   <label>Type${sel("f_type",TYPES.includes(c.type)?TYPES:[...TYPES,c.type],c.type)}</label>
+  <label>Token${sel("f_tok",[["","No"],["1","Yes"]],c.tok?"1":"")}</label>
   <label>Rarity${sel("f_rarity",RAR,c.rarity||"")}</label>
   <label>Faction${sel("f_faction",fx,c.faction)}</label>
   <label>Banner${sel("f_ban",Object.keys(BANC).map(k=>[k,k[0].toUpperCase()+k.slice(1)]),banOf(c))}</label>
@@ -370,7 +370,7 @@ function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim())
   <label style="margin-top:8px">Other subtypes (comma separated)<input id="f_osub" value="${esc(other)}"></label></div>
  <div class="pane" data-p="stats">
 <div class="row2">
-  ${(STATS[stT(c)]||[]).length?`<div><h2>Stats</h2><div class="grid num">${STATS[stT(c)].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" data-n="${k}" value="${c[k]==null?"":fmt(c[k])}"></label>`).join("")}</div></div>`:""}
+  ${(STATS[c.type]||[]).length?`<div><h2>Stats</h2><div class="grid num">${STATS[c.type].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" data-n="${k}" value="${c[k]==null?"":fmt(c[k])}"></label>`).join("")}</div></div>`:""}
   <div><h2>Cost</h2><div id="costs">${(()=>{const g={};(c.cost||[]).forEach(k=>g[k]=(g[k]||0)+1);return Object.entries(g).map(([k,n])=>costRow(k,n)).join("")})()}</div><button id="addc">+ Add cost</button></div>
   ${c.type=="Resource"?`<div><h2>Produces</h2><div id="prods">${(c.produces||[]).map(k=>prodRow(k)).join("")}</div><button id="addp">+ Add supply</button></div>`:""}</div></div>
  <div class="pane" data-p="text">
@@ -399,7 +399,7 @@ function readSubs(){const on=[...$("subs").querySelectorAll(".on")].map(b=>b.dat
 function readKw(){const old=cur.keywords||[],on=new Set([...$("kws").querySelectorAll(".chip.on")].map(b=>b.dataset.k.toUpperCase()));
  const keep=old.filter(x=>!KEYW.some(k=>k.toUpperCase()==x.split(":")[0].toUpperCase()));
  cur.keywords=[...keep,...KEYW.filter(k=>on.has(k.toUpperCase())).map(k=>{const i=$("kws").querySelector(`[data-kv="${k}"]`);return k in KVAL?k+":"+(i?i.value:KVAL[k]):k})]}
-const F2={f_name:"name",f_type:"type",f_rarity:"rarity",f_faction:"faction",f_flavor:"flavor_text",f_ban:"ban",f_credit:"credit"};
+const F2={f_name:"name",f_type:"type",f_rarity:"rarity",f_faction:"faction",f_flavor:"flavor_text",f_ban:"ban",f_credit:"credit",f_tok:"tok"};
 $("form").addEventListener("input",e=>{const t=e.target;if(t.closest("#abl")){abInput(t);return}if(t.id=="f_rules"){rIn();return}
  if(F2[t.id]){cur[F2[t.id]]=t.value;if(t.id=="f_name")cur.id=t.value}
  else if(t.id=="f_rsz"){if(t.value)cur.rsz=+t.value;else delete cur.rsz}
@@ -408,7 +408,7 @@ $("form").addEventListener("input",e=>{const t=e.target;if(t.closest("#abl")){ab
  else if(t.dataset.n)cur[t.dataset.n]=num(t.value);
  else if(t.dataset.r){cur.narr=cur.narr||{};cur.narr[t.dataset.r]=t.value}
  else if(t.id=="f_osub")readSubs();else if(t.dataset.kv!==undefined)readKw();else if(t.closest("#costs,#prods"))readCost();
- if(t.tagName=="TEXTAREA")grow();changed(t.id=="f_type")});
+ if(t.tagName=="TEXTAREA")grow();changed(t.id=="f_type"||t.id=="f_tok")});
 $("form").addEventListener("click",e=>{const u=e.target.closest(".uw");if(u){const o=cur.nou=cur.nou||[],i=o.indexOf(u.dataset.u);if(i<0)o.push(u.dataset.u);else o.splice(i,1);if(!o.length)delete cur.nou;rDraw(rCaret());changed();return}
  const b=e.target.closest("button");if(!b)return;
  if(b.closest("#abl")){if(b.dataset.x)abClick(b);return}
@@ -634,7 +634,7 @@ function whenWords(a){const t=TK[a.trigger],d=a.trigger_details;
  switch(t.k){case"c":return"When "+TWHO.find(x=>x[0]==d.who)[1]+(d.filters?" "+d.filters.map(f=>fWords(f)).join(" and "):"")+" "+t.w+(/GAINS|LOSES/.test(a.trigger)?" "+(d.keyword?tc(d.keyword):"a keyword"):"");
   case"t":return"When "+TWHOSE.find(x=>x[0]==d.whose)[1]+" "+t.w;case"p":return"When "+TPL_.find(x=>x[0]==d.who)[1]+" "+conj(t.w,d.who!="YOU")+(a.trigger=="WAR_DECLARED"&&d.on=="YOU"?" on you":"");
   case"s":return"While this is on the field";case"g":return"When "+t.w;case"x":return t.w;
-  case"u":{const c=[];if(d.ex)c.push("exhaust this");if(+d.trib)c.push("pay "+d.trib+" Tribute");if(d.sac)c.push("sacrifice this");if(+d.disc)c.push("discard "+d.disc+" card"+(d.disc==1?"":"s"));const s=(c.join(", ")||"use it")+(d.now?" (even the turn this arrives)":"");return s[0].toUpperCase()+s.slice(1)}}}
+  case"u":{const c=[];if(d.ex)c.push("exhaust this");if(+d.trib)c.push("pay "+d.trib+" Tribute");if(d.sac)c.push("sacrifice this");if(+d.disc)c.push("discard "+d.disc+" card"+(d.disc==1?"":"s"));const s=(d.dep?"Deploy, or ":"")+(c.join(", ")||"use it");return s[0].toUpperCase()+s.slice(1)}}}
 function say(a){ABX=[];ABX.a=a;const w=whenWords(a),c=gWords(a.conditions),d=listWords(a.sequence);ABX.a=a;
  let s=w+(c?", if "+c:"")+(TK[a.trigger].k=="x"?" ":": ")+(TK[a.trigger].k=="x"&&d?d[0].toLowerCase()+d.slice(1):d||"…")+".";if(ABX.length)s=s.slice(0,-1)+", where "+ABX.join(" and ")+".";
  const l=a.limit||{};if(l.type&&l.type!="NONE"&&!/[sx]/.test(TK[a.trigger].k))s+=" "+(l.type=="N_TIMES"?"Only "+(l.n||1)+" times per game.":"Only "+LIM.find(x=>x[0]==l.type)[1]+".");return s}
@@ -687,7 +687,7 @@ function whenEd(a,lis){const t=TK[a.trigger],d=a.trigger_details;
  const ts=`<select class="as" data-o="${R(a)}" data-f="trigger">${opt(TRIG.filter(x=>!lis||x[0]!="g").map(([k,g,l])=>({g,o:l.map(([v,w])=>[v,k=="p"?conj(w,d.who!="YOU"):w])})),a.trigger)}</select>`,W=lis?"whenever ":"When ";
  switch(t.k){case"c":return W+aS(d,"who",TWHO)+(d.who!="SELF"&&d.who!="EQUIPPED"?" "+fsEd(d):"")+" "+ts+(/GAINS|LOSES/.test(a.trigger)?" "+aS(d,"keyword",[["","a keyword"],...KEYW.map(k=>[k,tc(k)])]):"");
   case"t":return W+aS(d,"whose",TWHOSE)+" "+ts;case"p":return W+aS(d,"who",TPL_)+" "+ts+(a.trigger=="WAR_DECLARED"?" "+aS(d,"on",[["","on anyone"],["YOU","on you"]]):"");case"g":return"When "+ts;case"s":case"x":return ts;
-  case"u":return ts+`<div class="sl">Cost: ${btn("tog",d,"exhaust this","ex",d.ex?"on":"")}<span class="kc">pay ${aN(d,"trib")} Tribute</span>${btn("tog",d,"sacrifice this","sac",d.sac?"on":"")}<span class="kc">discard ${aN(d,"disc")} cards</span>${btn("tog",d,"even the turn it arrives","now",d.now?"on":"")}</div>`}}
+  case"u":return ts+`<div class="sl">Cost: ${btn("tog",d,"exhaust this","ex",d.ex?"on":"")}<span class="kc">pay ${aN(d,"trib")} Tribute</span>${btn("tog",d,"sacrifice this","sac",d.sac?"on":"")}<span class="kc">discard ${aN(d,"disc")} cards</span>${btn("tog",d,"also when deployed","dep",d.dep?"on":"")}</div>`}}
 function abBox(a,i){ABX=[];ABX.a=a;const st=/[sx]/.test(TK[a.trigger].k);
  return`<div class="ab"><div class="abs">${esc(say(a))}</div>
  <div class="abp"><div class="lb">When</div>${whenEd(a)}</div>
@@ -697,7 +697,7 @@ function abBox(a,i){ABX=[];ABX.a=a;const st=/[sx]/.test(TK[a.trigger].k);
  <div class="sm">${btn("up",cur.abilities,"↑ Up",i)}${btn("dn",cur.abilities,"↓ Down",i)}${btn("copy",cur.abilities,"Copy",i)}${btn("del",cur.abilities,"Delete ability",i,"red")}</div></div>`}
 function abDraw(){const e=$("abl");if(!e)return;AO=[];const l=cur.abilities=(cur.abilities||[]).map(abFix);
  e.innerHTML=`<div class="note">Each ability is a sentence: when it happens, what must be true, and what it does. The line on top shows how it reads.</div>${l.map(abBox).join("")}<button data-x="abadd" data-o="${R(l)}" class="mini">+ Add an ability</button>
- <datalist id="abcards">${C.filter(c=>!c.del).sort((x,y)=>(y.type=="Token")-(x.type=="Token")||(y.type=="Equipment")-(x.type=="Equipment")).map(c=>`<option value="${esc(c.name)}">`).join("")}</datalist><datalist id="absubs">${SUBS.map(s=>`<option value="${esc(s)}">`).join("")}</datalist>`}
+ <datalist id="abcards">${C.filter(c=>!c.del).sort((x,y)=>!!y.tok-!!x.tok||(y.type=="Equipment")-(x.type=="Equipment")).map(c=>`<option value="${esc(c.name)}">`).join("")}</datalist><datalist id="absubs">${SUBS.map(s=>`<option value="${esc(s)}">`).join("")}</datalist>`}
 function abSay(){const e=$("abl");if(e)e.querySelectorAll(".abs").forEach((d,i)=>d.textContent=say(cur.abilities[i]))}
 
 // ---- keep every ability complete and valid (also turns old flat abilities into the tree) ----
@@ -778,7 +778,7 @@ function abClick(b){const o=AO[+b.dataset.o],x=b.dataset.x,i=+b.dataset.i;if(!o)
 
 // ---------- start ----------
 // older saves: $codes become #codes, the narrator line becomes the Entry line
-function upgrade(c){if(c.ob&&c.credit===undefined)c.credit="temp ai gen";for(const k of["rpos","fpos","fcol"])delete c[k];if(c.ncol&&!NCOL[c.ncol])delete c.ncol;for(const f of["rules_text","flavor_text"])if(c[f])c[f]=c[f].replace(/\$([A-Za-zō])/g,"#$1").replace(/__/g,"\n");if(!c.narr){c.narr={};if(c.narrator_text)c.narr.entry=c.narrator_text}delete c.narrator_text;if(c.abilities)c.abilities=c.abilities.map(abFix);return c}
+function upgrade(c){if(c.type=="Token"){c.tok="1";c.type=/Equipment|Weapon/.test(c.subtype||"")?"Equipment":/Item/.test(c.subtype||"")?"Item":c.atk!=null?"Unit":"Story"}if(c.ob&&c.credit===undefined)c.credit="temp ai gen";for(const k of["rpos","fpos","fcol"])delete c[k];if(c.ncol&&!NCOL[c.ncol])delete c.ncol;for(const f of["rules_text","flavor_text"])if(c[f])c[f]=c[f].replace(/\$([A-Za-zō])/g,"#$1").replace(/__/g,"\n");if(!c.narr){c.narr={};if(c.narrator_text)c.narr.entry=c.narrator_text}delete c.narrator_text;if(c.abilities)c.abilities=c.abilities.map(abFix);return c}
 (async()=>{let base=[];try{base=(await (await fetch("cards.json")).json()).cards}catch(e){}
  let have=[];try{have=await (await fetch("tpl/list.json")).json()}catch(e){}
  await Promise.all(have.map(n=>img("tpl/"+n+".webp","t"+n).then(i=>{if(i)TPL[n]=i})));
