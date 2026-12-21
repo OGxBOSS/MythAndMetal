@@ -75,6 +75,17 @@ label{display:block;font-size:13px;color:var(--dim)}label>*{margin-top:3px}
 #dlg.on{display:grid}#dlg>div{background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:18px;max-width:360px;margin:16px}
 #dlg p{margin:0 0 14px}#dlg .row{display:flex;gap:8px;justify-content:flex-end}
 .red{background:#5a1a12;border-color:#8a2a1c}
+/* sign in and name screen */
+#acct{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:#0b0806 radial-gradient(circle at 50% 30%,#2b1d10,#0b0806 70%);overflow:auto}
+body.acct #acct{display:grid}
+.abox{width:min(360px,92vw);display:flex;flex-direction:column;gap:10px;padding:24px 0}
+.abox h2{font:800 26px Cinzel,serif;color:var(--gold);margin:0;text-align:center}.abox p{margin:0;text-align:center;color:var(--dim)}
+.abox input{min-height:48px;font-size:17px}.abox button{min-height:48px;font:600 16px Cinzel,serif}
+.abox .glow{border-color:var(--gold);color:#ffe7ae}.am{color:#ffb4a0!important;min-height:1.3em}
+.lnk{background:none!important;border:0!important;color:var(--gold);text-decoration:underline;min-height:0!important;padding:4px;font:inherit!important}
+.mwho{position:absolute;top:8px;right:12px;margin:0;color:#cbbd9f;font-size:14px;text-shadow:0 1px 3px #000;z-index:1}
+#sync{color:var(--gold);font-size:13px}
+body.ro #up,body.ro #ac,body.ro #ar,body.ro #fb,body.ro #del,body.ro #rev{display:none}
 /* main menu (temporary): only the Card Forge works for now */
 #menu{position:fixed;inset:0;overflow:hidden;background:#0b0806;z-index:5}
 body.forge #menu,body:not(.forge) #app{display:none}
@@ -109,7 +120,8 @@ body.forge #menu,body:not(.forge) #app{display:none}
 </style>
 </head>
 <body>
-<div id="menu"><div class="mbg" role="img" aria-label="Myth &amp; Metal"></div>
+<div id="acct"></div>
+<div id="menu"><p id="who" class="mwho"></p><div class="mbg" role="img" aria-label="Myth &amp; Metal"></div>
  <nav class="mnav"><button disabled>Play</button><button disabled>Binder</button><button id="goforge" class="glow">Card Forge</button><button disabled>Template</button><button disabled>Settings</button></nav>
  <p class="msoon">More is coming soon. For now, enjoy the Forge and make your own cards.</p></div>
 <div id="app">
@@ -119,7 +131,7 @@ body.forge #menu,body:not(.forge) #app{display:none}
   <div class="row"><select id="ft" aria-label="Type filter"></select><select id="so" aria-label="Sort"><option value="name">Name</option><option value="type">Type</option><option value="cost">Cost</option></select></div>
   <button id="new">+ New card</button>
   <div id="list"></div>
-  <div id="cnt"></div><div id="ver"></div>
+  <div id="cnt"></div><div id="sync"></div><div id="ver"></div>
  </aside>
  <main id="main">
   <div id="top"><button id="back">‹ Cards</button><span class="sp"></span><span id="saved"></span><button id="rev">Undo changes</button><button id="del" class="red">Delete</button></div>
@@ -139,7 +151,7 @@ body.forge #menu,body:not(.forge) #app{display:none}
 <div id="dlg"><div><p id="dlgt"></p><div class="row"><button id="dlgn">Cancel</button><button id="dlgy" class="red">Delete</button></div></div></div>
 <script>
 {
-const VER="0.8.1";
+const VER="0.9.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -180,10 +192,93 @@ const DB=(()=>{let d,mem={c:{},i:{}};const op=()=>d||(d=new Promise((r,j)=>{cons
  return{put:(s,k,v)=>tx(s,"readwrite",o=>o.put(v,k)).catch(()=>{mem[s][k]=v}),get:(s,k)=>tx(s,"readonly",o=>o.get(k)).catch(()=>mem[s][k]),all:s=>tx(s,"readonly",o=>o.getAll()).catch(()=>Object.values(mem[s]))}})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
+// ---------- accounts and online saving (Firebase over REST; off until FBC is filled in) ----------
+// Official cards live in /cards (anyone reads, only the owner writes), players' own cards in /ucards
+// (the maker and the owner read; only the maker or the owner write), pictures and voice clips in /art.
+const FBC={key:"",pid:""},EMU=localStorage.getItem("mm.emu");
+const FB=EMU?{key:"demo",pid:"demo-mm",a:"http://127.0.0.1:9099/identitytoolkit.googleapis.com",s:"http://127.0.0.1:9099/securetoken.googleapis.com",d:"http://127.0.0.1:8080"}
+ :FBC.key?{key:FBC.key,pid:FBC.pid,a:"https://identitytoolkit.googleapis.com",s:"https://securetoken.googleapis.com",d:"https://firestore.googleapis.com"}:null;
+const AC={u:JSON.parse(localStorage.getItem("mm.auth")||"null"),tok:"",exp:0,adm:localStorage.getItem("mm.adm")=="1",name:""};
+const ERRS={EMAIL_EXISTS:"That email already has an account. Sign in instead.",INVALID_LOGIN_CREDENTIALS:"Wrong email or password.",EMAIL_NOT_FOUND:"No account with that email.",INVALID_PASSWORD:"Wrong email or password.",INVALID_EMAIL:"That doesn't look like an email address.",MISSING_PASSWORD:"Type a password.",TOO_MANY_ATTEMPTS_TRY_LATER:"Too many tries. Wait a few minutes and try again.",USER_DISABLED:"This account is switched off."};
+async function api(p,b){const r=await fetch(`${FB.a}/v1/${p}?key=${FB.key}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}),d=await r.json();
+ if(!r.ok){const m=(d.error&&d.error.message||"").split(" ")[0];throw new Error(/^WEAK_PASSWORD/.test(m)?"Use at least 6 characters for the password.":ERRS[m]||"Something went wrong ("+m+"). Try again.")}return d}
+function keep(d){AC.u={uid:d.localId||d.user_id,email:d.email||(AC.u&&AC.u.email),rt:d.refreshToken||d.refresh_token};AC.tok=d.idToken||d.id_token;AC.exp=Date.now()+1e3*(d.expiresIn||d.expires_in);localStorage.setItem("mm.auth",JSON.stringify(AC.u))}
+async function token(){if(AC.tok&&Date.now()<AC.exp-6e4)return AC.tok;
+ const r=await fetch(`${FB.s}/v1/token?key=${FB.key}`,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(AC.u.rt)});
+ if(r.status==400){signOut();throw new Error("signed out")}if(!r.ok)throw new Error("offline");keep(await r.json());return AC.tok}
+function signOut(){AC.u=null;AC.tok="";AC.adm=false;localStorage.removeItem("mm.auth");localStorage.removeItem("mm.adm")}
+// Firestore documents: every field is stored as text
+const FS=()=>`${FB.d}/v1/projects/${FB.pid}/databases/(default)/documents`;
+const dec=d=>{const o={id:d.name.split("/").pop()};for(const[k,v]of Object.entries(d.fields||{}))o[k]=v.stringValue;return o};
+async function fs(m,p,b,auth=1){const h={"Content-Type":"application/json"};if(auth&&AC.u)h.Authorization="Bearer "+await token();
+ const r=await fetch(FS()+p,{method:m,headers:h,body:b&&JSON.stringify(b)});if(r.status==404&&m=="GET")return null;if(!r.ok){const e=new Error("fs "+r.status);e.st=r.status;throw e}return r.json()}
+const fsPut=(c,id,o)=>{const f={};for(const[k,v]of Object.entries(o))f[k]={stringValue:String(v)};return fs("PATCH",`/${c}/${encodeURIComponent(id)}`,{fields:f})};
+const fsGet=(c,id)=>fs("GET",`/${c}/${encodeURIComponent(id)}`).then(d=>d&&dec(d));
+async function fsList(c,auth){const out=[];let t="";do{const d=await fs("GET",`/${c}?pageSize=300${t?"&pageToken="+t:""}`,null,auth);(d.documents||[]).forEach(x=>out.push(dec(x)));t=d.nextPageToken||""}while(t);return out}
+const fsMine=c=>fs("POST",":runQuery",{structuredQuery:{from:[{collectionId:c}],where:{fieldFilter:{field:{fieldPath:"by"},op:"EQUAL",value:{stringValue:AC.u.uid}}}}}).then(r=>r.filter(x=>x.document).map(x=>dec(x.document)));
+// the owner's account can read /cfg; everyone else is refused
+async function checkAdm(){try{const d=await fsGet("cfg","admin");if(!d)await fsPut("cfg","admin",{u:Date.now()});AC.adm=true}catch(e){if(e.st==403)AC.adm=false;else return}localStorage.setItem("mm.adm",AC.adm?"1":"")}
+// pictures and voice clips: base64 text in /art, split into 700 KB pieces (a document holds at most 1 MB)
+const UP=new Set(JSON.parse(localStorage.getItem("mm.up")||"[]")),upSave=()=>localStorage.setItem("mm.up",JSON.stringify([...UP]));
+const blobIds=c=>[c.art&&c.art.id,c.fb,...Object.keys(c.narr||{}).filter(k=>/A$/.test(k)).map(k=>c.narr[k])].filter(Boolean);
+async function upBlob(id){if(UP.has(id))return;const b=await DB.get("i",id);if(!b)return;
+ const u=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)}),P=700000,n=Math.ceil(u.length/P);
+ for(let i=0;i<n;i++)await fsPut("art",i?id+"_"+i:id,{d:u.slice(i*P,(i+1)*P),n,by:AC.u.uid});UP.add(id);upSave()}
+async function getBlob(id){const b=await DB.get("i",id);if(b||!FB)return b;
+ try{const d=await fsGet("art",id);if(!d)return null;let u=d.d;for(let i=1;i<+d.n;i++)u+=(await fsGet("art",id+"_"+i)).d;
+  const bl=await (await fetch(u)).blob();await DB.put("i",id,bl);UP.add(id);upSave();return bl}catch(e){return null}}
+// who may change a card: before accounts exist, anyone on this device; after, the owner (official cards) or its maker
+const ro=c=>!!FB&&!(AC.adm&&!c.by)&&!(AC.u&&c.by==AC.u.uid);
+async function push(c){if(!FB||!AC.u||ro(c))return false;c.pend=1;let ok=false;
+ try{for(const id of blobIds(c))await upBlob(id);const o=JSON.parse(JSON.stringify(c));delete o.pend;
+  await fsPut(c.by?"ucards":"cards",c.k,Object.assign({j:JSON.stringify(o),u:c.ed||0,k:c.k},c.by?{by:c.by,nm:c.nm||""}:{}));delete c.pend;ok=true}catch(e){}
+ await DB.put("c",c.k,JSON.parse(JSON.stringify(c)));return ok}
+// bring the cloud into the list: newer unsent edits on this device win, and are sent now
+async function syncDown(){if(!FB)return;let cl;try{cl=await fsList("cards",0)}catch(e){return}
+ const byK=new Map(C.map(c=>[c.k,c])),take=(d,ex)=>{const n=JSON.parse(d.j),e=byK.get(n.k);if(e&&e.pend&&(e.ed||0)>+d.u)return;
+  const b=BASE[n.k];if(b&&(b.abv||0)>(n.abv||0)){n.abilities=b.abilities;n.abv=b.abv;n.pend=1}Object.assign(n,ex);upgrade(n);
+  if(e){if(e==cur)return;Object.keys(e).forEach(k=>delete e[k]);Object.assign(e,n)}else{C.push(n);byK.set(n.k,n)}DB.put("c",n.k,JSON.parse(JSON.stringify(n)))};
+ cl.forEach(d=>take(d,{}));
+ if(AC.u){let uc;try{uc=AC.adm?await fsList("ucards"):await fsMine("ucards")}catch(e){return}
+  uc.forEach(d=>take(d,{by:d.by,nm:d.nm}));const have=new Set([...cl,...uc].map(d=>d.k)),todo=[];
+  for(const c of C){if(!c.by&&!AC.adm&&/^n/.test(c.k)&&!have.has(c.k)){c.by=AC.u.uid;c.nm=AC.name}// cards made here before signing in become yours
+   if(c.pend||(!have.has(c.k)&&!ro(c)))todo.push(c)}
+  for(let i=0;i<todo.length;i++){$("sync").textContent=`Sending cards online… ${i+1} of ${todo.length}`;await push(todo[i])}
+  $("sync").textContent=todo.some(c=>c.pend)?"Some cards are only on this device for now.":""}
+ drawList();if(cur)openCard(cur)}
+const flush=()=>{if(FB&&AC.u)C.filter(c=>c.pend).forEach(push)};addEventListener("online",flush);
+// start: sign in (when accounts are on), then a name for today, every time
+const ACF={
+ in:()=>[`Myth & Metal`,`Sign in to save your cards online.`,`<input id="ae" type="email" autocomplete="email" placeholder="Email"><input id="ap" type="password" autocomplete="current-password" placeholder="Password"><button id="asi" class="glow">Sign in</button><button id="asu">Create account</button><button id="afp" class="lnk">Forgot password?</button>`],
+ ver:()=>[`Check your email`,`We sent a link to ${esc(AC.u.email)}. Open it, then come back here.`,`<button id="avd" class="glow">I've opened the link</button><button id="avs">Send it again</button><button id="avo" class="lnk">Use another account</button>`],
+ name:()=>[`Enter a display name`,`Any name you like. You pick one each time you play.`,`<input id="an" maxlength="24" placeholder="Name" autocomplete="off"><button id="ago" class="glow">Start</button>`]};
+function acct(k,msg){const[t,p,f]=ACF[k]();$("acct").innerHTML=`<div class="abox"><h2>${t}</h2><p>${p}</p>${f}<p id="am" class="am">${msg||""}</p></div>`;document.body.classList.add("acct");
+ const f1=$("acct").querySelector("input");if(f1)f1.focus()}
+const amsg=t=>{$("am").textContent=t};
+async function start(){if(FB&&!AC.u)return acct("in");
+ if(FB){try{await token();const u=(await api("accounts:lookup",{idToken:AC.tok})).users[0];if(!u.emailVerified)return acct("ver");
+  if(!JSON.parse(atob(AC.tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).email_verified){AC.exp=0;await token()}await checkAdm()}
+  catch(e){if(!AC.u)return acct("in")}}// no connection: carry on with what this device knows
+ acct("name")}
+$("acct").addEventListener("keydown",e=>{if(e.key=="Enter"){const b=$("acct").querySelector(".glow");if(b)b.click()}});
+$("acct").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const v=id=>($(id).value||"").trim();
+ try{switch(b.id){
+  case"asi":case"asu":{if(!v("ae")||!$("ap").value)return amsg("Type your email and a password.");b.disabled=true;amsg("…");
+   keep(await api(b.id=="asu"?"accounts:signUp":"accounts:signInWithPassword",{email:v("ae"),password:$("ap").value,returnSecureToken:true}));
+   if(b.id=="asu")await api("accounts:sendOobCode",{requestType:"VERIFY_EMAIL",idToken:AC.tok});return start()}
+  case"afp":if(!v("ae"))return amsg("Type your email first, then tap Forgot password.");await api("accounts:sendOobCode",{requestType:"PASSWORD_RESET",email:v("ae")});return amsg("We sent a link to reset your password.");
+  case"avd":return start().then(()=>{if($("am")&&$("avd"))amsg("Not verified yet. Open the link in the email first.")});
+  case"avs":await token();await api("accounts:sendOobCode",{requestType:"VERIFY_EMAIL",idToken:AC.tok});return amsg("Sent again.");
+  case"avo":signOut();return acct("in");
+  case"ago":{const n=v("an");if(!n)return amsg("Please enter a name.");AC.name=n;document.body.classList.remove("acct");who();LOADED.then(syncDown);return}}}
+ catch(err){b.disabled=false;amsg(err.message)}};
+function who(){$("who").innerHTML=`Playing as <b>${esc(AC.name)}</b>${FB&&AC.u?` · <button id="sout" class="lnk">Sign out</button>`:""}`}
+$("who").onclick=e=>{if(e.target.id=="sout"){signOut();location.reload()}};
+
 let C=[],cur=null,orig=null,mode="t",tab="card";
 const IMG={};
 function img(src,key){if(IMG[key])return IMG[key];const p=new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.onerror=()=>r(null);m.src=src});IMG[key]=p;return p}
-const blobImg=id=>IMG[id]||(IMG[id]=DB.get("i",id).then(b=>b?img(URL.createObjectURL(b),"u"+id):null));
+const blobImg=id=>IMG[id]||(IMG[id]=getBlob(id).then(b=>b?img(URL.createObjectURL(b),"u"+id):null));
 const hasArt=c=>!!(c.art&&(c.art.id||c.art.src)),artImg=c=>!hasArt(c)?Promise.resolve(null):c.art.id?blobImg(c.art.id):img(c.art.src,"s"+c.art.src);
 const oldImg=c=>c.ob?img("art/old/"+c.k+".webp",c.k):Promise.resolve(null);
 // frame-break mask: a canvas per card, saved as a PNG blob
@@ -335,16 +430,16 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
 // ---------- list ----------
 const total=c=>(c.cost||[]).length;
 function drawList(){const q=$("q").value.toLowerCase(),ft=$("ft").value,so=$("so").value;
- let L=C.filter(c=>!c.del&&(!ft||c.type==ft)&&(c.name||"").toLowerCase().includes(q));
+ let L=C.filter(c=>!c.del&&(!ft||(ft=="_p"?c.by:ft=="_o"?!c.by:c.type==ft))&&(c.name||"").toLowerCase().includes(q));
  L.sort((a,b)=>so=="cost"?total(a)-total(b)||a.name.localeCompare(b.name):so=="type"?(a.type||"").localeCompare(b.type||"")||a.name.localeCompare(b.name):(a.name||"").localeCompare(b.name||""));
- $("list").innerHTML=L.map(c=>`<div data-k="${esc(c.k)}" class="${cur&&cur.k==c.k?"on":""}">${esc(c.name||"Unnamed")}<i>${esc((c.type||"")+(c.tok?" token":""))}</i></div>`).join("");
+ $("list").innerHTML=L.map(c=>`<div data-k="${esc(c.k)}" class="${cur&&cur.k==c.k?"on":""}">${esc(c.name||"Unnamed")}<i>${esc((c.type||"")+(c.tok?" token":"")+(c.by&&AC.adm?" · by "+(c.nm||"a player"):""))}</i></div>`).join("");
  $("cnt").textContent=L.length+" of "+C.filter(c=>!c.del).length+" cards"}
 $("list").onclick=e=>{const d=e.target.closest("[data-k]");if(d)openCard(C.find(c=>c.k==d.dataset.k))};
 ["q","ft","so"].forEach(i=>$(i).addEventListener("input",drawList));
-$("ft").innerHTML='<option value="">All types</option>'+TYPES.map(t=>`<option>${t}</option>`).join("");
+$("ft").innerHTML='<option value="">All cards</option><option value="_o">Official cards</option><option value="_p">Players\' cards</option>'+TYPES.map(t=>`<option>${t}</option>`).join("");
 
 // ---------- editor ----------
-function openCard(c){cur=c;orig=JSON.stringify(c);fbOff();mode=hasArt(c)||!c.ob?"t":"o";document.body.classList.add("open");drawList();drawForm();setMode();render();$("main").scrollTop=0}
+function openCard(c){cur=c;document.body.classList.toggle("ro",ro(c));orig=JSON.stringify(c);fbOff();mode=hasArt(c)||!c.ob?"t":"o";document.body.classList.add("open");drawList();drawForm();setMode();render();$("main").scrollTop=0}
 function setMode(){[...$("mode").children].forEach(b=>b.classList.toggle("on",b.dataset.m==mode));const has=hasArt(cur);
  $("artn").textContent=mode=="o"?"Your old finished image. Switch to New template to edit the card.":has?"Drag the art to move it, Zoom to fill the card. Tap a part of the card to edit it.":"Upload the artwork alone, without text. Tap a part of the card to edit it.";
  $("az").value=has?cur.art.s||1:1;$("az").disabled=$("ac").disabled=$("ar").disabled=$("fb").disabled=!has}
@@ -387,7 +482,9 @@ function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim())
  <div class="pane" data-p="narr"><div class="note">Voice clips the card plays. Death also plays when an effect removes the card. The text box is for writing the line down.</div>
   ${NARR.map(([k,l])=>`<div class="nr"><b>${l}</b><textarea data-r="${k}" aria-label="${l} line">${esc(n[k]||"")}</textarea><button data-up="${k}">${n[k+"A"]?"Replace clip":"Upload clip"}</button>${n[k+"A"]?`<button data-pl="${k}">Play</button><button data-rm="${k}" aria-label="Remove clip">✕</button>`:""}</div>`).join("")}
   <input id="afile" type="file" accept="audio/*" hidden></div>`;
- rDraw();abDraw();showTab(tab)}
+ rDraw();abDraw();showTab(tab);
+ // official cards are look-only for players; only the owner changes them
+ if(ro(c)){$("form").querySelectorAll(".pane input,.pane select,.pane textarea,.pane button:not([data-pl])").forEach(e=>e.disabled=true);$("form").querySelectorAll(".pane [contenteditable]").forEach(e=>e.contentEditable="false");$("saved").textContent="Official card: only the owner can change it"}}
 function grow(){$("form").querySelectorAll(".pane.on textarea").forEach(t=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"})}
 function showTab(t){tab=t;$("form").querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p==t));$("form").querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));grow()}
 const kinds=Object.keys(KIND);
@@ -421,7 +518,7 @@ $("form").addEventListener("click",e=>{const u=e.target.closest(".uw");if(u){con
  else if(b.dataset.rp){setRp((cur.rp??100)+ +b.dataset.rp);$("f_rp").value=cur.rp}
  else if(b.dataset.nc){cur.ncol=b.dataset.nc;changed(true)}
  else if(b.dataset.up){const f=$("afile");f.dataset.k=b.dataset.up;f.click()}
- else if(b.dataset.pl){DB.get("i",cur.narr[b.dataset.pl+"A"]).then(bl=>{if(bl){const a=new Audio(URL.createObjectURL(bl));a.play().catch(()=>{})}})}
+ else if(b.dataset.pl){getBlob(cur.narr[b.dataset.pl+"A"]).then(bl=>{if(bl){const a=new Audio(URL.createObjectURL(bl));a.play().catch(()=>{})}})}
  else if(b.dataset.rm){delete cur.narr[b.dataset.rm+"A"];changed(true)}
  else if(b.hasAttribute("data-x")){b.parentNode.remove();readCost();changed()}});
 $("form").addEventListener("change",e=>{if(e.target.closest("#abl"))abChange(e.target)});
@@ -456,10 +553,10 @@ $("form").addEventListener("paste",e=>{if(e.target.closest&&e.target.closest("#f
 let rComp=0;$("form").addEventListener("compositionstart",()=>rComp=1);$("form").addEventListener("compositionend",e=>{rComp=0;if(e.target.id=="f_rules")rIn()});
 function rIn(){const e=$("f_rules"),cp=rCaret();cur.rules_text=rSer(e);if(cp!=null)rOff=cp;if(!rComp)rDraw(cp);changed()}
 let sT=0;function changed(re){$("saved").textContent="Saving…";if(re){const y=$("main").scrollTop;drawForm();$("main").scrollTop=y}render();drawList();clearTimeout(sT);sT=setTimeout(save,500)}
-function save(){const c=cur;c.ed=Date.now();return DB.put("c",c.k,JSON.parse(JSON.stringify(c))).then(()=>{if(c==cur)$("saved").textContent="Saved on this device"})}
+function save(){const c=cur;if(ro(c))return;c.ed=Date.now();if(FB&&AC.u)c.pend=1;return DB.put("c",c.k,JSON.parse(JSON.stringify(c))).then(()=>FB&&AC.u?push(c):null).then(ok=>{if(c==cur)$("saved").textContent=ok?"Saved online":FB&&AC.u?"Saved on this device; goes online when you are connected":"Saved on this device"})}
 $("rev").onclick=()=>{if(!cur)return;const o=JSON.parse(orig);Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,o);delete MASK[cur.k];drawForm();setMode();changed()};
 $("back").onclick=()=>{fbOff();document.body.classList.remove("open")};
-$("new").onclick=()=>{const c={k:"n"+Date.now().toString(36),name:"New Card",id:"New Card",type:"Unit",rarity:"Stone",faction:"Neutral",subtype:"",cost:["GENERIC"],atk:1,def:1,armor:null,keywords:[],rules_text:"",flavor_text:"",narr:{},abilities:[],produces:[],converts:[],counts_as:[],sfx:{on_attack:"",on_death:"",on_play:""}};C.push(c);openCard(c);save()};
+$("new").onclick=()=>{const c={k:"n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(FB&&AC.u&&!AC.adm?{by:AC.u.uid,nm:AC.name}:{}),name:"New Card",id:"New Card",type:"Unit",rarity:"Stone",faction:"Neutral",subtype:"",cost:["GENERIC"],atk:1,def:1,armor:null,keywords:[],rules_text:"",flavor_text:"",narr:{},abilities:[],produces:[],converts:[],counts_as:[],sfx:{on_attack:"",on_death:"",on_play:""}};C.push(c);openCard(c);save()};
 $("del").onclick=()=>{$("dlgt").textContent=`Delete "${cur.name}"? This can't be undone.`;$("dlg").classList.add("on")};
 $("dlgn").onclick=()=>$("dlg").classList.remove("on");
 $("dlgy").onclick=()=>{$("dlg").classList.remove("on");cur.del=1;save();cur=null;document.body.classList.remove("open");drawList();const n=C.find(c=>!c.del);if(n&&innerWidth>820)openCard(n)};
@@ -487,7 +584,7 @@ $("fbc").onclick=async()=>{const m=await maskOf(cur,1);m.getContext("2d").clearR
 function saveMask(){const c=cur,m=MASK[c.k];if(!m)return;m.toBlob(b=>{const id=c.fb||"m"+Date.now().toString(36);DB.put("i",id,b);c.fb=id;changed()},"image/png")}
 function dab(m,x,y,px,py){const g=m.getContext("2d"),k=MW/W;g.globalCompositeOperation=brushE?"destination-out":"source-over";g.strokeStyle="#000";g.lineCap="round";g.lineWidth=+$("fbs").value*k*2;g.beginPath();g.moveTo((px??x)*k,(py??y)*k);g.lineTo(x*k+.01,y*k);g.stroke();g.globalCompositeOperation="source-over"}
 {let P=null;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
- cv.addEventListener("pointerdown",async e=>{if(!cur||mode!="t")return;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);
+ cv.addEventListener("pointerdown",async e=>{if(!cur||mode!="t"||ro(cur))return;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);
   if(fbMode){P={fb:null,x,y};const m=await maskOf(cur,1);if(!P)return;P.fb=m;dab(m,x,y);render();return}
   P={sx:e.clientX,sy:e.clientY,x,y,drag:0}});
  cv.addEventListener("pointermove",async e=>{if(!P)return;const[x,y]=pos(e);
@@ -779,7 +876,9 @@ function abClick(b){const o=AO[+b.dataset.o],x=b.dataset.x,i=+b.dataset.i;if(!o)
 // ---------- start ----------
 // older saves: $codes become #codes, the narrator line becomes the Entry line
 function upgrade(c){if(c.type=="Token"){c.tok="1";c.type=/Equipment|Weapon/.test(c.subtype||"")?"Equipment":/Item/.test(c.subtype||"")?"Item":c.atk!=null?"Unit":"Story"}if(c.ob&&c.credit===undefined)c.credit="temp ai gen";for(const k of["rpos","fpos","fcol"])delete c[k];if(c.ncol&&!NCOL[c.ncol])delete c.ncol;for(const f of["rules_text","flavor_text"])if(c[f])c[f]=c[f].replace(/\$([A-Za-zō])/g,"#$1").replace(/__/g,"\n");if(!c.narr){c.narr={};if(c.narrator_text)c.narr.entry=c.narrator_text}delete c.narrator_text;if(c.abilities)c.abilities=c.abilities.map(abFix);return c}
-(async()=>{let base=[];try{base=(await (await fetch("cards.json")).json()).cards}catch(e){}
+const BASE={};
+const LOADED=(async()=>{let base=[];try{base=(await (await fetch("cards.json")).json()).cards}catch(e){}
+ base.forEach(c=>BASE[slug(c.name)]=c);
  let have=[];try{have=await (await fetch("tpl/list.json")).json()}catch(e){}
  await Promise.all(have.map(n=>img("tpl/"+n+".webp","t"+n).then(i=>{if(i)TPL[n]=i})));
  const ed=await DB.all("c").catch(()=>[]),byK={};(ed||[]).forEach(c=>byK[c.k]=c);
@@ -787,6 +886,7 @@ function upgrade(c){if(c.type=="Token"){c.tok="1";c.type=/Equipment|Weapon/.test
  const seen=new Set(C.map(c=>c.k));Object.values(byK).forEach(c=>{if(!seen.has(c.k))C.push(upgrade(c))});
  drawList();await Promise.all([document.fonts.load(`800 44px Alegreya`),document.fonts.load(`700 30px Alegreya`),document.fonts.load(`700 30px 'Crimson Pro'`),document.fonts.load(`500 30px 'Crimson Pro'`),document.fonts.load(`italic 500 30px 'Crimson Pro'`)]).catch(()=>{});
  const f=C.find(c=>!c.del);if(f&&innerWidth>820)openCard(f);else drawList()})();
+start();
 }
 </script>
 </body>

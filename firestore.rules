@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null && request.auth.token.email_verified == true; }
+    function owner() { return signed() && request.auth.token.email == "OWNER_EMAIL"; }
+    // official cards: everyone reads, only the owner writes
+    match /cards/{k} {
+      allow read: if true;
+      allow write: if owner();
+    }
+    // players' own cards: the maker and the owner
+    match /ucards/{k} {
+      allow read: if owner() || (signed() && resource.data.by == request.auth.uid);
+      allow create: if signed() && request.resource.data.by == request.auth.uid;
+      allow update: if owner() || (signed() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid);
+      allow delete: if owner() || (signed() && resource.data.by == request.auth.uid);
+    }
+    // card pictures and voice clips
+    match /art/{id} {
+      allow read: if true;
+      allow create: if signed() && request.resource.data.by == request.auth.uid;
+      allow update, delete: if owner() || (signed() && resource.data.by == request.auth.uid);
+    }
+    // only the owner's account can read this, which is how the game knows who the owner is
+    match /cfg/{d} {
+      allow read, write: if owner();
+    }
+  }
+}
