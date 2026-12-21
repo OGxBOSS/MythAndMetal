@@ -3,17 +3,32 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function signed() { return request.auth != null && request.auth.token.email_verified == true; }
     function owner() { return signed() && request.auth.token.email == "OWNER_EMAIL"; }
-    // official cards: everyone reads, only the owner writes
+    function mine(k) { return signed() && k.matches(request.auth.uid + '_[1-5]'); }
+    // official cards: everyone reads, only the owner writes. A player whose card was made official
+    // (cby) may fill in its art credit (cr) and nothing else.
     match /cards/{k} {
       allow read: if true;
       allow write: if owner();
+      allow update: if signed() && resource.data.cby == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cr'])
+        && request.resource.data.cr.size() <= 40;
     }
-    // players' own cards: the maker and the owner
+    // players' cards (Community): every signed-in player reads; each player has 5 slots (uid_1 … uid_5)
     match /ucards/{k} {
-      allow read: if owner() || (signed() && resource.data.by == request.auth.uid);
-      allow create: if signed() && request.resource.data.by == request.auth.uid;
-      allow update: if owner() || (signed() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid);
-      allow delete: if owner() || (signed() && resource.data.by == request.auth.uid);
+      allow read: if signed();
+      allow create, update: if owner() || (mine(k) && request.resource.data.by == request.auth.uid);
+      allow delete: if owner() || mine(k);
+    }
+    // the maker's email for each player's card: only the owner reads it
+    match /authors/{k} {
+      allow read: if owner();
+      allow create, update: if mine(k) && request.resource.data.em == request.auth.token.email;
+      allow delete: if owner() || mine(k);
+    }
+    // players' cards the owner allows in decks (a copy taken when included)
+    match /pool/{k} {
+      allow read: if true;
+      allow write: if owner();
     }
     // card pictures and voice clips
     match /art/{id} {

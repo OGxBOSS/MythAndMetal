@@ -28,7 +28,7 @@ h2{font:600 15px/1.2 Cinzel,serif;color:var(--gold);margin:12px 0 6px}
 #list{flex:1;overflow:auto;margin:0 -6px;padding:0 6px}
 #list div{padding:8px 10px;border-radius:7px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
 #list div:hover{background:var(--pan2)}#list div.on{background:#3a2a17;color:#fff}
-#list i{font-style:normal;color:var(--dim);font-size:13px;margin-left:auto;flex:none}
+#list i{font-style:normal;color:var(--dim);font-size:13px;margin-left:auto;flex:0 1 auto;text-align:right;overflow-wrap:anywhere}
 #cnt{color:var(--dim);font-size:13px}
 #main{overflow:auto;padding:16px 20px 60px}
 #top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
@@ -73,7 +73,7 @@ label{display:block;font-size:13px;color:var(--dim)}label>*{margin-top:3px}
 @media(prefers-reduced-motion:reduce){.hl{animation:none}}
 #dlg{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:9}
 #dlg.on{display:grid}#dlg>div{background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:18px;max-width:360px;margin:16px}
-#dlg p{margin:0 0 14px}#dlg .row{display:flex;gap:8px;justify-content:flex-end}
+#dlg p{margin:0 0 14px}#dlg .glow{border-color:var(--gold);color:#ffe7ae}#dlg input{width:100%;margin-bottom:6px}#dlgx .am{min-height:0}#dlg .row{display:flex;gap:8px;justify-content:flex-end}
 .red{background:#5a1a12;border-color:#8a2a1c}
 /* sign in and name screen */
 #acct{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:#0b0806 radial-gradient(circle at 50% 30%,#2b1d10,#0b0806 70%);overflow:auto}
@@ -86,6 +86,10 @@ body.acct #acct{display:grid}
 .aor{font-size:14px}#gbtn{display:flex;justify-content:center;min-height:44px;color-scheme:normal}
 .mwho{position:absolute;top:8px;right:12px;margin:0;color:#cbbd9f;font-size:14px;text-shadow:0 1px 3px #000;z-index:1}
 #sync{color:var(--gold);font-size:13px}
+#list label{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--gold);flex:none;cursor:pointer}#list label input{width:auto;margin:0}
+#list .upd{min-height:24px;padding:1px 7px;font-size:12px;flex:none}#list .gone{cursor:default;opacity:.7}
+#perm{display:none}body.adp #perm{display:inline-block}
+.rd{position:relative}.rd::after{content:"";position:absolute;top:-5px;right:-5px;width:14px;height:14px;border-radius:50%;background:#e0262a;box-shadow:0 0 8px #ff3b3b}
 body.ro #up,body.ro #ac,body.ro #ar,body.ro #fb,body.ro #del,body.ro #rev{display:none}
 /* main menu (temporary): only the Card Forge works for now */
 #menu{position:fixed;inset:0;overflow:hidden;background:#0b0806;z-index:5}
@@ -128,6 +132,7 @@ body.forge #menu,body:not(.forge) #app{display:none}
 <div id="app">
  <aside id="side">
   <h1><button id="tomenu">‹ Menu</button>Card Forge</h1>
+  <div class="seg" id="lt"><button data-l="o" class="on">Official</button><button data-l="p">Community</button></div>
   <input id="q" placeholder="Search name…" aria-label="Search cards">
   <div class="row"><select id="ft" aria-label="Type filter"></select><select id="so" aria-label="Sort"><option value="name">Name</option><option value="type">Type</option><option value="cost">Cost</option></select></div>
   <button id="new">+ New card</button>
@@ -135,7 +140,7 @@ body.forge #menu,body:not(.forge) #app{display:none}
   <div id="cnt"></div><div id="sync"></div><div id="ver"></div>
  </aside>
  <main id="main">
-  <div id="top"><button id="back">‹ Cards</button><span class="sp"></span><span id="saved"></span><button id="rev">Undo changes</button><button id="del" class="red">Delete</button></div>
+  <div id="top"><button id="back">‹ Cards</button><span class="sp"></span><span id="saved"></span><button id="rev">Undo changes</button><button id="perm">Make official</button><button id="del" class="red">Delete</button></div>
   <div id="ed">
    <div id="pv">
     <canvas id="cv" width="750" height="1050" aria-label="Card preview. Tap a part of the card to edit it."></canvas>
@@ -149,10 +154,10 @@ body.forge #menu,body:not(.forge) #app{display:none}
   </div>
  </main>
 </div>
-<div id="dlg"><div><p id="dlgt"></p><div class="row"><button id="dlgn">Cancel</button><button id="dlgy" class="red">Delete</button></div></div></div>
+<div id="dlg"><div><p id="dlgt"></p><div id="dlgx"></div><div class="row"><button id="dlgn">Cancel</button><button id="dlgy">OK</button></div></div></div>
 <script>
 {
-const VER="0.10.0";
+const VER="0.11.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -184,18 +189,19 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const num=v=>v===null||v===undefined||v===""?null:+v;
 $("ver").textContent="v"+VER;
 // menu ↔ forge follows the address (#forge), so a reload stays where you were
-const route=()=>document.body.classList.toggle("forge",location.hash=="#forge");route();addEventListener("hashchange",route);
+const route=()=>document.body.classList.toggle("forge",location.hash=="#forge");route();addEventListener("hashchange",()=>{route();crAsk()});
 $("goforge").onclick=()=>location.hash="forge";$("tomenu").onclick=()=>location.hash="";
 
 // ---------- storage (IndexedDB, falls back to memory) ----------
 const DB=(()=>{let d,mem={c:{},i:{}};const op=()=>d||(d=new Promise((r,j)=>{const q=indexedDB.open("mmforge",1);q.onupgradeneeded=()=>{q.result.createObjectStore("c");q.result.createObjectStore("i")};q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}));
  const tx=(s,m,f)=>op().then(db=>new Promise((r,j)=>{const t=db.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>r(q.result);t.onerror=()=>j(t.error)}));
- return{put:(s,k,v)=>tx(s,"readwrite",o=>o.put(v,k)).catch(()=>{mem[s][k]=v}),get:(s,k)=>tx(s,"readonly",o=>o.get(k)).catch(()=>mem[s][k]),all:s=>tx(s,"readonly",o=>o.getAll()).catch(()=>Object.values(mem[s]))}})();
+ return{put:(s,k,v)=>tx(s,"readwrite",o=>o.put(v,k)).catch(()=>{mem[s][k]=v}),get:(s,k)=>tx(s,"readonly",o=>o.get(k)).catch(()=>mem[s][k]),all:s=>tx(s,"readonly",o=>o.getAll()).catch(()=>Object.values(mem[s])),del:(s,k)=>tx(s,"readwrite",o=>o.delete(k)).catch(()=>{delete mem[s][k]})}})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 // ---------- accounts and online saving (Firebase over REST; off until FBC is filled in) ----------
-// Official cards live in /cards (anyone reads, only the owner writes), players' own cards in /ucards
-// (the maker and the owner read; only the maker or the owner write), pictures and voice clips in /art.
+// Official cards live in /cards (anyone reads, only the owner writes), players' cards in /ucards (every
+// signed-in player reads; 5 slots each, ids uid_1…uid_5), their makers' emails in /authors (only the owner
+// reads), players' cards the owner allows in decks in /pool, pictures and voice clips in /art.
 const FBC={key:"AIzaSyD-lovuRUYxEmazUN0xG_nsh4DewOIUncs",pid:"myth-and-metal",gid:"94480683543-j6q8j2291s8gbq2cl72pdl4edjjl6qil.apps.googleusercontent.com"},EMU=localStorage.getItem("mm.emu");
 const FB=EMU?{key:"demo",pid:"demo-mm",a:"http://127.0.0.1:9099/identitytoolkit.googleapis.com",s:"http://127.0.0.1:9099/securetoken.googleapis.com",d:"http://127.0.0.1:8080"}
  :FBC.key?{key:FBC.key,pid:FBC.pid,a:"https://identitytoolkit.googleapis.com",s:"https://securetoken.googleapis.com",d:"https://firestore.googleapis.com"}:null;
@@ -213,10 +219,11 @@ const FS=()=>`${FB.d}/v1/projects/${FB.pid}/databases/(default)/documents`;
 const dec=d=>{const o={id:d.name.split("/").pop()};for(const[k,v]of Object.entries(d.fields||{}))o[k]=v.stringValue;return o};
 async function fs(m,p,b,auth=1){const h={"Content-Type":"application/json"};if(auth&&AC.u)h.Authorization="Bearer "+await token();
  const r=await fetch(FS()+p,{method:m,headers:h,body:b&&JSON.stringify(b)});if(r.status==404&&m=="GET")return null;if(!r.ok){const e=new Error("fs "+r.status);e.st=r.status;throw e}return r.json()}
-const fsPut=(c,id,o)=>{const f={};for(const[k,v]of Object.entries(o))f[k]={stringValue:String(v)};return fs("PATCH",`/${c}/${encodeURIComponent(id)}`,{fields:f})};
+// m: change only these fields (without it the whole document is replaced)
+const fsPut=(c,id,o,m)=>{const f={};for(const[k,v]of Object.entries(o))f[k]={stringValue:String(v)};return fs("PATCH",`/${c}/${encodeURIComponent(id)}${m?"?"+m.map(x=>"updateMask.fieldPaths="+x).join("&"):""}`,{fields:f})};
+const fsDel=(c,id)=>fs("DELETE",`/${c}/${encodeURIComponent(id)}`);
 const fsGet=(c,id)=>fs("GET",`/${c}/${encodeURIComponent(id)}`).then(d=>d&&dec(d));
 async function fsList(c,auth){const out=[];let t="";do{const d=await fs("GET",`/${c}?pageSize=300${t?"&pageToken="+t:""}`,null,auth);(d.documents||[]).forEach(x=>out.push(dec(x)));t=d.nextPageToken||""}while(t);return out}
-const fsMine=c=>fs("POST",":runQuery",{structuredQuery:{from:[{collectionId:c}],where:{fieldFilter:{field:{fieldPath:"by"},op:"EQUAL",value:{stringValue:AC.u.uid}}}}}).then(r=>r.filter(x=>x.document).map(x=>dec(x.document)));
 // the owner's account can read /cfg; everyone else is refused
 async function checkAdm(){try{const d=await fsGet("cfg","admin");if(!d)await fsPut("cfg","admin",{u:Date.now()});AC.adm=true}catch(e){if(e.st==403)AC.adm=false;else return}localStorage.setItem("mm.adm",AC.adm?"1":"")}
 // pictures and voice clips: base64 text in /art, split into 700 KB pieces (a document holds at most 1 MB)
@@ -225,29 +232,49 @@ const blobIds=c=>[c.art&&c.art.id,c.fb,...Object.keys(c.narr||{}).filter(k=>/A$/
 async function upBlob(id){if(UP.has(id))return;const b=await DB.get("i",id);if(!b)return;
  const u=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)}),P=700000,n=Math.ceil(u.length/P);
  for(let i=0;i<n;i++)await fsPut("art",i?id+"_"+i:id,{d:u.slice(i*P,(i+1)*P),n,by:AC.u.uid});UP.add(id);upSave()}
+// every piece of a picture: re-own it (f) or delete it
+async function artEach(id,f){const d=await fsGet("art",id);if(d)for(let i=+d.n-1;i>=0;i--)await f(i?id+"_"+i:id)}
 async function getBlob(id){const b=await DB.get("i",id);if(b||!FB)return b;
  try{const d=await fsGet("art",id);if(!d)return null;let u=d.d;for(let i=1;i<+d.n;i++)u+=(await fsGet("art",id+"_"+i)).d;
   const bl=await (await fetch(u)).blob();await DB.put("i",id,bl);UP.add(id);upSave();return bl}catch(e){return null}}
 // who may change a card: before accounts exist, anyone on this device; after, the owner (official cards) or its maker
 const ro=c=>!!FB&&!(AC.adm&&!c.by)&&!(AC.u&&c.by==AC.u.uid);
 async function push(c){if(!FB||!AC.u||ro(c))return false;c.pend=1;let ok=false;
- try{for(const id of blobIds(c))await upBlob(id);const o=JSON.parse(JSON.stringify(c));delete o.pend;
-  await fsPut(c.by?"ucards":"cards",c.k,Object.assign({j:JSON.stringify(o),u:c.ed||0,k:c.k},c.by?{by:c.by,nm:c.nm||""}:{}));delete c.pend;ok=true}catch(e){}
+ try{for(const id of blobIds(c))await upBlob(id);const o=JSON.parse(JSON.stringify(c));delete o.pend;const d={j:JSON.stringify(o),u:c.ed||0,k:c.k};
+  if(c.by){await fsPut("ucards",c.k,Object.assign(d,{by:c.by,nm:c.nm||""}));if(c.by==AC.u.uid)await fsPut("authors",c.k,{em:AC.u.email||""})}
+  // a player's card made official: its maker writes the artist line (cr), so only send cr when there is one here
+  else if(c.cby){d.cby=c.cby;if(c.credit)d.cr=c.credit;await fsPut("cards",c.k,d,Object.keys(d))}
+  else await fsPut("cards",c.k,d);delete c.pend;ok=true}catch(e){}
  await DB.put("c",c.k,JSON.parse(JSON.stringify(c)));return ok}
 // bring the cloud into the list: newer unsent edits on this device win, and are sent now
-async function syncDown(){if(!FB)return;let cl;try{cl=await fsList("cards",0)}catch(e){return}
- const byK=new Map(C.map(c=>[c.k,c])),take=(d,ex)=>{const n=JSON.parse(d.j),e=byK.get(n.k);if(e&&e.pend&&(e.ed||0)>+d.u)return;
+let POOL={},EM={},CRQ=[];
+async function syncDown(){if(!FB)return;let cl;try{cl=await fsList("cards",0);POOL=Object.fromEntries((await fsList("pool",0)).map(d=>[d.id,d]))}catch(e){return}
+ if(AC.u)await flushDel();
+ const byK=new Map(C.map(c=>[c.k,c])),take=(d,ex)=>{const n=JSON.parse(d.j),e=byK.get(n.k);if(DQ.some(q=>q.k==n.k)||e&&e.pend&&(e.ed||0)>+d.u)return;if(d.cr)n.credit=d.cr;
   const b=BASE[n.k];if(b&&(b.abv||0)>(n.abv||0)){n.abilities=b.abilities;n.abv=b.abv;n.pend=1}if(b&&(b.fv||0)>(n.fv||0)){Object.assign(n,b.fx);n.fv=b.fv;n.pend=1}Object.assign(n,ex);upgrade(n);
-  if(e){if(e==cur)return;Object.keys(e).forEach(k=>delete e[k]);Object.assign(e,n)}else{C.push(n);byK.set(n.k,n)}DB.put("c",n.k,JSON.parse(JSON.stringify(n)))};
+  if(e){if(e==cur){if(d.cr&&e.credit!=d.cr){e.credit=d.cr;render()}return}Object.keys(e).forEach(k=>delete e[k]);Object.assign(e,n)}else{C.push(n);byK.set(n.k,n)}DB.put("c",n.k,JSON.parse(JSON.stringify(n)))};
  cl.forEach(d=>take(d,{}));
- if(AC.u){let uc;try{uc=AC.adm?await fsList("ucards"):await fsMine("ucards")}catch(e){return}
+ if(AC.u){let uc;try{uc=await fsList("ucards");if(AC.adm)EM=Object.fromEntries((await fsList("authors")).map(d=>[d.id,d.em]))}catch(e){return}
   uc.forEach(d=>take(d,{by:d.by,nm:d.nm}));const have=new Set([...cl,...uc].map(d=>d.k)),todo=[];
-  for(const c of C){if(!c.by&&!AC.adm&&/^n/.test(c.k)&&!have.has(c.k)){c.by=AC.u.uid;c.nm=AC.name}// cards made here before signing in become yours
+  for(const c of [...C]){if(c.by&&!have.has(c.k)&&!c.pend){drop(c);continue}// deleted on another device, or made official
    if(c.pend||(!have.has(c.k)&&!ro(c)))todo.push(c)}
   for(let i=0;i<todo.length;i++){$("sync").textContent=`Sending cards online… ${i+1} of ${todo.length}`;await push(todo[i])}
-  $("sync").textContent=todo.some(c=>c.pend)?"Some cards are only on this device for now.":""}
- drawList();if(cur)openCard(cur)}
-const flush=()=>{if(FB&&AC.u)C.filter(c=>c.pend).forEach(push)};addEventListener("online",flush);
+  $("sync").textContent=todo.some(c=>c.pend)?"Some cards are only on this device for now.":"";
+  CRQ=C.filter(c=>c.cby==AC.u.uid&&!c.credit);dot();crAsk()}
+ drawList();if(cur&&C.includes(cur))openCard(cur)}
+function drop(c){C.splice(C.indexOf(c),1);DB.del("c",c.k);if(cur==c){cur=null;document.body.classList.remove("open")}}
+// a player's card is deleted for good; the cloud part waits here until it goes through.
+// Pictures of a card in the pool stay, because decks still show it.
+const DQ=JSON.parse(localStorage.getItem("mm.dq")||"[]"),dqSave=()=>localStorage.setItem("mm.dq",JSON.stringify(DQ));
+async function flushDel(){for(const q of [...DQ]){try{await fsDel("ucards",q.k);await fsDel("authors",q.k);for(const id of q.ids)await artEach(id,x=>fsDel("art",x));DQ.splice(DQ.indexOf(q),1);dqSave()}catch(e){return}}}
+// a player's card made official: the red dot on the Card Forge button, and a question for the artist line
+function dot(){$("goforge").classList.toggle("rd",CRQ.length>0)}
+function crAsk(){const c=CRQ[0];if(!c||!document.body.classList.contains("forge")||$("dlg").classList.contains("on"))return;
+ ask(`Your card "${c.name}" is now an official Myth & Metal card! Type your name or social media handle. It goes on the artist line at the bottom of the card.`,{y:"Save",n:"Later",x:`<input id="dlgi" maxlength="40" placeholder="Name or @handle" autocomplete="off"><p id="dlge" class="am"></p>`,f:async()=>{
+  const v=$("dlgi").value.trim();if(!v){$("dlge").textContent="Type a name or handle first.";return false}
+  try{await fsPut("cards",c.k,{cr:v},["cr"])}catch(e){$("dlge").textContent="Couldn't save that. Check your connection and try again.";return false}
+  c.credit=v;DB.put("c",c.k,JSON.parse(JSON.stringify(c)));CRQ.shift();dot();if(cur==c)render();setTimeout(crAsk,300)}})}
+const flush=()=>{if(FB&&AC.u){flushDel();C.filter(c=>c.pend).forEach(push)}};addEventListener("online",flush);
 // start: sign in (when accounts are on), then a name for today, every time
 const ACF={
  in:()=>[`Myth & Metal`,`Sign in to save your cards online.`,`<input id="ae" type="email" autocomplete="email" placeholder="Email"><input id="ap" type="password" autocomplete="current-password" placeholder="Password"><button id="asi" class="glow">Sign in</button><button id="asu">Create account</button><button id="afp" class="lnk">Forgot password?</button>${FBC.gid&&!EMU?`<p class="aor">or</p><div id="gbtn"></div>`:""}`],
@@ -434,17 +461,33 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
 
 // ---------- list ----------
 const total=c=>(c.cost||[]).length;
-function drawList(){const q=$("q").value.toLowerCase(),ft=$("ft").value,so=$("so").value;
- let L=C.filter(c=>!c.del&&(!ft||(ft=="_p"?c.by:ft=="_o"?!c.by:c.type==ft))&&(c.name||"").toLowerCase().includes(q));
+// two lists: Official cards, and Community (every player's own cards; the owner picks which may go in decks)
+let LT="o";const mineN=()=>AC.u?C.filter(c=>c.by==AC.u.uid).length:0,player=()=>!!(FB&&AC.u&&!AC.adm);
+function drawList(){const q=$("q").value.toLowerCase(),ft=$("ft").value,so=$("so").value,P=LT=="p";
+ [...$("lt").children].forEach(b=>b.classList.toggle("on",b.dataset.l==LT));
+ $("new").textContent=player()?`+ New card (${mineN()} of 5 used)`:"+ New card";$("new").style.display=P&&!player()?"none":"";
+ let L=C.filter(c=>!c.del&&!c.by==!P&&(!ft||c.type==ft)&&(c.name||"").toLowerCase().includes(q));
  L.sort((a,b)=>so=="cost"?total(a)-total(b)||a.name.localeCompare(b.name):so=="type"?(a.type||"").localeCompare(b.type||"")||a.name.localeCompare(b.name):(a.name||"").localeCompare(b.name||""));
- $("list").innerHTML=L.map(c=>`<div data-k="${esc(c.k)}" class="${cur&&cur.k==c.k?"on":""}">${esc(c.name||"Unnamed")}<i>${esc((c.type||"")+(c.tok?" token":"")+(c.by&&AC.adm?" · by "+(c.nm||"a player"):""))}</i></div>`).join("");
- $("cnt").textContent=L.length+" of "+C.filter(c=>!c.del).length+" cards"}
-$("list").onclick=e=>{const d=e.target.closest("[data-k]");if(d)openCard(C.find(c=>c.k==d.dataset.k))};
+ const row=c=>{const pl=POOL[c.k];let x=esc(c.type||"")+(c.tok?" token":"");
+  if(c.by)x+=" · "+(AC.u&&c.by==AC.u.uid?"yours":"by "+esc(c.nm||"a player"))+(AC.adm&&EM[c.k]?" · "+esc(EM[c.k]):"");
+  return`<div data-k="${esc(c.k)}" class="${cur&&cur.k==c.k?"on":""}">${esc(c.name||"Unnamed")}<i>${x}</i>${c.by&&AC.adm?(pl&&(c.ed||0)>+pl.su?`<button class="upd" data-upd="${esc(c.k)}" title="Changed since you allowed it in decks">Update</button>`:"")+`<label><input type="checkbox" data-inc="${esc(c.k)}"${pl?" checked":""}>Decks</label>`:pl?`<i>in decks</i>`:""}</div>`};
+ // for the owner: cards in decks whose maker has deleted them, so they can be taken out
+ const gone=P&&AC.adm?Object.entries(POOL).filter(([k,d])=>!d.mv&&!C.some(c=>c.k==k)).map(([k,d])=>`<div class="gone">${esc(JSON.parse(d.j).name||"Unnamed")}<i>deleted by ${esc(d.nm||"its maker")}</i><label><input type="checkbox" data-inc="${esc(k)}" checked>Decks</label></div>`):[];
+ $("list").innerHTML=L.map(row).join("")+gone.join("")||(P?`<p class="note">${AC.u?"No player cards yet.":"Sign in to see the cards players make."}</p>`:"");
+ $("cnt").textContent=L.length+" of "+C.filter(c=>!c.del&&!c.by==!P).length+" cards"}
+$("lt").onclick=e=>{const b=e.target.closest("button");if(b){LT=b.dataset.l;drawList()}};
+$("list").onclick=async e=>{const u=e.target.closest("[data-upd]");if(u){u.disabled=true;await poolSet(u.dataset.upd,1);return}
+ if(e.target.closest("label"))return;const d=e.target.closest("[data-k]");if(d)openCard(C.find(c=>c.k==d.dataset.k))};
+$("list").onchange=e=>{const k=e.target.dataset.inc;if(k){e.target.disabled=true;poolSet(k,e.target.checked)}};
+// allow a player's card in decks: a copy of it as it is now goes to /pool
+async function poolSet(k,on){const c=C.find(x=>x.k==k);
+ try{if(on){const o=JSON.parse(JSON.stringify(c));delete o.pend;const d={j:JSON.stringify(o),su:c.ed||0,by:c.by,nm:c.nm||""};await fsPut("pool",k,d);POOL[k]=d}else{await fsDel("pool",k);delete POOL[k]}}
+ catch(e){$("sync").textContent="Couldn't change that. Check your connection."}drawList()}
 ["q","ft","so"].forEach(i=>$(i).addEventListener("input",drawList));
-$("ft").innerHTML='<option value="">All cards</option><option value="_o">Official cards</option><option value="_p">Players\' cards</option>'+TYPES.map(t=>`<option>${t}</option>`).join("");
+$("ft").innerHTML='<option value="">All types</option>'+TYPES.map(t=>`<option>${t}</option>`).join("");
 
 // ---------- editor ----------
-function openCard(c){cur=c;document.body.classList.toggle("ro",ro(c));orig=JSON.stringify(c);fbOff();mode=hasArt(c)||!c.ob?"t":"o";document.body.classList.add("open");drawList();drawForm();setMode();render();$("main").scrollTop=0}
+function openCard(c){cur=c;document.body.classList.toggle("ro",ro(c));document.body.classList.toggle("adp",!!(AC.adm&&c.by));if(LT!=(c.by?"p":"o"))LT=c.by?"p":"o";orig=JSON.stringify(c);fbOff();mode=hasArt(c)||!c.ob?"t":"o";document.body.classList.add("open");drawList();drawForm();setMode();render();$("main").scrollTop=0}
 function setMode(){[...$("mode").children].forEach(b=>b.classList.toggle("on",b.dataset.m==mode));const has=hasArt(cur);
  $("artn").textContent=mode=="o"?"Your old finished image. Switch to New template to edit the card.":has?"Drag the art to move it, Zoom to fill the card. Tap a part of the card to edit it.":"Upload the artwork alone, without text. Tap a part of the card to edit it.";
  $("az").value=has?cur.art.s||1:1;$("az").disabled=$("ac").disabled=$("ar").disabled=$("fb").disabled=!has}
@@ -489,7 +532,7 @@ function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim())
   <input id="afile" type="file" accept="audio/*" hidden></div>`;
  rDraw();abDraw();showTab(tab);
  // official cards are look-only for players; only the owner changes them
- if(ro(c)){$("form").querySelectorAll(".pane input,.pane select,.pane textarea,.pane button:not([data-pl])").forEach(e=>e.disabled=true);$("form").querySelectorAll(".pane [contenteditable]").forEach(e=>e.contentEditable="false");$("saved").textContent="Official card: only the owner can change it"}}
+ if(ro(c)){$("form").querySelectorAll(".pane input,.pane select,.pane textarea,.pane button:not([data-pl])").forEach(e=>e.disabled=true);$("form").querySelectorAll(".pane [contenteditable]").forEach(e=>e.contentEditable="false");$("saved").textContent=c.by?"Only its maker can change this card":"Official card: only the owner can change it"}}
 function grow(){$("form").querySelectorAll(".pane.on textarea").forEach(t=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"})}
 function showTab(t){tab=t;$("form").querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p==t));$("form").querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));grow()}
 const kinds=Object.keys(KIND);
@@ -561,10 +604,28 @@ let sT=0;function changed(re){$("saved").textContent="Saving…";if(re){const y=
 function save(){const c=cur;if(ro(c))return;c.ed=Date.now();if(FB&&AC.u)c.pend=1;return DB.put("c",c.k,JSON.parse(JSON.stringify(c))).then(()=>FB&&AC.u?push(c):null).then(ok=>{if(c==cur)$("saved").textContent=ok?"Saved online":FB&&AC.u?"Saved on this device; goes online when you are connected":"Saved on this device"})}
 $("rev").onclick=()=>{if(!cur)return;const o=JSON.parse(orig);Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,o);delete MASK[cur.k];drawForm();setMode();changed()};
 $("back").onclick=()=>{fbOff();document.body.classList.remove("open")};
-$("new").onclick=()=>{const c={k:"n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(FB&&AC.u&&!AC.adm?{by:AC.u.uid,nm:AC.name}:{}),name:"New Card",id:"New Card",type:"Unit",rarity:"Stone",faction:"Neutral",subtype:"",cost:["GENERIC"],atk:1,def:1,armor:null,keywords:[],rules_text:"",flavor_text:"",narr:{},abilities:[],produces:[],converts:[],counts_as:[],sfx:{on_attack:"",on_death:"",on_play:""}};C.push(c);openCard(c);save()};
-$("del").onclick=()=>{$("dlgt").textContent=`Delete "${cur.name}"? This can't be undone.`;$("dlg").classList.add("on")};
+// a player has 5 card slots (ids uid_1…uid_5); the owner's new cards are official
+$("new").onclick=()=>{let k="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ if(player()){const n=[1,2,3,4,5].find(i=>!C.some(c=>c.k==AC.u.uid+"_"+i));if(!n)return ask("You already have 5 cards. Delete one of your cards to make a new one.");k=AC.u.uid+"_"+n}
+ const c={k,...(player()?{by:AC.u.uid,nm:AC.name}:{}),name:"New Card",id:"New Card",type:"Unit",rarity:"Stone",faction:"Neutral",subtype:"",cost:["GENERIC"],atk:1,def:1,armor:null,keywords:[],rules_text:"",flavor_text:"",narr:{},abilities:[],produces:[],converts:[],counts_as:[],sfx:{on_attack:"",on_death:"",on_play:""}};C.push(c);openCard(c);save()};
+// one dialog for questions: o = {y: yes button, f: runs on yes (false keeps it open), x: extra HTML, n: no button, red}
+let DLF=null;function ask(t,o={}){$("dlgt").textContent=t;$("dlgx").innerHTML=o.x||"";$("dlgy").textContent=o.y||"";$("dlgy").style.display=o.y?"":"none";$("dlgy").className=o.red?"red":"glow";
+ $("dlgn").textContent=o.y?o.n||"Cancel":"OK";DLF=o.f;$("dlg").classList.add("on");const i=$("dlgx").querySelector("input");if(i)i.focus()}
 $("dlgn").onclick=()=>$("dlg").classList.remove("on");
-$("dlgy").onclick=()=>{$("dlg").classList.remove("on");cur.del=1;save();cur=null;document.body.classList.remove("open");drawList();const n=C.find(c=>!c.del);if(n&&innerWidth>820)openCard(n)};
+$("dlgy").onclick=async()=>{$("dlgy").disabled=true;const r=DLF&&await DLF();$("dlgy").disabled=false;if(r!==false)$("dlg").classList.remove("on")};
+$("dlg").addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.tagName=="INPUT")$("dlgy").click()});
+$("del").onclick=()=>ask(`Delete "${cur.name}"? This can't be undone.`,{y:"Delete",red:1,f:()=>{const c=cur;
+ // a player's card is deleted for good, which frees its slot; official cards are only marked deleted
+ if(c.by){DQ.push({k:c.k,ids:POOL[c.k]?[]:blobIds(c)});dqSave();if(!POOL[c.k])blobIds(c).forEach(id=>DB.del("i",id));drop(c);if(FB&&AC.u)flushDel()}else{c.del=1;save()}
+ cur=null;document.body.classList.remove("open");drawList();const n=C.find(c=>!c.del&&!c.by==(LT=="o"));if(n&&innerWidth>820)openCard(n)}});
+// the owner makes a player's card official: it gets a new id, its slot frees up, and the artist line stays blank until its maker fills it in
+$("perm").onclick=()=>{const c=cur;ask(`Make "${c.name}" an official card? It leaves ${c.nm||"the player"}'s cards and frees their slot. The artist line stays blank until they type their name.`,{y:"Make official",f:async()=>{
+ const n=JSON.parse(JSON.stringify(c)),em=EM[c.k];delete n.by;delete n.nm;delete n.pend;Object.assign(n,{k:"pm"+Date.now().toString(36),cby:c.by,credit:"",ed:Date.now()});
+ try{for(const id of blobIds(c))await artEach(id,x=>fsPut("art",x,{by:AC.u.uid},["by"]));if(!await push(n))throw 0}
+ catch(e){DB.del("c",n.k);$("saved").textContent="Couldn't make it official. Check your connection and try again.";return}
+ try{if(POOL[c.k]){await fsPut("pool",c.k,{mv:n.k});POOL[c.k]={mv:n.k}}}catch(e){}// decks that had it find the official card
+ DQ.push({k:c.k,ids:[]});dqSave();flushDel();C.push(n);drop(c);openCard(n);const m=`mailto:${em}?subject=${encodeURIComponent("Your Myth & Metal card is official!")}&body=${encodeURIComponent(`Your card "${n.name}" is now an official Myth & Metal card. Open Myth & Metal (${location.origin+location.pathname}) and sign in to add your name or social media handle to the artist line.`)}`;
+ setTimeout(()=>ask(`"${n.name}" is now an official card.${em?` Email ${c.nm||"its maker"} to let them know? They also see a red dot in the game.`:""}`,em?{y:"Email them",n:"No thanks",f:()=>{location.href=m}}:{}),50)}})};
 
 // tap a part of the card -> its field
 const GO={name:["card","f_name"],type:["card","f_type"],sub:["card","h_sub"],rarity:["card","f_rarity"],credit:["card","f_credit"],cost:["stats","costs"],stats:["stats",null],rules:["text","f_rules"],flavor:["text","f_flavor"]};
@@ -575,8 +636,10 @@ function goTo(k){const g=GO[k];if(!g)return;showTab(g[0]);const el=g[1]?$(g[1]):
 $("up").onclick=()=>$("file").click();
 $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;$("saved").textContent="Loading art…";
  const m=await img(URL.createObjectURL(f),"tmp"+Date.now());if(!m){$("saved").textContent="That file isn't an image this browser can open";return}
- const sc=Math.min(1,2000/Math.max(m.width,m.height)),oc=document.createElement("canvas");oc.width=Math.round(m.width*sc);oc.height=Math.round(m.height*sc);oc.getContext("2d").drawImage(m,0,0,oc.width,oc.height);
- const b=await new Promise(r=>oc.toBlob(r,"image/webp",.92)),id="i"+Date.now().toString(36);await DB.put("i",id,b);IMG[id]=img(URL.createObjectURL(b),"u"+id);
+ // players' pictures are kept near 100 KB so the online space lasts
+ let mx=cur.by?1200:2000,q=cur.by?.85:.92,b;for(;;){const sc=Math.min(1,mx/Math.max(m.width,m.height)),oc=document.createElement("canvas");oc.width=Math.round(m.width*sc);oc.height=Math.round(m.height*sc);oc.getContext("2d").drawImage(m,0,0,oc.width,oc.height);
+  b=await new Promise(r=>oc.toBlob(r,"image/webp",q));if(!cur.by||b.size<=12e4||mx<500)break;if(q>.6)q-=.1;else mx*=.8}
+ const id="i"+Date.now().toString(36);await DB.put("i",id,b);IMG[id]=img(URL.createObjectURL(b),"u"+id);
  cur.art={id,x:.5,y:.5,s:1};mode="t";setMode();changed()};
 $("ac").onclick=()=>{if(cur.art){cur.art.x=cur.art.y=.5;changed()}};
 $("ar").onclick=()=>{cur.art=null;fbOff();setMode();changed()};
@@ -586,7 +649,7 @@ function fbOff(){fbMode=0;$("fb").textContent="Frame break";$("fbt").style.displ
 $("fb").onclick=()=>{if(fbMode){fbOff();render();return}fbMode=1;mode="t";setMode();$("fb").textContent="Done";$("fbt").style.display="inline-flex";cv.classList.add("paint");render()};
 $("fbm").onclick=e=>{const b=e.target.closest("button");if(!b)return;brushE=b.dataset.b=="e";[...$("fbm").children].forEach(x=>x.classList.toggle("on",x==b))};
 $("fbc").onclick=async()=>{const m=await maskOf(cur,1);m.getContext("2d").clearRect(0,0,MW,MH);saveMask()};
-function saveMask(){const c=cur,m=MASK[c.k];if(!m)return;m.toBlob(b=>{const id=c.fb||"m"+Date.now().toString(36);DB.put("i",id,b);c.fb=id;changed()},"image/png")}
+function saveMask(){const c=cur,m=MASK[c.k];if(!m)return;m.toBlob(b=>{const id=c.fb||"m"+Date.now().toString(36);DB.put("i",id,b);UP.delete(id);c.fb=id;changed()},"image/png")}
 function dab(m,x,y,px,py){const g=m.getContext("2d"),k=MW/W;g.globalCompositeOperation=brushE?"destination-out":"source-over";g.strokeStyle="#000";g.lineCap="round";g.lineWidth=+$("fbs").value*k*2;g.beginPath();g.moveTo((px??x)*k,(py??y)*k);g.lineTo(x*k+.01,y*k);g.stroke();g.globalCompositeOperation="source-over"}
 {let P=null;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
  cv.addEventListener("pointerdown",async e=>{if(!cur||mode!="t"||ro(cur))return;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);
