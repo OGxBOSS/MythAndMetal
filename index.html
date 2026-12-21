@@ -151,7 +151,7 @@ body.forge #menu,body:not(.forge) #app{display:none}
 <div id="dlg"><div><p id="dlgt"></p><div class="row"><button id="dlgn">Cancel</button><button id="dlgy" class="red">Delete</button></div></div></div>
 <script>
 {
-const VER="0.9.0";
+const VER="0.9.1";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -236,7 +236,7 @@ async function push(c){if(!FB||!AC.u||ro(c))return false;c.pend=1;let ok=false;
 // bring the cloud into the list: newer unsent edits on this device win, and are sent now
 async function syncDown(){if(!FB)return;let cl;try{cl=await fsList("cards",0)}catch(e){return}
  const byK=new Map(C.map(c=>[c.k,c])),take=(d,ex)=>{const n=JSON.parse(d.j),e=byK.get(n.k);if(e&&e.pend&&(e.ed||0)>+d.u)return;
-  const b=BASE[n.k];if(b&&(b.abv||0)>(n.abv||0)){n.abilities=b.abilities;n.abv=b.abv;n.pend=1}Object.assign(n,ex);upgrade(n);
+  const b=BASE[n.k];if(b&&(b.abv||0)>(n.abv||0)){n.abilities=b.abilities;n.abv=b.abv;n.pend=1}if(b&&(b.fv||0)>(n.fv||0)){Object.assign(n,b.fx);n.fv=b.fv;n.pend=1}Object.assign(n,ex);upgrade(n);
   if(e){if(e==cur)return;Object.keys(e).forEach(k=>delete e[k]);Object.assign(e,n)}else{C.push(n);byK.set(n.k,n)}DB.put("c",n.k,JSON.parse(JSON.stringify(n)))};
  cl.forEach(d=>take(d,{}));
  if(AC.u){let uc;try{uc=AC.adm?await fsList("ucards"):await fsMine("ucards")}catch(e){return}
@@ -626,7 +626,7 @@ const ACT=[["Cards",[["DRAW_CARD","Draw cards","{p} draw[s] {n} card(s)",{amount
   ["LOOK_AT_TOP_N","Look at the top cards of a deck","Look at the top {n} card(s) of {p:pos} deck",{amount:3},"YOU"],["REVEAL_TOP_CARD","Reveal the top cards of a deck","Reveal the top {n} card(s) of {p:pos} deck",{amount:1},"YOU"],
   ["SEARCH_DECK","Search your deck","Search your deck for {n} card(s){f} and put {them} {z}, then shuffle",{amount:1,zone:"HAND"},"DECK"],
   ["MILL","Put the top cards of a deck into the grave","Put the top {n} card(s) of {p:pos} deck into {their} grave",{amount:1},"ENEMY_PLAYER"],["SHUFFLE_DECK","Shuffle a deck","{p} shuffle[s] {their} deck",{},"YOU"],["DIG","Look at the top cards and keep some","Look at the top {n} card(s) of {p:pos} deck, put {m} of them {z} and {o:rest} the rest",{amount:2,keep:1,zone:"HAND",rest:"SACRIFICE"},"YOU"],["SPY","Spy","Spy {n} on {p}",{amount:1},"ENEMY_PLAYER"]]],
- ["Move",[["SEND_TO_GRAVE","Send to the grave","Send {t} to the grave",{},"CHOSEN_ENEMY_UNIT"],["SUMMON","Summon","Summon {t} {o:free}",{free:"1"},"CHOSEN_HAND"],["MOVE_CARD","Put a card in hand, deck, grave, prison…","Put {t} {z}",{zone:"HAND"},"CHOSEN_ENEMY_UNIT"]]],
+ ["Move",[["SEND_TO_GRAVE","Send to the grave","Send {t} to the grave",{},"CHOSEN_ENEMY_UNIT"],["REMOVE","Remove from the game","Remove {t} from the game",{},"SELF"],["SUMMON","Summon","Summon {t} {o:free}",{free:"1"},"CHOSEN_HAND"],["MOVE_CARD","Put a card in hand, deck, grave, prison…","Put {t} {z}",{zone:"HAND"},"CHOSEN_ENEMY_UNIT"]]],
  ["Fights & rules",[["NEGATE","Negate","Negate {o:what}",{what:"ATTACK"},""],["ATTACK_AGAIN","Attack again","{t} can attack again this turn",{},"SELF"],["ABLE","Allow something","{t} can {o:able}{dur}",{able:"BLOCK_EXHAUSTED",duration:"PERMANENT"},"SELF"],["UNABLE","Stop a card doing something","{t} can't {o:unable}{dur}",{unable:"ATTACK",duration:"UNTIL_END_OF_TURN"},"CHOSEN_ENEMY_UNIT"],["ABLE_P","Allow a player something","{p} can {o:pable}{dur}",{pable:"STRUCT_BLOCK",duration:"PERMANENT"},"YOU"],["UNABLE_P","Stop a player doing something","{p} can't {o:punable}{dur}",{punable:"PLAY_RES",duration:"THEIR_NEXT_TURN"},"ENEMY_PLAYER"]]],
  ["Damage",[["DEAL_DAMAGE","Deal damage","Deal {n} damage to {t}",{amount:1},"CHOSEN_ENEMY_UNIT"],["HEAL","Heal","Heal {n} damage from {t}",{amount:1},"CHOSEN_ALLY_UNIT"],["DESTROY","Destroy","Destroy {t}",{},"CHOSEN_ENEMY_UNIT"],["SACRIFICE","Sacrifice","Sacrifice {t}{o:sfor}",{sfor:""},"CHOSEN_ALLY_UNIT"],["FLIP","Flip face up","Flip {t} face up into the field",{},"SELF"]]],
  ["Change",[["MODIFY_STAT","Give +ATK / +DEF","{t} get[s] {a}/{d}{r}{dur}",{atk_amount:1,def_amount:1,armor_amount:0,duration:"UNTIL_END_OF_TURN"},"SELF"],["SET_STAT","Set ATK, DEF or Armor","{t:pos} {st} become[s] {n}{dur}",{stat:"ATK",amount:1,duration:"UNTIL_END_OF_TURN"},"CHOSEN_ENEMY_UNIT"],
@@ -709,7 +709,7 @@ function stepWords(s){let t;
   case"action":t=fill(s).replace(/^you (?!can)/,"");if(s.may)t="you may "+t[0].toLowerCase()+t.slice(1);if(s.save_as)t+=` (call ${tWords(s.target).pl||!one(s.params.amount)?"them":"it"} “${s.save_as}”)`;break;
   case"if":t="if "+(gWords(s.condition)||"…")+", "+(listWords(s.then,1)||"…")+(s.else&&s.else.length?"; otherwise, "+listWords(s.else,1):"");break;
   case"repeat":t=(s.mode=="FOR_EACH"?"for each of "+tWords(s.target).s:s.mode=="WHILE"?"as long as "+gWords(s.condition)+", repeat":s.mode=="UNTIL"?"repeat until "+gWords(s.condition):"do this "+vWords(s.count)+" times")+": "+listWords(s.do,1);break;
-  case"choose":t=(s.mode=="UP_TO_N"?"choose up to "+(s.n||1):s.mode=="ANY_NUMBER"?"choose any number":s.mode=="UNUSED"?"choose one you haven't chosen before":"choose one")+" — "+s.options.map(o=>listWords(o,1)||"nothing").join("; or ");break;
+  case"choose":t=(s.mode=="UP_TO_N"?"choose up to "+(s.n||1):s.mode=="ANY_NUMBER"?"choose any number":s.mode=="UNUSED"?"choose an option you haven't used yet":"choose one")+" — "+s.options.map(o=>listWords(o,1)||"nothing").join("; or ");break;
   case"listen":t=(LDUR.find(x=>x[0]==s.duration)||LDUR[0])[1].toLowerCase()+", "+whenWords(s).replace(/^When /,"whenever ")+", "+(listWords(s.do,1)||"…");break;
   case"set_variable":{const v=s.value;t="remember "+(v&&v.v=="COUNT"?cntW(v.t):v&&v.v=="STAT"?pos(tWords(v.t))+" "+(v.s=="armor"?"Armor":v.s.toUpperCase()):vWords(v))+" as “"+(s.name||"?")+"”";break}
   default:t=""}
@@ -731,7 +731,7 @@ function whenWords(a){const t=TK[a.trigger],d=a.trigger_details;
  switch(t.k){case"c":return"When "+TWHO.find(x=>x[0]==d.who)[1]+(d.filters?" "+d.filters.map(f=>fWords(f)).join(" and "):"")+" "+t.w+(/GAINS|LOSES/.test(a.trigger)?" "+(d.keyword?tc(d.keyword):"a keyword"):"");
   case"t":return"When "+TWHOSE.find(x=>x[0]==d.whose)[1]+" "+t.w;case"p":return"When "+TPL_.find(x=>x[0]==d.who)[1]+" "+conj(t.w,d.who!="YOU")+(a.trigger=="WAR_DECLARED"&&d.on=="YOU"?" on you":"");
   case"s":return"While this is on the field";case"g":return"When "+t.w;case"x":return t.w;
-  case"u":{const c=[];if(d.ex)c.push("exhaust this");if(+d.trib)c.push("pay "+d.trib+" Tribute");if(d.sac)c.push("sacrifice this");if(+d.disc)c.push("discard "+d.disc+" card"+(d.disc==1?"":"s"));const s=(d.dep?"Deploy, or ":"")+(c.join(", ")||"use it");return s[0].toUpperCase()+s.slice(1)}}}
+  case"u":{const c=[];if(d.ex)c.push(d.dep?"Use":"use");if(+d.trib)c.push("pay "+d.trib+" Tribute");if(d.sac)c.push("sacrifice this");if(+d.disc)c.push("discard "+d.disc+" card"+(d.disc==1?"":"s"));const s=(d.dep?"Deploy, or ":"")+(c.join(", ")||"any time");return s[0].toUpperCase()+s.slice(1)}}}
 function say(a){ABX=[];ABX.a=a;const w=whenWords(a),c=gWords(a.conditions),d=listWords(a.sequence);ABX.a=a;
  let s=w+(c?", if "+c:"")+(TK[a.trigger].k=="x"?" ":": ")+(TK[a.trigger].k=="x"&&d?d[0].toLowerCase()+d.slice(1):d||"…")+".";if(ABX.length)s=s.slice(0,-1)+", where "+ABX.join(" and ")+".";
  const l=a.limit||{};if(l.type&&l.type!="NONE"&&!/[sx]/.test(TK[a.trigger].k))s+=" "+(l.type=="N_TIMES"?"Only "+(l.n||1)+" times per game.":"Only "+LIM.find(x=>x[0]==l.type)[1]+".");return s}
@@ -784,7 +784,7 @@ function whenEd(a,lis){const t=TK[a.trigger],d=a.trigger_details;
  const ts=`<select class="as" data-o="${R(a)}" data-f="trigger">${opt(TRIG.filter(x=>!lis||x[0]!="g").map(([k,g,l])=>({g,o:l.map(([v,w])=>[v,k=="p"?conj(w,d.who!="YOU"):w])})),a.trigger)}</select>`,W=lis?"whenever ":"When ";
  switch(t.k){case"c":return W+aS(d,"who",TWHO)+(d.who!="SELF"&&d.who!="EQUIPPED"?" "+fsEd(d):"")+" "+ts+(/GAINS|LOSES/.test(a.trigger)?" "+aS(d,"keyword",[["","a keyword"],...KEYW.map(k=>[k,tc(k)])]):"");
   case"t":return W+aS(d,"whose",TWHOSE)+" "+ts;case"p":return W+aS(d,"who",TPL_)+" "+ts+(a.trigger=="WAR_DECLARED"?" "+aS(d,"on",[["","on anyone"],["YOU","on you"]]):"");case"g":return"When "+ts;case"s":case"x":return ts;
-  case"u":return ts+`<div class="sl">Cost: ${btn("tog",d,"exhaust this","ex",d.ex?"on":"")}<span class="kc">pay ${aN(d,"trib")} Tribute</span>${btn("tog",d,"sacrifice this","sac",d.sac?"on":"")}<span class="kc">discard ${aN(d,"disc")} cards</span>${btn("tog",d,"also when deployed","dep",d.dep?"on":"")}</div>`}}
+  case"u":return ts+`<div class="sl">Cost: ${btn("tog",d,"Use (exhaust it)","ex",d.ex?"on":"")}<span class="kc">pay ${aN(d,"trib")} Tribute</span>${btn("tog",d,"sacrifice this","sac",d.sac?"on":"")}<span class="kc">discard ${aN(d,"disc")} cards</span>${btn("tog",d,"also when deployed","dep",d.dep?"on":"")}</div>`}}
 function abBox(a,i){ABX=[];ABX.a=a;const st=/[sx]/.test(TK[a.trigger].k);
  return`<div class="ab"><div class="abs">${esc(say(a))}</div>
  <div class="abp"><div class="lb">When</div>${whenEd(a)}</div>
@@ -882,7 +882,7 @@ const LOADED=(async()=>{let base=[];try{base=(await (await fetch("cards.json")).
  let have=[];try{have=await (await fetch("tpl/list.json")).json()}catch(e){}
  await Promise.all(have.map(n=>img("tpl/"+n+".webp","t"+n).then(i=>{if(i)TPL[n]=i})));
  const ed=await DB.all("c").catch(()=>[]),byK={};(ed||[]).forEach(c=>byK[c.k]=c);
- C=base.map(c=>{const k=slug(c.name),e=byK[k];if(e&&e.art===undefined&&c.art)e.art=c.art;if(e&&(c.abv||0)>(e.abv||0)){e.abilities=c.abilities;e.abv=c.abv}return upgrade(e?Object.assign(e,{ob:1}):Object.assign(c,{k,ob:1}))});
+ C=base.map(c=>{const k=slug(c.name),e=byK[k];if(e&&e.art===undefined&&c.art)e.art=c.art;if(e&&(c.abv||0)>(e.abv||0)){e.abilities=c.abilities;e.abv=c.abv}if(e&&(c.fv||0)>(e.fv||0)){Object.assign(e,c.fx);e.fv=c.fv}return upgrade(e?Object.assign(e,{ob:1}):Object.assign(c,{k,ob:1}))});
  const seen=new Set(C.map(c=>c.k));Object.values(byK).forEach(c=>{if(!seen.has(c.k))C.push(upgrade(c))});
  drawList();await Promise.all([document.fonts.load(`800 44px Alegreya`),document.fonts.load(`700 30px Alegreya`),document.fonts.load(`700 30px 'Crimson Pro'`),document.fonts.load(`500 30px 'Crimson Pro'`),document.fonts.load(`italic 500 30px 'Crimson Pro'`)]).catch(()=>{});
  const f=C.find(c=>!c.del);if(f&&innerWidth>820)openCard(f);else drawList()})();
