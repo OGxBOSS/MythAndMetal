@@ -139,7 +139,7 @@ body.forge #menu,body:not(.forge) #app{display:none}
 <div id="dlg"><div><p id="dlgt"></p><div class="row"><button id="dlgn">Cancel</button><button id="dlgy" class="red">Delete</button></div></div></div>
 <script>
 {
-const VER="0.6.0";
+const VER="0.7.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item","Token"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -154,6 +154,8 @@ const BANC={red:"#9b1b1b",green:"#1f6b45",black:"#1f1d22",grey:"#55504a",purple:
 const NCOL={brown:"#1d140c",red:"#8e1010",gold:"#9a6a08"},ncolOf=c=>NCOL[c.ncol]?c.ncol:c.type=="General"?"red":"brown";
 // banner colour by faction (owner: Neutral black, Yamato red, Americas green, Order grey)
 const FBAN={Neutral:"black",Yamato:"red",Americas:"green",Order:"grey",Imperium:"purple",Egyptica:"gold"};
+// a token that is a weapon or piece of gear shows and edits like equipment
+const stT=c=>c.type=="Token"&&/Equipment|Item/.test(c.subtype||"")?"Equipment":c.type;
 const banOf=c=>c.ban||FBAN[c.faction]||"black";
 const STATS={Unit:[["atk","ATK"],["def","DEF"],["armor","Armor"]],General:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Vehicle:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Token:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Equipment:[["weapon_atk_bonus","ATK bonus"],["equip_def_bonus","DEF bonus"]],Structure:[["structure_def","Structure DEF"]]};
 // #codes in text. w = word in keyword style (c colour over art, d colour on the scroll), u = underlined word, i = icon
@@ -210,7 +212,7 @@ function scroll(h,seed){if(TPL.scroll){X.drawImage(TPL.scroll,0,0,W,h+14);return
  X.save();X.strokeStyle="#4a2e1488";X.lineWidth=2;X.stroke(p);X.restore()}
 function hexP(x,y,r){const p=new Path2D();for(let i=0;i<6;i++){const a=Math.PI/3*i-Math.PI/2;p[i?"lineTo":"moveTo"](x+r*Math.cos(a),y+r*Math.sin(a))}p.closePath();return p}
 function bigNum(t,x,y,s,col){X.save();X.font=`800 ${s}px ${SER}`;X.textAlign="center";X.textBaseline="middle";X.lineJoin="round";X.lineWidth=s*.14;X.strokeStyle="#000";X.strokeText(t,x,y);X.fillStyle=col||"#fff";X.fillText(t,x,y);X.restore()}
-function hex(n,x,y,r,c1,c2,ic,v){if(!pic(n,x,y,r*2)){const p=hexP(x,y,r);X.save();X.shadowColor="#000";X.shadowBlur=8;const g=X.createLinearGradient(x,y-r,x,y+r);g.addColorStop(0,c1);g.addColorStop(1,c2);X.fillStyle=g;X.fill(p);X.restore();
+function hex(n,x,y,r,c1,c2,ic,v){const i=TPL[n];if(!pic(n,x,y,i?r*2.1*i.width/i.height:0)){const p=hexP(x,y,r);X.save();X.shadowColor="#000";X.shadowBlur=8;const g=X.createLinearGradient(x,y-r,x,y+r);g.addColorStop(0,c1);g.addColorStop(1,c2);X.fillStyle=g;X.fill(p);X.restore();
  X.save();X.lineWidth=4;X.strokeStyle="#c9c1b4";X.stroke(p);X.lineWidth=2;X.strokeStyle="#000";X.stroke(hexP(x,y,r-4));X.clip(p);X.globalAlpha=.28;glyph(ic,x,y,r*1.1,"#fff");X.restore()}
  if(v!=="")bigNum(v,x,y+2,r*1.45)}
 function glyph(k,x,y,s,col){X.save();X.translate(x,y);X.fillStyle=X.strokeStyle=col;X.lineWidth=s*.08;const h=s/2;X.beginPath();
@@ -219,7 +221,7 @@ function glyph(k,x,y,s,col){X.save();X.translate(x,y);X.fillStyle=X.strokeStyle=
  else if(k=="armor"){X.rect(-h*.5,-h*.6,h,h*1.1);X.moveTo(-h*.5,-h*.2);X.lineTo(h*.5,-h*.2);X.moveTo(-h*.5,h*.15);X.lineTo(h*.5,h*.15);X.stroke()}
  X.restore()}
 function coin(x,y,d,kind,n){const k=KIND[kind]||KIND.GENERIC,r=d/2;
- if(kind=="GENERIC"&&n!=null&&pic("cost_generic_"+n,x,y,d*1.08,d*1.08))return;
+ if(kind=="GENERIC"&&n!=null&&pic("cost_generic_"+n,x,y,d))return;
  if(!pic("cost_"+kind.toLowerCase(),x,y,d,d)){X.save();
  if(kind=="GLASS"){X.beginPath();X.arc(x,y,r,0,7);const g=X.createRadialGradient(x-r*.3,y-r*.35,1,x,y,r);g.addColorStop(0,"#ffffffcc");g.addColorStop(.5,"#ffffff30");g.addColorStop(1,"#b8c8d8aa");X.fillStyle=g;X.fill();X.lineWidth=d*.11;X.strokeStyle="#e9eef3";X.stroke();X.lineWidth=d*.04;X.strokeStyle="#6a7480";X.stroke()}
  else if(kind=="GENERIC"){X.beginPath();X.arc(x,y,r,0,7);const g=X.createRadialGradient(x-r*.3,y-r*.3,1,x,y,r);g.addColorStop(0,"#fffaf0");g.addColorStop(1,"#cfc2a6");X.fillStyle=g;X.fill();X.lineWidth=d*.07;X.strokeStyle="#3a2e22";X.stroke()}
@@ -270,23 +272,24 @@ function paint(L,x0,y0,w,dark,col,center){L.lines.forEach((ln,n)=>{const y=y0+n*
 function fit(t,w,f,s){for(;s>16;s--){X.font=f.replace("S",s);if(X.measureText(t).width<=w)break}return s}
 const BW=172,fmt=v=>v==null||v===""?"":String(+(+v).toFixed(2));
 function banner(c){const n=banOf(c),col=BANC[n];if(!col)return;const w=BW,h=150,pt=30;
- const bi=TPL["banner_"+n];if(bi){X.save();X.shadowColor="#000c";X.shadowBlur=12;X.shadowOffsetY=4;X.drawImage(bi,0,0,w,w*bi.height/bi.width);X.restore();return}
+ const bi=TPL["banner_"+n];if(bi){X.save();X.shadowColor="#000c";X.shadowBlur=12;X.shadowOffsetY=4;X.drawImage(bi,-3,0,184,184*bi.height/bi.width);X.restore();return}
  const p=new Path2D();p.moveTo(0,0);p.lineTo(w,0);p.lineTo(w,h);p.lineTo(w/2,h+pt);p.lineTo(0,h);p.closePath();
  X.save();X.shadowColor="#000c";X.shadowBlur=12;X.shadowOffsetY=4;X.fillStyle=col;X.fill(p);X.restore();
  X.save();X.clip(p);const g=X.createLinearGradient(0,0,w,0);g.addColorStop(0,"#0006");g.addColorStop(.5,"#fff2");g.addColorStop(1,"#0007");X.fillStyle=g;X.fillRect(0,0,w,h+pt);
  X.strokeStyle="#0003";X.lineWidth=2;for(let x=8;x<w;x+=12){X.beginPath();X.moveTo(x,0);X.lineTo(x,h+pt);X.stroke()}X.restore();
  X.save();X.lineWidth=3;X.strokeStyle="#000a";X.stroke(p);X.restore()}
-function emblem(c,cx){const V=k=>fmt(c[k]),t=c.type;
- if(STATS[t]&&STATS[t][0][0]=="atk"){hex("hex_atk",cx-43,50,46,"#6b4a32","#2a1a10","sword",V("atk"));hex("hex_def",cx+43,50,46,"#5a7088","#1e2a38","shield",V("def"));hex(V("armor")!==""||!TPL.hex_armor_none?"hex_armor":"hex_armor_none",cx,124,46,"#4a3a1a","#1a1208","armor",V("armor"));return}
+function emblem(c,cx){const V=k=>fmt(c[k]),t=stT(c);
+ if(STATS[t]&&STATS[t][0][0]=="atk"){hex("hex_atk",cx-40,54,46,"#6b4a32","#2a1a10","sword",V("atk"));hex("hex_def",cx+40,54,46,"#5a7088","#1e2a38","shield",V("def"));hex(V("armor")!==""||!TPL.hex_armor_none?"hex_armor":"hex_armor_none",cx,119,45,"#4a3a1a","#1a1208","armor",V("armor"));return}
  if(t=="Equipment"||t=="Item"){const b=[["hex_atk","#6b4a32","#2a1a10","sword","weapon_atk_bonus"],["hex_def","#5a7088","#1e2a38","shield","equip_def_bonus"],["hex_armor","#4a3a1a","#1a1208","armor","armor"]].filter(h=>V(h[4])!=="");
-  if(!b.length)b.push(["hex_item","#5c5a58","#1c1b1a","sword","x"]);const r=b.length>1?46:64;
-  b.forEach((h,i)=>hex(h[0],b.length>1?cx+(i-(b.length-1)/2)*86:cx,b.length>2&&i==2?124:r==64?72:50,r,h[1],h[2],h[3],V(h[4])));return}
+  if(!b.length)b.push(["hex_item","#5c5a58","#1c1b1a","sword","x"]);const r=b.length>1?46:72.4;
+  b.forEach((h,i)=>hex(h[0],b.length>1?cx+(i-(b.length-1)/2)*80:cx+2,b.length>2&&i==2?119:b.length>1?54:77,r,h[1],h[2],h[3],V(h[4])));return}
  if(t=="Structure"){if(!pic("type_structure",cx,68,100)){X.save();X.shadowColor="#000";X.shadowBlur=8;X.fillStyle="#7a1414";X.strokeStyle="#e0c080";X.lineWidth=4;const p=new Path2D();p.moveTo(cx-36,112);p.lineTo(cx-36,34);p.lineTo(cx-24,34);p.lineTo(cx-24,22);p.lineTo(cx-8,22);p.lineTo(cx-8,34);p.lineTo(cx+8,34);p.lineTo(cx+8,22);p.lineTo(cx+24,22);p.lineTo(cx+24,34);p.lineTo(cx+36,34);p.lineTo(cx+36,112);p.closePath();X.fill(p);X.stroke(p);X.restore()}bigNum(V("structure_def"),cx,72,58);return}
- if(t=="Resource"){const p=(c.produces||[]).slice(0,3),n=p.length||1,d=n>1?78:124;(p.length?p:["FOOD"]).forEach((k,i)=>coin(cx+(i-(n-1)/2)*(d*.62),n>1?62+i%2*44:72,d,k,null));return}
+ if(t=="Resource"){const p=(c.produces||[]).slice(0,3),n=p.length||1,d=n>1?96:156;(p.length?p:["FOOD"]).forEach((k,i)=>coin(cx+(i-(n-1)/2)*(d*.62),n>1?60+i%2*50:78,d,k,null));return}
  if(t=="Story"||t=="Event"){if(pic("type_"+t.toLowerCase(),cx,66,110)||pic("type_story",cx,66,110))return;X.save();X.translate(cx,66);X.fillStyle="#efe2c2";X.strokeStyle="#5a3a1a";X.lineWidth=3;X.fillRect(-40,-34,80,68);X.strokeRect(-40,-34,80,68);X.fillStyle="#c9b48c";for(const y of[-34,34]){X.beginPath();X.ellipse(0,y,46,9,0,0,7);X.fill();X.stroke()}X.fillStyle="#8a1a12";X.fillRect(-26,-14,52,4);X.fillRect(-26,-2,40,4);X.fillRect(-26,10,46,4);X.restore();return}
  if(t=="Trap"){if(pic("type_trap",cx,66,104))return;X.save();X.lineWidth=14;X.strokeStyle="#0f3a24";X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.lineWidth=6;X.strokeStyle="#8fd0a8";X.setLineDash([14,8]);X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.restore()}}
-function rarityMark(c){const r=c.rarity;if(!RNUM[r])return;const x=46,y=H-58;hit("rarity",x-38,y-44,76,88);
- if(pic("rarity_"+r.toLowerCase(),x,y,TPL["rarity_"+r.toLowerCase()]&&TPL["rarity_"+r.toLowerCase()].height>TPL["rarity_"+r.toLowerCase()].width*1.2?64:80))return;
+const RH={Gem:102,Gold:88,Steel:80,Stone:73};
+function rarityMark(c){const r=c.rarity;if(!RNUM[r])return;const x=47,y=H-64;hit("rarity",x-38,y-44,76,88);
+ const ri=TPL["rarity_"+r.toLowerCase()];if(ri&&pic("rarity_"+r.toLowerCase(),x,y,RH[r]*ri.width/ri.height,RH[r]))return;
  X.save();X.translate(x,y);X.shadowColor="#000";X.shadowBlur=6;
  if(r=="Gem"){const p=new Path2D();p.moveTo(0,-30);p.lineTo(20,-8);p.lineTo(14,24);p.lineTo(0,32);p.lineTo(-14,24);p.lineTo(-20,-8);p.closePath();const g=X.createLinearGradient(-20,-30,20,30);g.addColorStop(0,"#e6b8ff");g.addColorStop(.5,"#7a2ad0");g.addColorStop(1,"#2a0a50");X.fillStyle=g;X.fill(p);X.lineWidth=2;X.strokeStyle="#f0d8ff";X.stroke(p)}
  else{const n=r=="Gold"?8:r=="Steel"?10:7,R=28;const p=new Path2D();for(let i=0;i<n*2;i++){const a=Math.PI/n*i,rr=i%2?R*.72:R;p[i?"lineTo":"moveTo"](rr*Math.sin(a),-rr*Math.cos(a))}p.closePath();
@@ -302,24 +305,24 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
  if(mode=="o"){if(o)X.drawImage(o,0,0,W,H);else{X.fillStyle="#1d1611";X.fillRect(0,0,W,H);X.fillStyle="#a99a80";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("No old image for this card",W/2,H/2)}X.restore();return}
  X.fillStyle="#1d1611";X.fillRect(0,0,W,H);
  if(a)drawArt(X,c,a);else{X.fillStyle="#2a2018";for(let i=0;i<14;i++)X.fillRect(0,300+i*55,W,2);X.fillStyle="#7a6a55";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("Upload plain art",W/2,760)}
- const hasBan=!!BANC[banOf(c)]||!!STATS[c.type],ex=hasBan?BW+8:24,ew=W-ex-16;
+ const hasBan=!!BANC[banOf(c)]||!!STATS[stT(c)],ex=hasBan?BW+8:24,ew=W-ex-16;
  const fl=c.flavor_text||"",rt=c.rules_text||"";
  const nm=c.name||"Unnamed",sub=(c.subtype||"").split(",").map(s=>s.trim()).filter(Boolean),tline=(c.type=="General"?["General",...sub]:sub).map(s=>s+".").join(" ")||((c.type||"")+".");
  const FL=fl?layout(parse(fl),ew,28,{w:500,f:FLV}):null;
- const top=100;let sh=top+(FL?FL.h+4:0)+8;sh=Math.max(sh,hasBan?172:116);
+ const top=100;let sh=top+(FL?FL.h+4:0)+8;sh=Math.max(sh,hasBan?204:116);
  scroll(sh,c.k.length*97+13);
  // cost column under the scroll
  const coins=[],g=(c.cost||[]).filter(k=>k=="GENERIC").length;if(g)coins.push(["GENERIC",g]);(c.cost||[]).filter(k=>k!="GENERIC").forEach(k=>coins.push([k,null]));
- let cy=sh+40;const cy0=cy;coins.forEach(([k,n])=>{coin(44,cy,62,k,n);cy+=70});if(coins.length)hit("cost",10,cy0-34,70,cy-cy0);
- banner(c);if(hasBan)emblem(c,BW/2);hit("stats",0,0,BW,182);
+ let cy=sh+14;const cy0=cy;coins.forEach(([k,n])=>{coin(47,cy,60,k,n);cy+=75});if(coins.length)hit("cost",10,cy0-34,70,cy-cy0);
+ banner(c);if(hasBan)emblem(c,89.5);hit("stats",0,0,BW,182);
  // type badge, name, type line, flavor in the scroll
  X.font=`700 24px ${SER}`;X.textAlign="right";X.fillStyle="#2b1d10";X.fillText(c.type||"",W-36,28);hit("type",W-160,0,160,38);
  const ns=fit(nm,ew-90,`800 Spx ${SER}`,50);X.font=`800 ${ns}px ${SER}`;X.textAlign="left";X.fillStyle=NCOL[ncolOf(c)];X.fillText(nm,ex,46);hit("name",ex,0,ew-70,52);
  const ts=fit(tline,ew,`700 Spx ${SER}`,30);X.font=`700 ${ts}px ${SER}`;X.fillStyle="#1d140c";X.fillText(tline,ex,80);hit("sub",ex,56,ew,34);
  if(FL){paint(FL,ex,top-12,ew,1,"#2a1e12");hit("flavor",ex,top-12,ew,FL.h)}
  // rules text over the art
- const ry=sh+18;
- if(rt){const rx=coins.length?84:26,rw=W-rx-18,T=()=>parse(rt,{n:{},l:[],off:c.nou||[]});let R;if(c.rsz)R=layout(T(),rw,c.rsz,{w:700});else for(let fs=44;fs>=22;fs--){R=layout(T(),rw,fs,{w:700});if(R.h<H-ry-240)break}
+ const ry=sh-22;
+ if(rt){const rx=84,rw=W-rx-18,T=()=>parse(rt,{n:{},l:[],off:c.nou||[]});let R;if(c.rsz)R=layout(T(),rw,c.rsz,{w:700});else for(let fs=44;fs>=22;fs--){R=layout(T(),rw,fs,{w:700});if(R.h<H-ry-240)break}
   const lo=Math.max(ry,H-58-R.h),y=Math.round(lo-(lo-ry)*(c.rp??100)/100);paint(R,rx,y,rw,0,"#fff");hit("rules",rx,y,rw,R.h)}
  // frame break: the art painted back on top where the mask is
  if(a&&m){const o2=OFF.getContext("2d");o2.globalCompositeOperation="source-over";o2.clearRect(0,0,W,H);drawArt(o2,c,a);o2.globalCompositeOperation="destination-in";o2.drawImage(m,0,0,W,H);o2.globalCompositeOperation="source-over";X.drawImage(OFF,0,0)}
@@ -366,7 +369,7 @@ function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim())
   <label style="margin-top:8px">Other subtypes (comma separated)<input id="f_osub" value="${esc(other)}"></label></div>
  <div class="pane" data-p="stats">
 <div class="row2">
-  ${(STATS[c.type]||[]).length?`<div><h2>Stats</h2><div class="grid num">${STATS[c.type].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" data-n="${k}" value="${c[k]==null?"":fmt(c[k])}"></label>`).join("")}</div></div>`:""}
+  ${(STATS[stT(c)]||[]).length?`<div><h2>Stats</h2><div class="grid num">${STATS[stT(c)].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" data-n="${k}" value="${c[k]==null?"":fmt(c[k])}"></label>`).join("")}</div></div>`:""}
   <div><h2>Cost</h2><div id="costs">${(()=>{const g={};(c.cost||[]).forEach(k=>g[k]=(g[k]||0)+1);return Object.entries(g).map(([k,n])=>costRow(k,n)).join("")})()}</div><button id="addc">+ Add cost</button></div>
   ${c.type=="Resource"?`<div><h2>Produces</h2><div id="prods">${(c.produces||[]).map(k=>prodRow(k)).join("")}</div><button id="addp">+ Add supply</button></div>`:""}</div></div>
  <div class="pane" data-p="text">
@@ -499,46 +502,50 @@ function dab(m,x,y,px,py){const g=m.getContext("2d"),k=MW/W;g.globalCompositeOpe
 // ability {trigger, trigger_details, conditions:{type:"group",op,children}, sequence:[step], limit:{type,n}}
 // step: action {action,params,target,may,save_as} | if {condition,then,else} | repeat {mode,count,target,condition,do} | choose {mode,n,options:[[step]]} | set_variable {name,value}
 // target {base,n,upto,any,filters:[{field,op,value}]}; a number can be {v:"X"|"COUNT"|"STAT"|"VAR",t,s,name}
-const TRIG=[["c","A card…",[["DEPLOY","is deployed"],["PLAY","is played"],["ENTER_FIELD","enters the field"],["LEAVE_FIELD","leaves the field"],["ATTACK_DECLARED","attacks"],["BLOCK_DECLARED","blocks"],["DEALS_COMBAT_DAMAGE","deals combat damage"],["TAKES_COMBAT_DAMAGE","takes combat damage"],["DEALT_DAMAGE","deals damage"],["DAMAGED","is dealt damage"],["HEALED","is healed"],["SURVIVES_COMBAT","survives a fight"],["WINS_COMBAT","wins a fight"],["LOSES_COMBAT","loses a fight"],["DEFEATED","is defeated"],["DESTROYED","is destroyed"],["SACRIFICED","is sacrificed"],["SENT_TO_GRAVE","goes to the grave"],["RETURNED_TO_HAND","returns to its owner's hand"],["DISCARDED","is discarded"],["REVEALED","is revealed"],["EQUIP","is equipped"],["UNEQUIP","is unequipped"],["BECOMES_EXHAUSTED","becomes exhausted"],["BECOMES_READY","becomes ready"],["GAINS_KEYWORD","gains"],["LOSES_KEYWORD","loses"],["AMBUSH","ambushes"]]],
+const TRIG=[["c","A card…",[["DEPLOY","is deployed"],["PLAY","is played"],["ENTER_FIELD","enters the field"],["LEAVE_FIELD","leaves the field"],["ATTACK_DECLARED","attacks"],["BLOCK_DECLARED","blocks"],["DEALS_COMBAT_DAMAGE","deals combat damage"],["TAKES_COMBAT_DAMAGE","takes combat damage"],["DEALT_DAMAGE","deals damage"],["DAMAGED","is dealt damage"],["HEALED","is healed"],["SURVIVES_COMBAT","survives a fight"],["WINS_COMBAT","wins a fight"],["LOSES_COMBAT","loses a fight"],["DEFEATED","is defeated"],["DESTROYED","is destroyed"],["SACRIFICED","is sacrificed"],["SENT_TO_GRAVE","goes to the grave"],["RETURNED_TO_HAND","returns to its owner's hand"],["DISCARDED","is discarded"],["REVEALED","is revealed"],["EQUIP","is equipped"],["UNEQUIP","is unequipped"],["BECOMES_EXHAUSTED","becomes exhausted"],["BECOMES_READY","becomes ready"],["GAINS_KEYWORD","gains"],["LOSES_KEYWORD","loses"],["AMBUSH","ambushes"],["KILLS","destroys a unit in a fight"],["TARGETED","is targeted"]]],
  ["t","A turn…",[["TURN_START","turn starts"],["UPKEEP","upkeep begins"],["END_OF_TURN","turn ends"]]],
- ["p","A player…",[["WAR_DECLARED","declare[s] War"],["CARD_DRAWN","draw[s] a card"],["CARD_DISCARDED","discard[s] a card"],["CARD_SEARCHED","search[es] {their} deck"],["DECK_SHUFFLED","shuffle[s] {their} deck"],["DECK_EMPTY","run[s] out of cards"],["RESOURCE_GAINED","gain[s] a resource"],["RESOURCE_SPENT","spend[s] a resource"],["TRIBUTE_PLACED","place[s] Tribute"]]],
- ["g","Other",[["GAME_START","the game starts"],["ALWAYS","Always, while this is on the field"],["USE","Use it by paying a cost"]]]];
-const TK={};TRIG.forEach(([k,,l])=>l.forEach(([t,w])=>TK[t]={k:t=="ALWAYS"?"s":t=="USE"?"u":k,w}));
+ ["p","A player…",[["WAR_DECLARED","declare[s] War"],["CARD_DRAWN","draw[s] a card"],["CARD_DISCARDED","discard[s] a card"],["CARD_SEARCHED","search[es] {their} deck"],["DECK_SHUFFLED","shuffle[s] {their} deck"],["DECK_EMPTY","run[s] out of cards"],["RESOURCE_GAINED","gain[s] a resource"],["RESOURCE_SPENT","use[s] a resource"],["TRIBUTE_PLACED","place[s] Tribute"]]],
+ ["g","Other",[["GAME_START","the game starts"],["IMPENDING","the Impending countdown ends"],["EXTRA_COST","To play this card, you must also"],["ALWAYS","Always, while this is on the field"],["USE","Use it by paying a cost"]]]];
+const TK={};TRIG.forEach(([k,,l])=>l.forEach(([t,w])=>TK[t]={k:t=="ALWAYS"?"s":t=="USE"?"u":t=="EXTRA_COST"?"x":k,w}));
 const TWHO=[["SELF","this card"],["EQUIPPED","the equipped unit"],["ALLY","one of your units"],["ENEMY","an enemy unit"],["ANY","any unit"],["MY_CARD","one of your cards"],["ANY_CARD","any card"]],
  TPL_=[["YOU","you"],["OPP","an opponent"],["ANYP","any player"]],TWHOSE=[["MY","your"],["OPP","an opponent's"],["ANY","each"]];
 const TB=[["This","c",[["SELF","this card"],["TRIGGER_SOURCE","that card"],["EACH","it (each one)"],["EQUIPPED","the equipped unit"],["ATTACKER","the attacker"],["BLOCKER","the blocker"],["ATTACK_TARGET","the unit being attacked"]]],
- ["Chosen","c",[["CHOSEN_UNIT","chosen unit"],["CHOSEN_ALLY_UNIT","chosen unit of yours","chosen units of yours"],["CHOSEN_ENEMY_UNIT","chosen enemy unit"],["CHOSEN_GENERAL","chosen General"],["CHOSEN_ENEMY_GENERAL","chosen enemy General"],["CHOSEN_HAND","chosen card in your hand","chosen cards in your hand"],["CHOSEN_GRAVE","chosen card in your grave","chosen cards in your grave"],["CHOSEN_ANY_GRAVE","chosen card in any grave","chosen cards in any grave"]]],
+ ["Chosen","c",[["CHOSEN_UNIT","chosen unit"],["CHOSEN_ALLY_UNIT","chosen unit of yours","chosen units of yours"],["CHOSEN_ENEMY_UNIT","chosen enemy unit"],["CHOSEN_GENERAL","chosen General"],["CHOSEN_ENEMY_GENERAL","chosen enemy General"],["CHOSEN_HAND","chosen card in your hand","chosen cards in your hand"],["CHOSEN_GRAVE","chosen card in your grave","chosen cards in your grave"],["CHOSEN_ANY_GRAVE","chosen card in any grave","chosen cards in any grave"],["CHOSEN_ANY_PRISON","chosen card of yours in any prison","chosen cards of yours in any prison"]]],
  ["Random","c",[["RANDOM_ENEMY_UNIT","random enemy unit"],["RANDOM_ALLY_UNIT","random unit of yours","random units of yours"]]],
- ["All","c",[["ALL_ALLY_UNITS","all your units"],["ALL_ENEMY_UNITS","all enemy units"],["ALL_UNITS","all units"],["CHOSEN_PLAYERS_UNITS","all units of a chosen player"]]],
+ ["All","c",[["ALL_ALLY_UNITS","all your units"],["ALL_ENEMY_UNITS","all enemy units"],["ALL_UNITS","all units"],["CHOSEN_PLAYERS_UNITS","all units of a chosen player"],["ALL_MY_FIELD","all your cards on the field"],["ALL_MY_HAND","all cards in your hand"],["ALL_MY_DECK","all cards in your deck"],["ALL_MY_HAND_DECK","all cards in your hand and deck"],["ALL_MY_GRAVE","all cards in your grave"]]],
  ["Strongest or weakest","c",[["HIGHEST_ATK_ENEMY","the enemy unit with the most ATK"],["LOWEST_ATK_ENEMY","the enemy unit with the least ATK"],["HIGHEST_DEF_ENEMY","the enemy unit with the most DEF"],["LOWEST_DEF_ENEMY","the enemy unit with the least DEF"],["HIGHEST_ATK_ALLY","your unit with the most ATK"],["LOWEST_ATK_ALLY","your unit with the least ATK"]]],
- ["From an earlier step","c",[["LAST_RESULT","the cards from the step before"],["LAST_DRAW","the cards just drawn"],["LAST_CREATED_TOKEN","the tokens just created"],["LAST_DESTROYED_UNIT","the units just destroyed"]]],
- ["Players","p",[["YOU","you"],["CHOSEN_PLAYER","a chosen player"],["ENEMY_PLAYER","a chosen opponent"],["EACH_PLAYER","each player"],["EACH_ENEMY","each opponent"],["TRIGGER_PLAYER","that player"]]]];
-const TBI={};TB.forEach(([g,k,l])=>l.forEach(([b,s,p])=>TBI[b]={g,k,s:s.replace(" (each one)",""),l:s,p:p||s+"s",cnt:g=="Chosen"||g=="Random",pl:g=="All"||g=="From an earlier step"}));
+ ["From an earlier step","c",[["LAST_RESULT","those cards (from the step before)"],["LAST_DRAW","the cards just drawn"],["LAST_CREATED_TOKEN","the tokens just created"],["LAST_DESTROYED_UNIT","the units just destroyed"]]],
+ ["Players","p",[["YOU","you"],["CHOSEN_PLAYER","a chosen player"],["ENEMY_PLAYER","a chosen opponent"],["EACH_PLAYER","each player"],["EACH_ENEMY","each opponent"],["TRIGGER_PLAYER","that player"],["DEFENDING_PLAYER","the defending player"],["SAME_PLAYER","the same player as before"]]]];
+const TBI={};TB.forEach(([g,k,l])=>l.forEach(([b,s,p])=>TBI[b]={g,k,s:s.replace(/ \((each one|from the step before)\)/,""),l:s,p:p||s+"s",cnt:g=="Chosen"||g=="Random",pl:g=="All"||g=="From an earlier step"}));
 TBI.DECK={g:"This",k:"d",s:"card",l:"card",p:"cards"};
-const DUR=[["UNTIL_END_OF_TURN","until end of turn"],["UNTIL_START_OF_MY_NEXT_TURN","until your next turn"],["UNTIL_END_OF_ROUND","until end of round"],["FOR_N_TURNS","for a number of turns"],["PERMANENT","for good"]];
-const ZN={MOVE_CARD:[["HAND","into {its} owner's hand"],["DECK_TOP","on top of {its} owner's deck"],["DECK_BOTTOM","at the bottom of {its} owner's deck"],["GRAVE","into {its} owner's grave"],["PRISON","into prison"],["FIELD","onto the field under your control"]],
- SEARCH_DECK:[["HAND","into your hand"],["FIELD","onto the field"],["GRAVE","into your grave"]],CREATE_TOKEN:[["FIELD","on the field"],["HAND","in hand"],["GRAVE","in the grave"],["PRISON","in prison"]]};
+const DUR=[["UNTIL_END_OF_TURN","this turn"],["UNTIL_START_OF_MY_NEXT_TURN","until your next turn"],["THEIR_NEXT_TURN","during their next turn"],["UNTIL_END_OF_ROUND","until end of round"],["FOR_N_TURNS","for a number of turns"],["PERMANENT","permanently"]];
+const LDUR=[["UNTIL_END_OF_TURN","For the rest of this turn"],["UNTIL_START_OF_MY_NEXT_TURN","Until your next turn"],["PERMANENT","For the rest of the game"]];
+const ZN={MOVE_CARD:[["HAND","into {its} owner's hand"],["DECK_TOP","on top of {its} owner's deck"],["DECK_BOTTOM","at the bottom of {its} owner's deck"],["DECK_SHUFFLE","into {its} owner's deck, shuffled"],["GRAVE","into {its} owner's grave"],["PRISON","into your prison"],["PRISON_THAT","into that player's prison"],["FIELD","onto the field under your control"]],
+ SEARCH_DECK:[["HAND","into your hand"],["FIELD","onto the field"],["GRAVE","into your grave"]],CREATE_TOKEN:[["FIELD","on the field"],["HAND","in hand"],["DECK","shuffled into your deck"],["GRAVE","in the grave"],["PRISON","in your prison"],["PRISON_THAT","in that player's prison"]],DIG:[["HAND","into your hand"],["FIELD","onto the field"],["GRAVE","into your grave"]]};
+const OPTS={what:[["ATTACK","the attack"],["BLOCK","the block"],["HIT","the hit"],["STORY","a Story"],["ANY","an attack, a block or a Story"],["HIT_BLOCK","a hit or a block"],["TRIGGER","what set this off"]],rest:[["SACRIFICE","sacrifice"],["GRAVE","put into your grave"],["BOTTOM","put at the bottom of the deck"],["TOP","put back on top"]],able:[["BLOCK_EXHAUSTED","block while exhausted"],["BLOCK_TWO","block two attackers"],["GUARD_STRUCT","block attacks on your Structures"],["ATTACK_NOW","attack the turn it arrives"]],unable:[["ATTACK","attack"],["BLOCK","block"],["TARGETED","be targeted"]],punable:[["PLAY_RES","play resources"],["PLAY_STORY","play Stories"],["ATTACK","attack"],["WAR","declare War"],["DRAW","draw cards"]],free:[["1","for free"],["","paying its cost"]]};
 const STS=[["ATK","ATK"],["DEF","DEF"],["ARMOR","Armor"]];
 const ACT=[["Cards",[["DRAW_CARD","Draw cards","{p} draw[s] {n} card(s)",{amount:1},"YOU"],["DISCARD_CARD","Discard cards (they choose)","{p} discard[s] {n} card(s) of {their} choice",{amount:1},"ENEMY_PLAYER"],["DISCARD_RANDOM","Discard cards at random","{p} discard[s] {n} card(s) at random",{amount:1},"ENEMY_PLAYER"],
   ["LOOK_AT_TOP_N","Look at the top cards of a deck","Look at the top {n} card(s) of {p:pos} deck",{amount:3},"YOU"],["REVEAL_TOP_CARD","Reveal the top cards of a deck","Reveal the top {n} card(s) of {p:pos} deck",{amount:1},"YOU"],
   ["SEARCH_DECK","Search your deck","Search your deck for {n} card(s){f} and put {them} {z}, then shuffle",{amount:1,zone:"HAND"},"DECK"],
-  ["MILL","Put the top cards of a deck into the grave","Put the top {n} card(s) of {p:pos} deck into {their} grave",{amount:1},"ENEMY_PLAYER"],["SHUFFLE_DECK","Shuffle a deck","{p} shuffle[s] {their} deck",{},"YOU"]]],
- ["Move",[["MOVE_CARD","Put a card in hand, deck, grave, prison…","Put {t} {z}",{zone:"HAND"},"CHOSEN_ENEMY_UNIT"]]],
+  ["MILL","Put the top cards of a deck into the grave","Put the top {n} card(s) of {p:pos} deck into {their} grave",{amount:1},"ENEMY_PLAYER"],["SHUFFLE_DECK","Shuffle a deck","{p} shuffle[s] {their} deck",{},"YOU"],["DIG","Look at the top cards and keep some","Look at the top {n} card(s) of {p:pos} deck, put {m} of them {z} and {o:rest} the rest",{amount:2,keep:1,zone:"HAND",rest:"SACRIFICE"},"YOU"],["SPY","Spy","Spy {n} on {p}",{amount:1},"ENEMY_PLAYER"]]],
+ ["Move",[["SEND_TO_GRAVE","Send to the grave","Send {t} to the grave",{},"CHOSEN_ENEMY_UNIT"],["SUMMON","Summon","Summon {t} {o:free}",{free:"1"},"CHOSEN_HAND"],["MOVE_CARD","Put a card in hand, deck, grave, prison…","Put {t} {z}",{zone:"HAND"},"CHOSEN_ENEMY_UNIT"]]],
+ ["Fights & rules",[["NEGATE","Negate","Negate {o:what}",{what:"ATTACK"},""],["ATTACK_AGAIN","Attack again","{t} can attack again this turn",{},"SELF"],["ABLE","Allow something","{t} can {o:able}{dur}",{able:"BLOCK_EXHAUSTED",duration:"PERMANENT"},"SELF"],["UNABLE","Stop a card doing something","{t} can't {o:unable}{dur}",{unable:"ATTACK",duration:"UNTIL_END_OF_TURN"},"CHOSEN_ENEMY_UNIT"],["UNABLE_P","Stop a player doing something","{p} can't {o:punable}{dur}",{punable:"PLAY_RES",duration:"THEIR_NEXT_TURN"},"ENEMY_PLAYER"]]],
  ["Damage",[["DEAL_DAMAGE","Deal damage","Deal {n} damage to {t}",{amount:1},"CHOSEN_ENEMY_UNIT"],["HEAL","Heal","Heal {n} damage from {t}",{amount:1},"CHOSEN_ALLY_UNIT"],["DESTROY","Destroy","Destroy {t}",{},"CHOSEN_ENEMY_UNIT"],["SACRIFICE","Sacrifice","Sacrifice {t}",{},"CHOSEN_ALLY_UNIT"]]],
  ["Change",[["MODIFY_STAT","Give +ATK / +DEF","{t} get[s] {a}/{d}{r}{dur}",{atk_amount:1,def_amount:1,armor_amount:0,duration:"UNTIL_END_OF_TURN"},"SELF"],["SET_STAT","Set ATK, DEF or Armor","{t:pos} {st} become[s] {n}{dur}",{stat:"ATK",amount:1,duration:"UNTIL_END_OF_TURN"},"CHOSEN_ENEMY_UNIT"],
   ["GRANT_KEYWORD","Give a keyword","{t} gain[s] {kw}{dur}",{keyword:"RUSH",duration:"UNTIL_END_OF_TURN"},"SELF"],["REMOVE_KEYWORD","Take a keyword away","{t} lose[s] {kw}{dur}",{keyword:"GUARD",duration:"UNTIL_END_OF_TURN"},"CHOSEN_ENEMY_UNIT"],
   ["EXHAUST","Exhaust","Exhaust {t}",{},"CHOSEN_ENEMY_UNIT"],["READY","Ready","Ready {t}",{},"SELF"],["TAKE_CONTROL","Take control","Take control of {t}{dur}",{duration:"UNTIL_END_OF_TURN"},"CHOSEN_ENEMY_UNIT"],
+  ["COST","Make cards cost less","{t} cost[s] {n} less{dur}",{amount:1,duration:"UNTIL_END_OF_TURN"},"CHOSEN_HAND"],["FREE","Make cards free","{t} cost[s] nothing{dur}",{duration:"UNTIL_END_OF_TURN"},"CHOSEN_HAND"],
   ["ADD_COUNTER","Put counters on a card","Put {n} {cn} counter(s) on {t}",{amount:1,counter_name:""},"SELF"],["REMOVE_COUNTER","Remove counters","Remove {n} {cn} counter(s) from {t}",{amount:1,counter_name:""},"SELF"]]],
  ["Create & equip",[["CREATE_TOKEN","Create tokens","Create {n} {tok} token(s){for}{zt}{es}{kws}",{amount:1,token_name:"",location:"FIELD",enter_state:"READY",granted_keywords:""},"YOU"],["EQUIP_TOKEN","Equip a card to a unit","Equip {tok} to {t}",{token_name:""},"CHOSEN_ALLY_UNIT"],["UNEQUIP","Remove equipment","Remove all equipment from {t}",{},"CHOSEN_ENEMY_UNIT"]]],
- ["Players",[["GAIN_RESOURCE","Gain resources","{p} gain[s] {n} {rk}",{amount:1,resource_kind:"GENERIC"},"YOU"],["LOSE_RESOURCE","Lose resources","{p} lose[s] {n} {rk}",{amount:1,resource_kind:"GENERIC"},"ENEMY_PLAYER"],["GAIN_VICTORY_POINT","Gain victory points","{p} gain[s] {n} victory point(s)",{amount:1},"YOU"],["LOSE_VICTORY_POINT","Lose victory points","{p} lose[s] {n} victory point(s)",{amount:1},"ENEMY_PLAYER"],["END_TURN","End the turn","End the turn",{},""]]]];
+ ["Players",[["PAY","Pay a cost","{p} pay[s] {n} {rk}",{amount:1,resource_kind:"GENERIC"},"YOU"],["REFUND","Get back what was paid","{p} gain[s] the resources and Tribute paid for this card",{},"YOU"],["GAIN_RESOURCE","Gain resources","{p} gain[s] {n} {rk}",{amount:1,resource_kind:"GENERIC"},"YOU"],["LOSE_RESOURCE","Lose resources","{p} lose[s] {n} {rk}",{amount:1,resource_kind:"GENERIC"},"ENEMY_PLAYER"],["GAIN_VICTORY_POINT","Gain victory points","{p} gain[s] {n} victory point(s)",{amount:1},"YOU"],["LOSE_VICTORY_POINT","Lose victory points","{p} lose[s] {n} victory point(s)",{amount:1},"ENEMY_PLAYER"],["END_TURN","End the turn","End the turn",{},""]]]];
 const ACTI={};ACT.forEach(([g,l])=>l.forEach(([k,n,t,d,b])=>ACTI[k]={n,t,d,b}));
-const FF=[["SUBTYPE","subtype"],["TYPE","type"],["FACTION","faction"],["KEYWORD","keyword"],["TOKEN","token"],["GENERAL","General"],["DAMAGED","damaged"],["EXHAUSTED","exhausted"],["ATK","ATK"],["DEF","DEF"],["ARMOR","Armor"],["COST","cost"]],FNUM=["ATK","DEF","ARMOR","COST"];
+const FF=[["SUBTYPE","subtype"],["TYPE","type"],["FACTION","faction"],["KEYWORD","keyword"],["TOKEN","token"],["GENERAL","General"],["DAMAGED","damaged"],["EXHAUSTED","exhausted"],["ATK","ATK"],["DEF","DEF"],["ARMOR","Armor"],["COST","cost"],["NAME","name"],["CONTROLLER","controller"],["THIS","this card itself"]],FNUM=["ATK","DEF","ARMOR","COST"],NMOPS=[["=","is"],["!=","is not"],["~","contains"],["!~","doesn't contain"]],CTRL=[["YOU","you"],["OPP","an opponent"],["TRIGGER_PLAYER","that player"],["SAME_PLAYER","the same player as before"]];
 const OPS=[["=","is"],["!=","is not"]],NOPS=[[">=","at least"],["<=","at most"],["=","exactly"],[">","more than"],["<","less than"],["!=","not"]];
-const LK=[["IS","a card is…"],["STAT","a card's ATK, DEF or Armor"],["COUNT","the number of cards"],["ZONE","cards in a hand, deck or grave"],["VAR","a remembered number"],["TURN","whose turn it is"]];
+const LK=[["IS","a card is…"],["STAT","a card's ATK, DEF or Armor"],["COUNT","the number of cards"],["ZONE","cards in a hand, deck or grave"],["VAR","a remembered number"],["TURN","whose turn it is"],["NAMES","the number of different cards"],["RES","unused resources"],["DRAWN","cards drawn this turn"],["WAR","being in a War"],["AGREE","a player agrees"],["DID","the step before was done"]],LNUM=["STAT","COUNT","ZONE","VAR","NAMES","RES","DRAWN"],LP=["ZONE","RES","DRAWN","AGREE"];
 const LIM=[["NONE","no limit"],["ONCE_PER_TURN","once per turn"],["ONCE_PER_ROUND","once per round"],["ONCE_PER_GAME","once per game"],["N_TIMES","a number of times per game"]];
 const RPT=[["COUNT","Do this a number of times"],["FOR_EACH","For each of"],["WHILE","As long as"],["UNTIL","Repeat until"]];
-const CHO=[["ONE","Choose one"],["UP_TO_N","Choose up to"],["ANY_NUMBER","Choose any number"]];
-const tc=s=>s?s[0].toUpperCase()+s.slice(1).toLowerCase():s,art=s=>(/^[aeiou]/i.test(s)?"an ":"a ")+s;
+const CHO=[["ONE","Choose one"],["UP_TO_N","Choose up to"],["ANY_NUMBER","Choose any number"],["UNUSED","Choose one not chosen before"]];
+const tc=s=>s?s[0].toUpperCase()+s.slice(1).toLowerCase():s,art=s=>(/^([aeio]|u(?!ni))/i.test(s)?"an ":"a ")+s;
 const conj=(s,one)=>s.replace(/\[(\w+)\]/g,one?"$1":"").replace(/\{their\}/g,one?"their":"your");
 let AO=[],OPEN=new WeakSet(),ABX;
 const R=o=>{let i=AO.indexOf(o);return i<0?AO.push(o)-1:i};
@@ -555,21 +562,23 @@ function names(a){const c=new Set(),n=new Set();(function w(l){(l||[]).forEach(s
 // ---- words ----
 function tWords(t){t=t||{};let b=TBI[t.base],s,pl;
  if(!b&&t.base&&t.base.startsWith("VAR:"))b={s:"“"+t.base.slice(4)+"”",pl:1};b=b||TBI.SELF;s=b.s;pl=b.pl;
- if(b.cnt){const n=t.n||1;pl=t.any||n>1;s=t.any?"any number of "+b.p:(t.upto?"up to ":"")+(n==1?(t.upto?"one ":"a ")+b.s:n+" "+b.p)}
+ if(b.cnt&&t.each){pl=1;s="one of each "+b.s.replace(/^(chosen|random) /,"")}else if(b.cnt){const n=t.n||1;pl=t.any||n>1;s=t.any?"any number of "+b.p:(t.upto?"up to ":"")+(n==1?(t.upto?"one ":"a ")+b.s:n+" "+b.p)}
  if(t.filters&&t.filters.length)s+=" "+t.filters.map(f=>fWords(f,pl)).join(" and ");
  return{s,pl:!!pl,you:t.base=="YOU"}}
 const pos=w=>w.you?"your":w.s+(w.pl&&/s$/.test(w.s)?"'":"'s");
-function fWords(f,pl,leaf){const no=f.op=="!=",is=pl?(no?"aren't":"are"):(no?"isn't":"is"),v=f.value??"",th=leaf?"":"that ";
- switch(f.field){case"SUBTYPE":case"TYPE":return th+is+" "+(pl?v:art(v));case"FACTION":return(leaf?is+" ":"")+(no&&!leaf?"not ":"")+"from "+v;
+function fWords(f,pl,leaf){const no=f.op=="!="||f.op=="!~",is=pl?(no?"aren't":"are"):(no?"isn't":"is"),v=f.value??"",th=leaf?"":"that ";
+ switch(f.field){case"SUBTYPE":case"TYPE":return th+is+" "+(pl?v+(f.field=="TYPE"&&!/s$/.test(v)?"s":""):art(v));case"FACTION":return(leaf?is+" ":"")+(no&&!leaf?"not ":"")+"from "+v;
   case"KEYWORD":return leaf?(no?(pl?"don't have ":"doesn't have "):(pl?"have ":"has "))+tc(v):(no?"without ":"with ")+tc(v);
   case"TOKEN":return th+is+(pl?" tokens":" a token");case"GENERAL":return th+is+(pl?" Generals":" a General");
   case"DAMAGED":return th+is+" damaged";case"EXHAUSTED":return th+is+" exhausted";
   case"COST":return(leaf?(pl?"cost ":"costs "):"costing ")+nOp(f.op,v);
+  case"NAME":return/~/.test(f.op)?(leaf?(pl?(no?"don't have ":"have "):(no?"doesn't have ":"has ")):(no?"without ":"with "))+"“"+v+"” in "+(pl?"their names":"its name"):(leaf?is+" ":"")+(no&&!leaf?"not ":"")+"named “"+v+"”";
+  case"CONTROLLER":return(leaf?is+" ":"")+(no&&!leaf?"not ":"")+"controlled by "+(CTRL.find(x=>x[0]==v)||CTRL[0])[1];case"THIS":return leaf?is+" this card":no?"other than this card":"that is this card";
   default:return(leaf?(pl?"have ":"has "):"with ")+nOp(f.op,v)+" "+(f.field=="ARMOR"?"Armor":f.field)}}
 const nOp=(op,v)=>({"<=":v+" or less",">=":v+" or more","<":"less than "+v,">":"more than "+v,"!=":"other than "+v}[op]||"exactly "+v);
 const opW=op=>({"=":"","!=":"not ",">=":"at least ","<=":"at most ",">":"more than ","<":"less than "}[op]||"");
 function vWords(v,sg){if(isN(v))return(sg&&+v>=0?"+":"")+(v===""||v==null?0:v);if(v.v=="VAR")return(sg?"+":"")+"“"+(v.name||"?")+"”";if(v.v=="X")return(sg?"+":"")+"X";
- const w=v.v=="COUNT"?cntW(v.t):pos(tWords(v.t))+" "+(v.s=="armor"?"Armor":v.s.toUpperCase());let j=ABX.findIndex(x=>x.slice(5)==w);if(j<0)j=ABX.push("XYZW"[ABX.length]+" is "+w)-1;return(sg?"+":"")+ABX[j][0]}
+ if(v.v=="STAT"&&!sg)return pos(tWords(v.t))+" "+(v.s=="armor"?"Armor":v.s.toUpperCase());const w=v.v=="COUNT"?cntW(v.t):pos(tWords(v.t))+" "+(v.s=="armor"?"Armor":v.s.toUpperCase());let j=ABX.findIndex(x=>x.slice(5)==w);if(j<0)j=ABX.push("XYZW"[ABX.length]+" is "+w)-1;return(sg?"+":"")+ABX[j][0]}
 const cntW=t=>{const w=tWords(t);return"the number of "+w.s.replace(w.pl?/^(all|the) /:/^all /,"")},one=v=>isN(v)&&+v==1;
 
 // ---- one step: the same template gives the editor line (ed) and the sentence ----
@@ -578,12 +587,13 @@ function fill(s,ed){const A=ACTI[s.action],p=s.params;if(!A)return esc(String(s.
  const V=(f,sg)=>ed?vEd(p,f):vWords(p[f],sg);
  return A.t.replace(/\{(\w+)(?::(\w+))?\}|\[(\w+)\]|\((s)\)/g,(m,k,mod,vs,pl)=>{
   if(vs)return conj("["+vs+"]",!subj.you&&!subj.pl);if(pl)return one(n)?"":"s";
+  if(k=="o"){const os=OPTS[mod];return ed?aS(p,mod,os):(os.find(x=>x[0]==String(p[mod]??""))||os[0])[1]}
   switch(k){case"t":case"p":{const h=T(k=="p"?"p":"c",mod);return mod&&!ed?pos(subj):h}
    case"f":return ed?" "+fsEd(s.target):(s.target.filters||[]).map(f=>" "+fWords(f,!one(n))).join(" and");
-   case"n":return V("amount");case"a":return V("atk_amount",1);case"d":return V("def_amount",1);
+   case"n":return V("amount");case"m":return V("keep");case"a":return V("atk_amount",1);case"d":return V("def_amount",1);
    case"r":return ed?" and "+V("armor_amount",1)+" Armor":isN(p.armor_amount)&&!+p.armor_amount?"":" and "+V("armor_amount",1)+" Armor";
    case"their":return subj.you?"your":"their";case"them":return one(n)?"it":"them";
-   case"dur":if(TK[ABX.a.trigger].k=="s")return"";return ed?" "+aS(p,"duration",DUR)+(p.duration=="FOR_N_TURNS"?aN(p,"turns")+" turns":""):p.duration=="FOR_N_TURNS"?" for "+(p.turns||1)+" turns":p.duration=="PERMANENT"?" for good":" "+(DUR.find(d=>d[0]==p.duration)||DUR[0])[1];
+   case"dur":if(TK[ABX.a.trigger].k=="s")return"";return ed?" "+aS(p,"duration",DUR)+(p.duration=="FOR_N_TURNS"?aN(p,"turns")+" turns":""):p.duration=="FOR_N_TURNS"?" for "+(p.turns||1)+" turns":p.duration=="PERMANENT"?"":" "+(DUR.find(d=>d[0]==p.duration)||DUR[0])[1];
    case"z":{const z=ZN[s.action],w=(z.find(x=>x[0]==p.zone)||z[0])[1],fx=x=>x.replace(/\{its\}/g,subj.pl?"their":"its").replace(/owner's/,subj.pl?"owners'":"owner's");return ed?`<select class="as" data-o="${R(p)}" data-f="zone">${opt(z.map(([k,l])=>[k,fx(l)]),p.zone)}</select>`:fx(w)}
    case"st":return ed?aS(p,"stat",STS):(STS.find(x=>x[0]==p.stat)||STS[0])[1];
    case"kw":return ed?aS(p,"keyword",KEYW.map(k=>[k,tc(k)]))+(p.keyword in KVAL?aT(p,"kv",KVAL[p.keyword]):""):tc(p.keyword)+(p.kv?" "+p.kv:"");
@@ -598,10 +608,11 @@ function fill(s,ed){const A=ACTI[s.action],p=s.params;if(!A)return esc(String(s.
   return m})}
 function stepWords(s){let t;
  switch(s.type){
-  case"action":t=fill(s);if(s.may)t="you may "+t[0].toLowerCase()+t.slice(1);if(s.save_as)t+=` (call ${tWords(s.target).pl||!one(s.params.amount)?"them":"it"} “${s.save_as}”)`;break;
+  case"action":t=fill(s).replace(/^you /,"");if(s.may)t="you may "+t[0].toLowerCase()+t.slice(1);if(s.save_as)t+=` (call ${tWords(s.target).pl||!one(s.params.amount)?"them":"it"} “${s.save_as}”)`;break;
   case"if":t="if "+(gWords(s.condition)||"…")+", "+(listWords(s.then,1)||"…")+(s.else&&s.else.length?"; otherwise, "+listWords(s.else,1):"");break;
   case"repeat":t=(s.mode=="FOR_EACH"?"for each of "+tWords(s.target).s:s.mode=="WHILE"?"as long as "+gWords(s.condition)+", repeat":s.mode=="UNTIL"?"repeat until "+gWords(s.condition):"do this "+vWords(s.count)+" times")+": "+listWords(s.do,1);break;
-  case"choose":t=(s.mode=="UP_TO_N"?"choose up to "+(s.n||1):s.mode=="ANY_NUMBER"?"choose any number":"choose one")+" — "+s.options.map(o=>listWords(o,1)||"nothing").join("; or ");break;
+  case"choose":t=(s.mode=="UP_TO_N"?"choose up to "+(s.n||1):s.mode=="ANY_NUMBER"?"choose any number":s.mode=="UNUSED"?"choose one you haven't chosen before":"choose one")+" — "+s.options.map(o=>listWords(o,1)||"nothing").join("; or ");break;
+  case"listen":t=(LDUR.find(x=>x[0]==s.duration)||LDUR[0])[1].toLowerCase()+", "+whenWords(s).replace(/^When /,"whenever ")+", "+(listWords(s.do,1)||"…");break;
   case"set_variable":{const v=s.value;t="remember "+(v&&v.v=="COUNT"?cntW(v.t):v&&v.v=="STAT"?pos(tWords(v.t))+" "+(v.s=="armor"?"Armor":v.s.toUpperCase()):vWords(v))+" as “"+(s.name||"?")+"”";break}
   default:t=""}
  return t}
@@ -613,15 +624,19 @@ function lWords(l){const r=()=>vWords(l.right);
   case"COUNT":return cntW(l.target)+" is "+opW(l.operator)+r();
   case"ZONE":return pos(tWords(l.target))+" "+(l.zone||"hand").toLowerCase()+" has "+opW(l.operator)+r()+" card"+(one(l.right)?"":"s");
   case"VAR":return"“"+(l.name||"?")+"” is "+opW(l.operator)+r();
-  case"TURN":return"it is "+(l.whose=="OPP"?"an opponent's":"your")+" turn"}return""}
+  case"TURN":return"it is "+(l.whose=="OPP"?"an opponent's":"your")+" turn";
+  case"NAMES":return"the number of different cards among "+tWords(l.target).s+" is "+opW(l.operator)+r();
+  case"RES":case"DRAWN":{const w=tWords(l.target);return w.s+(w.you?" have ":" has ")+(l.left=="DRAWN"?"drawn ":"")+opW(l.operator)+r()+(l.left=="RES"?" unused resource":" card")+(one(l.right)?"":"s")+(l.left=="DRAWN"?" this turn":"")}
+  case"WAR":return l.neg?"you are not in a War":"you are in a War";
+  case"AGREE":{const w=tWords(l.target);return w.s+(w.you?" agree":" agrees")}case"DID":return"you did"}return""}
 function whenWords(a){const t=TK[a.trigger],d=a.trigger_details;
- switch(t.k){case"c":return"When "+TWHO.find(x=>x[0]==d.who)[1]+" "+t.w+(/GAINS|LOSES/.test(a.trigger)?" "+(d.keyword?tc(d.keyword):"a keyword"):"");
-  case"t":return"When "+TWHOSE.find(x=>x[0]==d.whose)[1]+" "+t.w;case"p":return"When "+TPL_.find(x=>x[0]==d.who)[1]+" "+conj(t.w,d.who!="YOU");
-  case"s":return"While this is on the field";case"g":return"When the game starts";
+ switch(t.k){case"c":return"When "+TWHO.find(x=>x[0]==d.who)[1]+(d.filters?" "+d.filters.map(f=>fWords(f)).join(" and "):"")+" "+t.w+(/GAINS|LOSES/.test(a.trigger)?" "+(d.keyword?tc(d.keyword):"a keyword"):"");
+  case"t":return"When "+TWHOSE.find(x=>x[0]==d.whose)[1]+" "+t.w;case"p":return"When "+TPL_.find(x=>x[0]==d.who)[1]+" "+conj(t.w,d.who!="YOU")+(a.trigger=="WAR_DECLARED"&&d.on=="YOU"?" on you":"");
+  case"s":return"While this is on the field";case"g":return"When "+t.w;case"x":return t.w;
   case"u":{const c=[];if(d.ex)c.push("exhaust this");if(+d.trib)c.push("pay "+d.trib+" Tribute");if(d.sac)c.push("sacrifice this");if(+d.disc)c.push("discard "+d.disc+" card"+(d.disc==1?"":"s"));const s=c.join(", ")||"use it";return s[0].toUpperCase()+s.slice(1)}}}
 function say(a){ABX=[];ABX.a=a;const w=whenWords(a),c=gWords(a.conditions),d=listWords(a.sequence);ABX.a=a;
- let s=w+(c?", if "+c:"")+": "+(d||"…")+".";if(ABX.length)s=s.slice(0,-1)+", where "+ABX.join(" and ")+".";
- const l=a.limit||{};if(l.type&&l.type!="NONE"&&TK[a.trigger].k!="s")s+=" "+(l.type=="N_TIMES"?"Only "+(l.n||1)+" times per game.":"Only "+LIM.find(x=>x[0]==l.type)[1]+".");return s}
+ let s=w+(c?", if "+c:"")+(TK[a.trigger].k=="x"?" ":": ")+(TK[a.trigger].k=="x"&&d?d[0].toLowerCase()+d.slice(1):d||"…")+".";if(ABX.length)s=s.slice(0,-1)+", where "+ABX.join(" and ")+".";
+ const l=a.limit||{};if(l.type&&l.type!="NONE"&&!/[sx]/.test(TK[a.trigger].k))s+=" "+(l.type=="N_TIMES"?"Only "+(l.n||1)+" times per game.":"Only "+LIM.find(x=>x[0]==l.type)[1]+".");return s}
 
 // ---- editor parts ----
 function tOpts(kind,t,ps){const nm=names(ABX.a).c,b=TBI[t.base],plu=b&&b.cnt&&(t.any||(t.n||1)>1);
@@ -629,14 +644,14 @@ function tOpts(kind,t,ps){const nm=names(ABX.a).c,b=TBI[t.base],plu=b&&b.cnt&&(t
  if(kind=="c"&&nm.length)o.push({g:"Named earlier",o:nm.map(n=>["VAR:"+n,"“"+n+"”"])});return o}
 function tEd(t,kind,ps){const b=TBI[t.base]||{};let h="";
  if(kind=="d")return"";
- if(b.cnt){const v=t.any?"any":(t.upto?"u":"")+(t.n||1);h+=`<select class="as" data-x="cnt" data-o="${R(t)}">${opt([["1","1"],["2","2"],["3","3"],["4","4"],["5","5"],["u1","up to 1"],["u2","up to 2"],["u3","up to 3"],["u4","up to 4"],["u5","up to 5"],["any","any number of"]],v)}</select>`}
+ if(b.cnt){const v=t.each?"each":t.any?"any":(t.upto?"u":"")+(t.n||1);h+=`<select class="as" data-x="cnt" data-o="${R(t)}">${opt([["1","1"],["2","2"],["3","3"],["4","4"],["5","5"],["u1","up to 1"],["u2","up to 2"],["u3","up to 3"],["u4","up to 4"],["u5","up to 5"],["any","any number of"],["each","one of each"]],v)}</select>`}
  h+=`<select class="as" data-o="${R(t)}" data-f="base">${opt(tOpts(kind,t,ps),t.base)}</select>`;
  if(kind=="c"&&b.g&&b.g!="This"&&b.g!="From an earlier step")h+=fsEd(t);return h}
 function fsEd(t){return(t.filters||[]).map((f,i)=>`<span class="ff">that ${fEd(f)}${btn("del",t.filters,"✕",i)}</span>`).join("")+btn("fadd",t,"+ that…")}
 function fEd(f){const n=FNUM.includes(f.field);let v="";
  switch(f.field){case"SUBTYPE":v=aT(f,"value","subtype","absubs");break;case"TYPE":v=aS(f,"value",TYPES);break;case"FACTION":v=aS(f,"value",FACT);break;
-  case"KEYWORD":v=aS(f,"value",KEYW.map(k=>[k,tc(k)]));break;default:if(n)v=aN(f,"value")}
- return aS(f,"field",FF)+" "+aS(f,"op",n?NOPS:OPS)+" "+v}
+  case"KEYWORD":v=aS(f,"value",KEYW.map(k=>[k,tc(k)]));break;case"NAME":v=aT(f,"value","name","abcards");break;case"CONTROLLER":v=aS(f,"value",CTRL);break;case"THIS":v="";break;default:if(n)v=aN(f,"value")}
+ return aS(f,"field",FF)+" "+aS(f,"op",n?NOPS:f.field=="NAME"?NMOPS:OPS)+" "+v}
 function vEd(o,f){const v=o[f],k=isN(v)?"N":v.v=="STAT"?"STAT:"+v.s:v.v,nm=names(ABX.a).n;
  const ks=[["N","a number"],["X","X"],["COUNT","the number of…"],["STAT:atk","the ATK of…"],["STAT:def","the DEF of…"],["STAT:armor","the Armor of…"]];if(nm.length||k=="VAR")ks.push(["VAR","a remembered number"]);
  let h=`<select class="as vk${k=="N"?" n":""}" data-x="vk" data-o="${R(o)}" data-f="${f}" aria-label="Kind of number">${opt(ks,k)}</select>`;
@@ -649,8 +664,11 @@ function lEd(l){const k=aS(l,"left",LK),nb=()=>aS(l,"operator",NOPS)+" "+vEd(l,"
  switch(l.left){case"IS":return k+" "+tEd(l.target,"c")+" "+fEd(l.f);case"STAT":return k+" "+tEd(l.target,"c",1)+" "+aS(l,"stat",STS)+" is "+nb();
   case"COUNT":return k+" "+tEd(l.target,"c")+" is "+nb();case"ZONE":return k+" "+tEd(l.target,"p",1)+" "+aS(l,"zone",[["HAND","hand"],["DECK","deck"],["GRAVE","grave"],["PRISON","prison"]])+" has "+nb();
   case"VAR":{const nm=names(ABX.a).n;if(nm.length&&!nm.includes(l.name))l.name=nm[0];return k+" "+aS(l,"name",nm.length?nm:[l.name||""])+" is "+nb()}
-  case"TURN":return k+" it is "+aS(l,"whose",[["MY","your"],["OPP","an opponent's"]])+" turn"}return k}
-function addSel(l){return`<select class="as add" data-x="add" data-o="${R(l)}"><option value="">+ Add a step…</option>${opt(ACT.map(([g,a])=>({g,o:a.map(([k,n])=>[k,n])})))}<optgroup label="Logic"><option value="if">If… then… otherwise…</option><option value="repeat">Repeat…</option><option value="choose">Choose one…</option><option value="set_variable">Remember a number…</option></optgroup></select>`}
+  case"TURN":return k+" it is "+aS(l,"whose",[["MY","your"],["OPP","an opponent's"]])+" turn";
+  case"NAMES":return k+" among "+tEd(l.target,"c")+" is "+nb();case"RES":return k+": "+tEd(l.target,"p")+" has "+nb()+" unused resources";
+  case"DRAWN":return k+": "+tEd(l.target,"p")+" has drawn "+nb()+" cards this turn";case"WAR":return k+" "+aS(l,"neg",[["","you are in a War"],["1","you are not in a War"]]);
+  case"AGREE":return k+": "+tEd(l.target,"p")+" agrees";case"DID":return k+" (you did it)"}return k}
+function addSel(l){return`<select class="as add" data-x="add" data-o="${R(l)}"><option value="">+ Add a step…</option>${opt(ACT.map(([g,a])=>({g,o:a.map(([k,n])=>[k,n])})))}<optgroup label="Logic"><option value="if">If… then… otherwise…</option><option value="repeat">Repeat…</option><option value="choose">Choose one…</option><option value="set_variable">Remember a number…</option><option value="listen">For the rest of the turn, whenever…</option></optgroup></select>`}
 function lEdList(l){return(l||[]).map((s,i)=>stepEd(s,l,i)).join("")+`<div class="sl">${addSel(l)}</div>`}
 function stepEd(s,l,i){let h,kids="";
  switch(s.type){
@@ -659,16 +677,17 @@ function stepEd(s,l,i){let h,kids="";
   case"repeat":h=aS(s,"mode",RPT)+" "+(s.mode=="COUNT"?vEd(s,"count")+" times":s.mode=="FOR_EACH"?tEd(s.target,"c")+" <i>(“it” is each one)</i>":"");
    kids=`<div class="sub">${/WHILE|UNTIL/.test(s.mode)?gEd(s.condition)+`<div class="sh">Repeat this (20 times at most)</div>`:""}${lEdList(s.do)}</div>`;break;
   case"choose":h=aS(s,"mode",CHO)+(s.mode=="UP_TO_N"?" "+aN(s,"n"):"")+":";kids=`<div class="sub">${s.options.map((o,j)=>`<div class="sh">Option ${j+1} ${btn("del",s.options,"✕",j)}</div>${lEdList(o)}`).join("")}<div class="sl">${btn("oadd",s,"+ Add an option")}</div></div>`;break;
+  case"listen":h=aS(s,"duration",LDUR)+", "+whenEd(s,1);kids=`<div class="sub">${lEdList(s.do)}</div>`;break;
   case"set_variable":h="Remember "+vEd(s,"value")+" as "+aT(s,"name","name");break;
   default:h=esc(s.type||"?")}
  const m=OPEN.has(s)?`<div class="sm">${btn("up",l,"↑ Up",i)}${btn("dn",l,"↓ Down",i)}${s.type=="action"?btn("may",s,s.may?"Must do it":"Make it optional (may)")+btn("name",s,s.save_as!=null?"Stop naming the result":"Name the result"):""}${btn("copy",l,"Copy",i)}${btn("del",l,"Delete",i,"red")}</div>`:"";
  return`<div class="st"><div class="sl">${h}<button class="mini dots" data-x="menu" data-o="${R(s)}" aria-label="Step options">⋯</button></div>${m}${kids}</div>`}
-function whenEd(a){const t=TK[a.trigger],d=a.trigger_details;
- const ts=`<select class="as" data-o="${R(a)}" data-f="trigger">${opt(TRIG.map(([k,g,l])=>({g,o:l.map(([v,w])=>[v,k=="p"?conj(w,d.who!="YOU"):w])})),a.trigger)}</select>`;
- switch(t.k){case"c":return"When "+aS(d,"who",TWHO)+" "+ts+(/GAINS|LOSES/.test(a.trigger)?" "+aS(d,"keyword",[["","a keyword"],...KEYW.map(k=>[k,tc(k)])]):"");
-  case"t":return"When "+aS(d,"whose",TWHOSE)+" "+ts;case"p":return"When "+aS(d,"who",TPL_)+" "+ts;case"g":return"When "+ts;case"s":return ts;
+function whenEd(a,lis){const t=TK[a.trigger],d=a.trigger_details;
+ const ts=`<select class="as" data-o="${R(a)}" data-f="trigger">${opt(TRIG.filter(x=>!lis||x[0]!="g").map(([k,g,l])=>({g,o:l.map(([v,w])=>[v,k=="p"?conj(w,d.who!="YOU"):w])})),a.trigger)}</select>`,W=lis?"whenever ":"When ";
+ switch(t.k){case"c":return W+aS(d,"who",TWHO)+(d.who!="SELF"&&d.who!="EQUIPPED"?" "+fsEd(d):"")+" "+ts+(/GAINS|LOSES/.test(a.trigger)?" "+aS(d,"keyword",[["","a keyword"],...KEYW.map(k=>[k,tc(k)])]):"");
+  case"t":return W+aS(d,"whose",TWHOSE)+" "+ts;case"p":return W+aS(d,"who",TPL_)+" "+ts+(a.trigger=="WAR_DECLARED"?" "+aS(d,"on",[["","on anyone"],["YOU","on you"]]):"");case"g":return"When "+ts;case"s":case"x":return ts;
   case"u":return ts+`<div class="sl">Cost: ${btn("tog",d,"exhaust this","ex",d.ex?"on":"")}<span class="kc">pay ${aN(d,"trib")} Tribute</span>${btn("tog",d,"sacrifice this","sac",d.sac?"on":"")}<span class="kc">discard ${aN(d,"disc")} cards</span></div>`}}
-function abBox(a,i){ABX=[];ABX.a=a;const st=TK[a.trigger].k=="s";
+function abBox(a,i){ABX=[];ABX.a=a;const st=/[sx]/.test(TK[a.trigger].k);
  return`<div class="ab"><div class="abs">${esc(say(a))}</div>
  <div class="abp"><div class="lb">When</div>${whenEd(a)}</div>
  <div class="abp"><div class="lb">Only if</div>${gEd(a.conditions,1)}</div>
@@ -694,23 +713,25 @@ function oldStep(e,p){const t=p.target?tFrom(p.target):null,n=numOf(p.amount);
   create_token:{action:"CREATE_TOKEN",params:{amount:n,token_name:p.token_name||"",granted_keywords:p.granted_keywords||""},target:{base:"YOU"}}}[e]}
 function abFix(a){if(!a||typeof a!="object")a={};
  if(a.effect!=null&&!a.sequence){const s=oldStep(a.effect,a.params||{});a.sequence=s?[Object.assign({type:"action"},s)]:[];if(s){delete a.effect;delete a.params}}
- if(!TK[a.trigger])a.trigger={DIES:"DEFEATED",CAST:"PLAY"}[a.trigger]||"DEPLOY";const k=TK[a.trigger].k,d=a.trigger_details=a.trigger_details||{};
- if(k=="c"&&!TWHO.some(x=>x[0]==d.who))d.who="SELF";if(k=="t"&&!TWHOSE.some(x=>x[0]==d.whose))d.whose={ENEMY:"OPP"}[d.whose_turn]||"MY";if(k=="p"&&!TPL_.some(x=>x[0]==d.who))d.who="YOU";
+ trigFix(a);
  if(!a.conditions||a.conditions.type!="group")a.conditions=grp();gFix(a.conditions,a.targets);
  a.limit=a.limit||{type:"NONE",n:1};if(a.limit.type=="ONCE")a.limit.type="ONCE_PER_GAME";if(!LIM.some(x=>x[0]==a.limit.type))a.limit.type="NONE";
  a.sequence=lFix(a.sequence,a.targets);delete a.targets;return a}
+function trigFix(a,lis){if(!TK[a.trigger]||lis&&!/[ctp]/.test(TK[a.trigger].k))a.trigger={DIES:"DEFEATED",CAST:"PLAY"}[a.trigger]||(lis?"SACRIFICED":"DEPLOY");const k=TK[a.trigger].k,d=a.trigger_details=a.trigger_details||{};
+ if(k=="c"&&!TWHO.some(x=>x[0]==d.who))d.who="SELF";if(k=="t"&&!TWHOSE.some(x=>x[0]==d.whose))d.whose={ENEMY:"OPP"}[d.whose_turn]||"MY";if(k=="p"&&!TPL_.some(x=>x[0]==d.who))d.who="YOU";
+ if(d.filters&&(k!="c"||d.who=="SELF"||d.who=="EQUIPPED"||!d.filters.length))delete d.filters;else if(d.filters)d.filters.forEach(fFix);if(a.trigger!="WAR_DECLARED")delete d.on}
 function gFix(g,defs){g.op=g.op=="OR"?"OR":"AND";g.children=(g.children||[]).filter(Boolean);g.children.forEach(c=>c.type=="group"?gFix(c,defs):leafFix(c,defs))}
-function leafFix(l,defs){l.type="leaf";if(!LK.some(x=>x[0]==l.left))l.left="IS";l.target=tFix(tFrom(l.target||l.target_ref||(l.left=="ZONE"?"YOU":"SELF"),defs),l.left=="ZONE"?"p":"c");delete l.target_ref;
- if(l.left=="IS")l.f=fFix(l.f||{field:"SUBTYPE",op:"=",value:"Samurai"});else{if(!NOPS.some(x=>x[0]==l.operator))l.operator=">=";l.right=vFix(l.right)}
+function leafFix(l,defs){l.type="leaf";if(!LK.some(x=>x[0]==l.left))l.left="IS";const p=LP.includes(l.left);l.target=tFix(tFrom(l.target||l.target_ref||(p?"YOU":"SELF"),defs),p?"p":"c");delete l.target_ref;
+ if(l.left=="IS")l.f=fFix(l.f||{field:"SUBTYPE",op:"=",value:"Samurai"});else if(LNUM.includes(l.left)){if(!NOPS.some(x=>x[0]==l.operator))l.operator=">=";l.right=vFix(l.right)}
  if(l.left=="STAT"&&!STS.some(x=>x[0]==l.stat))l.stat="ATK"}
 function tFix(t,kind){t=t&&typeof t=="object"?t:{base:t||"SELF"};const b=TBI[t.base];
  if(kind=="d")t.base="DECK";else if(!(b?b.k==kind:kind=="c"&&String(t.base).startsWith("VAR:")))t.base=kind=="p"?"YOU":"SELF";
- const tb=TBI[t.base]||{};if(!tb.cnt){delete t.n;delete t.upto;delete t.any}if(tb.g=="This"&&kind!="d"||tb.g=="From an earlier step"||tb.k=="p")delete t.filters;if(t.filters){t.filters.forEach(fFix);if(!t.filters.length)delete t.filters}return t}
+ const tb=TBI[t.base]||{};if(!tb.cnt){delete t.n;delete t.upto;delete t.any;delete t.each}if(tb.g=="This"&&kind!="d"||tb.g=="From an earlier step"||tb.k=="p")delete t.filters;if(t.filters){t.filters.forEach(fFix);if(!t.filters.length)delete t.filters}return t}
 function fFix(f){if(!FF.some(x=>x[0]==f.field))f.field="SUBTYPE";const n=FNUM.includes(f.field);
- if(!(n?NOPS:OPS).some(x=>x[0]==f.op))f.op=n?"<=":"=";
+ if(f.field=="THIS"&&!OPS.some(x=>x[0]==f.op))f.op="!=";else if(f.field!="THIS"&&!(n?NOPS:f.field=="NAME"?NMOPS:OPS).some(x=>x[0]==f.op))f.op=n?"<=":"=";
  if(n){if(f.value===""||isNaN(+f.value))f.value=1;else f.value=+f.value}else if(f.field=="TYPE"&&!TYPES.includes(f.value))f.value="Unit";else if(f.field=="FACTION"&&!FACT.includes(f.value))f.value="Yamato";
  else if(f.field=="KEYWORD"&&!KEYW.includes(f.value))f.value="RUSH";else if(f.field=="SUBTYPE"&&(typeof f.value!="string"||!f.value||KEYW.includes(f.value)||TYPES.includes(f.value)||FACT.includes(f.value)))f.value="Samurai";
- else if(/TOKEN|GENERAL|DAMAGED|EXHAUSTED/.test(f.field))f.value="";return f}
+ else if(/TOKEN|GENERAL|DAMAGED|EXHAUSTED|THIS/.test(f.field))f.value="";else if(f.field=="CONTROLLER"&&!CTRL.some(x=>x[0]==f.value))f.value="OPP";else if(f.field=="NAME"&&typeof f.value!="string")f.value="";return f}
 function vFix(v){v=numOf(v);if(typeof v=="object"&&v.v!="X"&&v.v!="VAR"){v.v=v.v=="STAT"?"STAT":"COUNT";v.t=tFix(v.t,"c");if(v.v=="STAT"&&!/^(atk|def|armor)$/.test(v.s))v.s="atk"}return v}
 function lFix(l,defs){return(Array.isArray(l)?l:[]).filter(s=>s&&typeof s=="object").map(s=>sFix(s,defs))}
 function sFix(s,defs){switch(s.type){
@@ -719,6 +740,7 @@ function sFix(s,defs){switch(s.type){
   s.condition=s.condition&&s.condition.type=="group"?s.condition:grp();gFix(s.condition,defs);s.do=lFix(s.do,defs);break;
  case"choose":if(!CHO.some(x=>x[0]==s.mode))s.mode="ONE";s.n=+s.n||1;s.options=(Array.isArray(s.options)?s.options:[]).map(o=>lFix(Array.isArray(o)?o:o&&o.do,defs));while(s.options.length<2)s.options.push([]);break;
  case"set_variable":s.name=s.name||"";s.value=vFix(s.value);break;
+ case"listen":trigFix(s,1);if(!LDUR.some(x=>x[0]==s.duration))s.duration="UNTIL_END_OF_TURN";s.do=lFix(s.do,defs);break;
  default:{s.type="action";const A=ACTI[s.action]||ACTI[{RETURN_TO_HAND:"MOVE_CARD",RETURN_TO_DECK:"MOVE_CARD",EXILE_CARD:"MOVE_CARD",IMPRISON_CARD:"MOVE_CARD"}[s.action]];
   if(!A)break;if(!ACTI[s.action]){s.params=Object.assign({zone:{RETURN_TO_HAND:"HAND",EXILE_CARD:"GRAVE",IMPRISON_CARD:"PRISON"}[s.action]||(s.params&&s.params.position=="TOP"?"DECK_TOP":"DECK_BOTTOM")},s.params);s.action="MOVE_CARD"}
   const p=s.params=Object.assign({},A.d,s.params||{});for(const f of["amount","atk_amount","def_amount","armor_amount"])if(f in A.d)p[f]=vFix(p[f]);
@@ -727,14 +749,14 @@ function sFix(s,defs){switch(s.type){
   if(A.b){const kind=A.b=="DECK"?"d":/\{(p|for)/.test(A.t)?"p":"c";s.target=tFix(tFrom(s.target||s.target_ref||p.target||A.b,defs),kind);if(s.target.base!=A.b&&!TBI[s.target.base])s.target.base=A.b}else delete s.target;
   delete s.target_ref;delete p.target}}
  return s}
-function newStep(k){switch(k){case"if":return sFix({type:"if"});case"repeat":return sFix({type:"repeat"});case"choose":return sFix({type:"choose"});case"set_variable":return sFix({type:"set_variable",name:"amount",value:{v:"COUNT",t:{base:"ALL_ALLY_UNITS"}}});
+function newStep(k){switch(k){case"if":case"listen":return sFix({type:k});case"repeat":return sFix({type:"repeat"});case"choose":return sFix({type:"choose"});case"set_variable":return sFix({type:"set_variable",name:"amount",value:{v:"COUNT",t:{base:"ALL_ALLY_UNITS"}}});
  default:return sFix({type:"action",action:k,target:ACTI[k].b||undefined})}}
 const copyOf=o=>JSON.parse(JSON.stringify(o));
 
 // ---- events ----
 function abInput(t){const o=AO[+t.dataset.o];if(!o||t.tagName=="SELECT")return;const f=t.dataset.f;o[f]=t.classList.contains("an")?(t.value===""?"":+t.value):t.value;abSay();changed()}
 function abChange(t){if(t.tagName!="SELECT"){abDraw();return}const o=AO[+t.dataset.o],x=t.dataset.x,f=t.dataset.f,v=t.value;if(!o)return;
- if(x=="cnt"){delete o.n;delete o.upto;delete o.any;if(v=="any")o.any=1;else{if(v[0]=="u")o.upto=1;const n=parseInt(v.replace("u",""));if(n>1)o.n=n}}
+ if(x=="cnt"){delete o.n;delete o.upto;delete o.any;delete o.each;if(v=="each")o.each=1;else if(v=="any")o.any=1;else{if(v[0]=="u")o.upto=1;const n=parseInt(v.replace("u",""));if(n>1)o.n=n}}
  else if(x=="vk")o[f]=v=="N"?1:v=="X"?{v:"X"}:v=="VAR"?{v:"VAR",name:""}:v=="COUNT"?{v:"COUNT",t:{base:"ALL_ALLY_UNITS"}}:{v:"STAT",s:v.slice(5),t:{base:"SELF"}};
  else if(x=="add"){if(!v)return;o.push(newStep(v));OPEN=new WeakSet()}
  else if(x=="kwadd"){if(!v)return;o.granted_keywords=[...(o.granted_keywords||"").split(",").map(s=>s.trim()).filter(Boolean),v].join(",")}
@@ -760,7 +782,7 @@ function upgrade(c){if(c.ob&&c.credit===undefined)c.credit="temp ai gen";for(con
  let have=[];try{have=await (await fetch("tpl/list.json")).json()}catch(e){}
  await Promise.all(have.map(n=>img("tpl/"+n+".webp","t"+n).then(i=>{if(i)TPL[n]=i})));
  const ed=await DB.all("c").catch(()=>[]),byK={};(ed||[]).forEach(c=>byK[c.k]=c);
- C=base.map(c=>{const k=slug(c.name),e=byK[k];if(e&&e.art===undefined&&c.art)e.art=c.art;return upgrade(e?Object.assign(e,{ob:1}):Object.assign(c,{k,ob:1}))});
+ C=base.map(c=>{const k=slug(c.name),e=byK[k];if(e&&e.art===undefined&&c.art)e.art=c.art;if(e&&(c.abv||0)>(e.abv||0)){e.abilities=c.abilities;e.abv=c.abv}return upgrade(e?Object.assign(e,{ob:1}):Object.assign(c,{k,ob:1}))});
  const seen=new Set(C.map(c=>c.k));Object.values(byK).forEach(c=>{if(!seen.has(c.k))C.push(upgrade(c))});
  drawList();await Promise.all([document.fonts.load(`800 44px Alegreya`),document.fonts.load(`700 30px Alegreya`),document.fonts.load(`700 30px 'Crimson Pro'`),document.fonts.load(`500 30px 'Crimson Pro'`),document.fonts.load(`italic 500 30px 'Crimson Pro'`)]).catch(()=>{});
  const f=C.find(c=>!c.del);if(f&&innerWidth>820)openCard(f);else drawList()})();
