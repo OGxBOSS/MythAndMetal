@@ -60,6 +60,15 @@ Remind the owner to set effort to high before work on the ability builder or the
 - The defender draws a card each War (defender's advantage, intended).
 - Out of cards: when you must draw from an empty deck, your Prison becomes your deck; if both are empty, you lose.
 - Event is a kind of Story card.
+- Face down (owner, Dec 2026): every card except Stories can be placed face down in your base (not the field). A face-down card is Tribute: it can pay a cost as a resource. Flipping it puts it face up into the field, where it is active. Flipped cards are exhausted that turn, except Ambush cards, which can act right after being flipped.
+- Tribute: any material can pay a Tribute cost, but Tribute can't pay a material cost. Cost X = X Tribute (the `X` cost coin).
+- War: on a card means the effect only happens if the card is played or flipped during a War. Wager: means it only happens if a player agrees (no War needed); if they say no, nothing happens.
+- Summon always means from your hand (unless the card names other places). Tokens are made out of nothing (Create), e.g. Lesser Faery.
+- "Defeated or destroyed" does not include being sent to the grave, returned to hand or exiled.
+- A stat change with no duration stays until the card leaves the field in any way.
+- A sacrifice made "for you" counts as your sacrifice (for cards that count or need sacrifices), not the player who sacrificed.
+- Units are exhausted the turn they're played; "Use (even the turn this arrives)" lets an ability be used right away (Tetsu).
+- Tokens always have the black banner. Resource cards show how many of each material they give on their coin; cost materials never show numbers.
 
 ## Phone table ideas (owner, keep these)
 - Dragging is fine, but there must be a second way (tap card → action → tap target).
@@ -83,6 +92,7 @@ Remind the owner to set effort to high before work on the ability builder or the
 - Triggers (`TRIG`): card events with who (this card, the equipped unit, your/enemy/any unit, your/any card), turns with whose, player events with who, game start, ALWAYS (auras: "While this is on the field", no duration or limit) and USE (activated: exhaust this, pay Tribute, sacrifice this, discard cards). Godot's separate aura rows are just ALWAYS abilities now.
 - Actions (`ACT`): draw, discard (choice/random), look at / reveal top, search deck, mill, shuffle, move card to a zone, damage, heal, destroy, sacrifice, +ATK/+DEF/+Armor, set stat, give/take keyword, exhaust, ready, take control, counters, create tokens (for a player, where, ready/exhausted, extra keywords), equip a card, remove equipment, gain/lose resources and victory points, end the turn. Any action can be made optional ("you may").
 - Added in v0.7.0 so every card's text can be built: triggers "destroys a unit in a fight", "is targeted", "uses a resource", the Impending countdown, "To play this card, you must also" (extra cost), war declared on you; filters on other-unit triggers. Steps: `listen` ("For the rest of the turn, whenever…", its own trigger and duration). Actions: Look at the top N and keep M (`DIG`), Spy, Send to the grave (its own action: it is not 99 damage and must not set off damage or destroy effects), Summon (free or paid), Negate (attack, block, hit, story…), attack again, can/can't (`ABLE`, `UNABLE`, `UNABLE_P`), costs less / costs nothing, pay, refund. Targets: any prison, all of your field/hand/deck/grave, the defending player, the same player as before, "one of each". Filters: name, controller, this card itself. Leaves: different names, unused resources, cards drawn this turn, in a war, a player agrees, you did. Generic option slots in templates are `{o:param}` with choices in `OPTS`.
+- Added in v0.8.0: triggers "is flipped face up", "is played or flipped face up", "is defeated or destroyed"; Flip action; face-down filter; a player can block with their Structures (`ABLE_P`); a sacrifice that counts as yours (`sfor`); Use "even the turn this arrives" (`now`). Option labels may use `{their}`.
 - Durations: no wording means permanent (the sentence never says "for good" or "permanently"), "this turn", "during their next turn".
 - Every card with an effect has its abilities set in `cards.json` (made by a script from the card text). `abv` is the version of those abilities: on load, a repo card whose `abv` is higher than the saved one replaces the saved abilities (everything else the owner edited stays).
 - `abFix` runs on load (`upgrade`) and after every change: fills defaults, turns the old flat `{effect, params, trigger}` abilities into one-step trees, keeps everything valid. Nothing runs these yet: the rules engine (step 4) will.
