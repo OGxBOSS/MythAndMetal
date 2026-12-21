@@ -11,7 +11,7 @@ A card game for 2–4 players (ancient history theme), played in a web page on p
 ## Plan (steps)
 1. Card Forge base (done, v0.1.0–0.2.0): card list, editor for every field, live card drawn from its stats, plain-art upload with drag/zoom crop. Saved on the device (IndexedDB `mmforge`: store `c` cards by key `k`, store `i` art blobs).
 2. Ability builder inside the Forge (built v0.6.0, see below).
-3. Online saving (built v0.9.0, see "Accounts and online saving"; switched on once `FBC` holds the owner's Firebase web key and project id).
+3. Online saving (on since v0.10.0, see "Accounts and online saving").
 4. The game: rules engine, table, binder lobby (table size, AI fills seats, players replace AI), computer player, online play.
 
 ## Files
@@ -88,6 +88,8 @@ Remind the owner to set effort to high before work on the ability builder or the
 
 ## Accounts and online saving (v0.9.0)
 - Own free Firebase project (Spark plan), used over REST only (no SDK): Identity Toolkit for accounts, Firestore for data. `FBC={key,pid}` in `index.html`; empty = everything stays on the device like before. Both values are public by design.
+- Firebase project `myth-and-metal` (owner's Google account, Spark plan). Its Realtime Database is unused and locked (read/write false).
+- Sign in with Google (v0.10.0): Google Identity Services button (`gis`, client id `FBC.gid`) gives a Google ID token, turned into a Firebase account with `accounts:signInWithIdp`; Google emails count as verified. The OAuth client needs https://ogxboss.github.io under Authorized JavaScript origins (Google Cloud console). Later: Apple and Game Center with the real iPhone app ($99/year Apple developer account); Facebook skipped for now (developer app and review).
 - Accounts: email + password, email must be verified (link email) before playing. The login is remembered (`mm.auth` in localStorage holds uid, email, refresh token). Every start asks for a display name (any name, per session, like the old Godot `usernamepromptscreen`); there are no usernames.
 - Data: `/cards/{k}` official cards (`j` = card JSON, `u` = edit time, `k`), anyone reads, only the owner writes. `/ucards/{k}` players' own cards (+ `by` uid, `nm` maker's name that day): the maker and the owner read and write. `/art/{id}` pictures, frame-break masks and voice clips as base64 text in 700 KB pieces (`{id}_1`, …; `n` = pieces). `/cfg/admin`: only the owner can read it, which is how the game knows the owner (`checkAdm`, cached in `mm.adm`). Every field is a string.
 - Rules: `firestore.rules` in the repo, with `OWNER_EMAIL` where the owner's address goes (the real address is only in the Firebase console, never in the repo). Test them with the emulators (firebase-tools: auth 9099, firestore 8080; `localStorage mm.emu=1` points the page at them, project `demo-mm`).

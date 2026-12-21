@@ -83,6 +83,7 @@ body.acct #acct{display:grid}
 .abox input{min-height:48px;font-size:17px}.abox button{min-height:48px;font:600 16px Cinzel,serif}
 .abox .glow{border-color:var(--gold);color:#ffe7ae}.am{color:#ffb4a0!important;min-height:1.3em}
 .lnk{background:none!important;border:0!important;color:var(--gold);text-decoration:underline;min-height:0!important;padding:4px;font:inherit!important}
+.aor{font-size:14px}#gbtn{display:flex;justify-content:center;min-height:44px;color-scheme:normal}
 .mwho{position:absolute;top:8px;right:12px;margin:0;color:#cbbd9f;font-size:14px;text-shadow:0 1px 3px #000;z-index:1}
 #sync{color:var(--gold);font-size:13px}
 body.ro #up,body.ro #ac,body.ro #ar,body.ro #fb,body.ro #del,body.ro #rev{display:none}
@@ -151,7 +152,7 @@ body.forge #menu,body:not(.forge) #app{display:none}
 <div id="dlg"><div><p id="dlgt"></p><div class="row"><button id="dlgn">Cancel</button><button id="dlgy" class="red">Delete</button></div></div></div>
 <script>
 {
-const VER="0.9.1";
+const VER="0.10.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -195,7 +196,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 // ---------- accounts and online saving (Firebase over REST; off until FBC is filled in) ----------
 // Official cards live in /cards (anyone reads, only the owner writes), players' own cards in /ucards
 // (the maker and the owner read; only the maker or the owner write), pictures and voice clips in /art.
-const FBC={key:"",pid:""},EMU=localStorage.getItem("mm.emu");
+const FBC={key:"AIzaSyD-lovuRUYxEmazUN0xG_nsh4DewOIUncs",pid:"myth-and-metal",gid:"94480683543-j6q8j2291s8gbq2cl72pdl4edjjl6qil.apps.googleusercontent.com"},EMU=localStorage.getItem("mm.emu");
 const FB=EMU?{key:"demo",pid:"demo-mm",a:"http://127.0.0.1:9099/identitytoolkit.googleapis.com",s:"http://127.0.0.1:9099/securetoken.googleapis.com",d:"http://127.0.0.1:8080"}
  :FBC.key?{key:FBC.key,pid:FBC.pid,a:"https://identitytoolkit.googleapis.com",s:"https://securetoken.googleapis.com",d:"https://firestore.googleapis.com"}:null;
 const AC={u:JSON.parse(localStorage.getItem("mm.auth")||"null"),tok:"",exp:0,adm:localStorage.getItem("mm.adm")=="1",name:""};
@@ -249,12 +250,16 @@ async function syncDown(){if(!FB)return;let cl;try{cl=await fsList("cards",0)}ca
 const flush=()=>{if(FB&&AC.u)C.filter(c=>c.pend).forEach(push)};addEventListener("online",flush);
 // start: sign in (when accounts are on), then a name for today, every time
 const ACF={
- in:()=>[`Myth & Metal`,`Sign in to save your cards online.`,`<input id="ae" type="email" autocomplete="email" placeholder="Email"><input id="ap" type="password" autocomplete="current-password" placeholder="Password"><button id="asi" class="glow">Sign in</button><button id="asu">Create account</button><button id="afp" class="lnk">Forgot password?</button>`],
+ in:()=>[`Myth & Metal`,`Sign in to save your cards online.`,`<input id="ae" type="email" autocomplete="email" placeholder="Email"><input id="ap" type="password" autocomplete="current-password" placeholder="Password"><button id="asi" class="glow">Sign in</button><button id="asu">Create account</button><button id="afp" class="lnk">Forgot password?</button>${FBC.gid&&!EMU?`<p class="aor">or</p><div id="gbtn"></div>`:""}`],
  ver:()=>[`Check your email`,`We sent a link to ${esc(AC.u.email)}. Open it, then come back here.`,`<button id="avd" class="glow">I've opened the link</button><button id="avs">Send it again</button><button id="avo" class="lnk">Use another account</button>`],
  name:()=>[`Enter a display name`,`Any name you like. You pick one each time you play.`,`<input id="an" maxlength="24" placeholder="Name" autocomplete="off"><button id="ago" class="glow">Start</button>`]};
 function acct(k,msg){const[t,p,f]=ACF[k]();$("acct").innerHTML=`<div class="abox"><h2>${t}</h2><p>${p}</p>${f}<p id="am" class="am">${msg||""}</p></div>`;document.body.classList.add("acct");
- const f1=$("acct").querySelector("input");if(f1)f1.focus()}
+ const f1=$("acct").querySelector("input");if(f1)f1.focus();if($("gbtn"))gis()}
 const amsg=t=>{$("am").textContent=t};
+// Sign in with Google: Google's own button gives a signed token, which Firebase turns into an account
+let GIS;function gis(){GIS=GIS||new Promise((r,j)=>{const sc=document.createElement("script");sc.src="https://accounts.google.com/gsi/client";sc.onload=r;sc.onerror=j;document.head.appendChild(sc)});
+ GIS.then(()=>{google.accounts.id.initialize({client_id:FBC.gid,callback:async g=>{try{amsg("…");keep(await api("accounts:signInWithIdp",{postBody:"id_token="+g.credential+"&providerId=google.com",requestUri:location.origin,returnSecureToken:true,returnIdpCredential:true}));start()}catch(e){amsg(e.message)}}});
+  google.accounts.id.renderButton($("gbtn"),{theme:"filled_black",size:"large",shape:"pill",text:"continue_with",width:Math.min(360,innerWidth*.92|0)})}).catch(()=>{$("gbtn").textContent="Google sign-in couldn't load."})}
 async function start(){if(FB&&!AC.u)return acct("in");
  if(FB){try{await token();const u=(await api("accounts:lookup",{idToken:AC.tok})).users[0];if(!u.emailVerified)return acct("ver");
   if(!JSON.parse(atob(AC.tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).email_verified){AC.exp=0;await token()}await checkAdm()}
