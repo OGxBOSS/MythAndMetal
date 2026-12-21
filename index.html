@@ -93,7 +93,7 @@ body.acct #acct{display:grid}
 body.ro #up,body.ro #ac,body.ro #ar,body.ro #fb,body.ro #del,body.ro #rev{display:none}
 /* main menu (temporary): only the Card Forge works for now */
 #menu{position:fixed;inset:0;overflow:hidden;background:#0b0806;z-index:5}
-body.forge #menu,body:not(.forge) #app{display:none}
+body.forge #menu,body.binder #menu,body:not(.forge) #app{display:none}
 .mbg{position:absolute;inset:0;background:url(art/title.webp) center/cover no-repeat}
 .mbg::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 62%,#0b0806e6 92%)}
 .mnav{position:absolute;left:0;right:0;bottom:58px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:0 16px}
@@ -110,6 +110,51 @@ body.forge #menu,body:not(.forge) #app{display:none}
  .mnav{position:static;flex-direction:column;align-items:stretch;padding:12px 28px;gap:8px}.mnav button{min-height:46px}
  .msoon{position:static;padding:6px 24px 24px}
 }
+/* Binder: a card binder laid out sideways; on an upright phone the whole thing is turned (bLay) */
+#bind{display:none;position:fixed;inset:0;background:#070504;z-index:6;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.binder #bind{display:block}
+#bst{position:absolute;left:0;top:0;width:var(--W);height:var(--H);transform-origin:0 0}
+#bnotes{position:absolute;left:0;top:0;bottom:0;width:var(--nw);display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:6px 0}
+#bmenu{min-height:30px;padding:2px 10px;font-size:13px;color:var(--dim);background:#0000;border-color:#3d302488}
+.bn{width:var(--ns);height:calc(var(--ns)*8/7);border:0;border-radius:2px;padding:6px 4px;background:url(art/notes.webp) calc(var(--n)*100%/7) 0/800% 100%;color:#26190d;transform:rotate(var(--r));box-shadow:2px 4px 8px #000a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+.bn b{font:800 calc(var(--ns)*.17) Cinzel,serif;letter-spacing:.04em}.bn i{font:600 calc(var(--ns)*.12)/1.15 system-ui,sans-serif;font-style:normal;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.bn:hover{filter:brightness(1.06)}
+#bbook{position:absolute;right:0;top:calc((var(--H) - var(--bh))/2);width:var(--bw);height:var(--bh);background:url(art/binder.webp) 0 0/100% 100%}
+.bpg{position:absolute;top:5.6%;bottom:4.6%;display:flex;flex-direction:column;overflow:hidden}
+#bl{left:3.3%;right:58.6%}#br{left:51.2%;right:3%}
+.bgr{flex:1;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:max-content;gap:calc(var(--bw)*.006);padding:calc(var(--bw)*.008);align-content:start;touch-action:pan-y;scrollbar-width:none;overscroll-behavior:contain}
+.bgr::-webkit-scrollbar{display:none}
+.bt{position:relative;border-radius:5px;background:#0e0a08;box-shadow:0 2px 5px #000c;cursor:pointer;overflow:hidden}
+.bt::before{content:"";display:block;padding-top:140%}.bt img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bt span{position:absolute;inset:0;display:grid;place-items:center;padding:4px;font:600 calc(var(--bw)*.0125)/1.2 Cinzel,serif;color:var(--dim);text-align:center}
+/* the clear plastic sleeve over every card */
+.bt::after{content:"";position:absolute;inset:0;border-radius:5px;border:1px solid #ffffff2e;background:linear-gradient(125deg,#ffffff24 0%,#ffffff05 28%,#0000 45%,#ffffff0d 80%,#ffffff1c);pointer-events:none}
+.bt.max img,.bt.no img{filter:grayscale(.85) brightness(.5)}
+.bt.gen{box-shadow:0 0 0 2px var(--gold),0 0 10px #d4a84b99}
+.bt em{position:absolute;right:3px;top:3px;font:700 calc(var(--bw)*.012)/1 system-ui,sans-serif;font-style:normal;background:#000c;color:#ffe7ae;border:1px solid #d4a84b88;border-radius:9px;padding:2px 5px;z-index:1}
+#bhd{display:flex;align-items:center;gap:6px;padding:0 calc(var(--bw)*.008) 2px}
+#bdn{flex:1;font:800 calc(var(--bw)*.018)/1.1 Cinzel,serif;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bseat{min-height:0;padding:3px 7px;background:#000a;border-color:#3d3024;display:flex;gap:4px;align-items:center;font-size:calc(var(--bw)*.016)}
+#bseat .me{width:.75em;height:.75em;border-radius:50%;background:#46e06a;box-shadow:0 0 6px 2px #46e06a99}#bseat .pl{width:.75em;height:.75em;border-radius:50%;background:#ff9a2e;box-shadow:0 0 5px #ff9a2e88}
+#bstat{position:absolute;right:1.2%;top:64%;min-height:0;padding:6px 9px;border:0;border-radius:3px 0 0 3px;background:#e9dcb8;color:#26190d;font:700 calc(var(--bw)*.015)/1.2 system-ui,sans-serif;box-shadow:-2px 3px 7px #000b;writing-mode:vertical-rl}
+#bstat.ok{background:#bfe3a5}
+#bto{position:absolute;left:51%;right:3%;bottom:6%;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}#bto.on{opacity:1}
+#bto span{display:inline-block;background:#000d;border:1px solid #d4a84b88;color:#ffe7ae;border-radius:8px;padding:6px 10px;font-size:14px}
+#bsh{position:absolute;inset:0;display:none;place-items:center;background:#0008;z-index:2}#bsh.on{display:grid}
+#bsh>div{position:relative;background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:16px 16px 14px;width:min(420px,92%);max-height:92%;overflow:auto}
+#bshx{position:absolute;right:6px;top:6px;min-height:32px;padding:2px 9px;background:#0000;border:0;color:var(--dim)}
+#bshc h2{margin:0 30px 10px 0}#bshc .row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}#bshc .row>*{flex:1}
+#bshc .on{background:#3a2a17;border-color:var(--gold);color:var(--gold)}
+#bshc .dl{display:flex;gap:6px;align-items:center;margin-bottom:6px}#bshc .dl button:first-child{flex:1;text-align:left}
+#bshc .note{color:var(--dim);font-size:14px;margin:6px 0}
+.bcv{display:flex;align-items:flex-end;gap:3px;height:90px;margin:8px 0 18px}.bcv div{flex:1;background:#d4a84b8c;position:relative;min-height:2px;border-radius:2px 2px 0 0}
+.bcv div b{position:absolute;bottom:100%;left:0;right:0;text-align:center;font-size:12px}.bcv div i{position:absolute;top:100%;left:0;right:0;text-align:center;font-size:12px;font-style:normal;color:var(--dim)}
+.bmt{position:relative;height:26px;background:#ffffff14;border-radius:4px;overflow:hidden;margin:4px 0}.bmt div{height:100%;background:#6fa8dc99}.bmt i{position:absolute;top:0;bottom:0;width:2px;background:#ffe7ae}.bmt b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px}
+#bpv{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:12px;background:#000b;z-index:3;pointer-events:none}#bpv.on{display:flex}
+#bpv canvas{height:92%;border-radius:12px;box-shadow:0 6px 30px #000}#bpv .tk{display:flex;flex-direction:column;gap:8px;height:92%;justify-content:center}#bpv .tk canvas{height:auto;max-height:44%;width:auto;aspect-ratio:5/7}
+#bhint{position:absolute;left:calc(var(--nw) + var(--bw)*.03);bottom:1.5%;background:#000c;color:#ffe7ae;border:1px solid #d4a84b66;border-radius:14px;padding:3px 11px;font-size:13px;opacity:0;transition:opacity .5s;pointer-events:none}#bhint.on{opacity:1}
+#brot{display:none;position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#000d;border:1px solid var(--gold);color:#ffe7ae;border-radius:16px;padding:5px 14px;font-size:14px;pointer-events:none;z-index:4;white-space:nowrap}
+#bind.port #brot{display:block}
 #side h1{display:flex;align-items:center;gap:8px}#side h1 button{min-height:30px;padding:2px 8px;font:500 13px system-ui,sans-serif;color:var(--dim)}
 #back{display:none}#ver{color:var(--dim);font-size:12px}
 @media(max-width:820px){
@@ -127,8 +172,8 @@ body.forge #menu,body:not(.forge) #app{display:none}
 <body>
 <div id="acct"></div>
 <div id="menu"><p id="who" class="mwho"></p><div class="mbg" role="img" aria-label="Myth &amp; Metal"></div>
- <nav class="mnav"><button disabled>Play</button><button disabled>Binder</button><button id="goforge" class="glow">Card Forge</button><button disabled>Template</button><button disabled>Settings</button></nav>
- <p class="msoon">More is coming soon. For now, enjoy the Forge and make your own cards.</p></div>
+ <nav class="mnav"><button disabled>Play</button><button id="gobind">Binder</button><button id="goforge" class="glow">Card Forge</button><button disabled>Template</button><button disabled>Settings</button></nav>
+ <p class="msoon">More is coming soon. Build decks in the Binder and make your own cards in the Forge.</p></div>
 <div id="app">
  <aside id="side">
   <h1><button id="tomenu">‹ Menu</button>Card Forge</h1>
@@ -154,10 +199,23 @@ body.forge #menu,body:not(.forge) #app{display:none}
   </div>
  </main>
 </div>
+<div id="bind"><div id="bst">
+ <div id="bnotes"><button id="bmenu">‹ Menu</button>
+  <button class="bn" data-n="play" style="--n:0;--r:-2deg"><b>Play</b><i id="bv_play"></i></button>
+  <button class="bn" data-n="deck" style="--n:5;--r:1.5deg"><b>Deck</b><i id="bv_deck"></i></button>
+  <button class="bn" data-n="find" style="--n:4;--r:-1deg"><b>Find</b><i id="bv_find"></i></button></div>
+ <div id="bbook">
+  <div id="bl" class="bpg"><div id="bpool" class="bgr"></div></div>
+  <div id="br" class="bpg"><div id="bhd"><b id="bdn"></b><button id="bseat" aria-label="Players"></button></div><div id="bdeck" class="bgr"></div></div>
+  <button id="bstat"></button><div id="bto"></div>
+ </div>
+ <div id="bsh"><div><button id="bshx" aria-label="Close">✕</button><div id="bshc"></div></div></div>
+ <div id="bpv"></div><div id="bhint">Press and hold a card for details</div>
+</div><div id="brot">Turn your phone sideways</div></div>
 <div id="dlg"><div><p id="dlgt"></p><div id="dlgx"></div><div class="row"><button id="dlgn">Cancel</button><button id="dlgy">OK</button></div></div></div>
 <script>
 {
-const VER="0.11.0";
+const VER="0.12.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -189,7 +247,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const num=v=>v===null||v===undefined||v===""?null:+v;
 $("ver").textContent="v"+VER;
 // menu ↔ forge follows the address (#forge), so a reload stays where you were
-const route=()=>document.body.classList.toggle("forge",location.hash=="#forge");route();addEventListener("hashchange",()=>{route();crAsk()});
+const route=()=>{const h=location.hash;document.body.classList.toggle("forge",h=="#forge");document.body.classList.toggle("binder",h=="#binder");if(h=="#binder")bOpen();else bClose()};
+addEventListener("hashchange",()=>{route();crAsk()});
 $("goforge").onclick=()=>location.hash="forge";$("tomenu").onclick=()=>location.hash="";
 
 // ---------- storage (IndexedDB, falls back to memory) ----------
@@ -261,7 +320,7 @@ async function syncDown(){if(!FB)return;let cl;try{cl=await fsList("cards",0);PO
   for(let i=0;i<todo.length;i++){$("sync").textContent=`Sending cards online… ${i+1} of ${todo.length}`;await push(todo[i])}
   $("sync").textContent=todo.some(c=>c.pend)?"Some cards are only on this device for now.":"";
   CRQ=C.filter(c=>c.cby==AC.u.uid&&!c.credit);dot();crAsk()}
- drawList();if(cur&&C.includes(cur))openCard(cur)}
+ if(BV){bCards();dFix(dCur());bDraw()}drawList();if(cur&&C.includes(cur))openCard(cur)}
 function drop(c){C.splice(C.indexOf(c),1);DB.del("c",c.k);if(cur==c){cur=null;document.body.classList.remove("open")}}
 // a player's card is deleted for good; the cloud part waits here until it goes through.
 // Pictures of a card in the pool stay, because decks still show it.
@@ -427,11 +486,14 @@ function clampArt(s,a){const sc=Math.max(W/a.width,H/a.height)*(s.s||1),hx=W/2/(
 const OFF=document.createElement("canvas");OFF.width=W;OFF.height=H;
 let fbMode=0;
 
-async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all([artImg(c),oldImg(c),maskOf(c,fbMode)]);if(c!==cur)return;
- HIT=[];X.clearRect(0,0,W,H);X.save();X.beginPath();X.roundRect(0,0,W,H,30);X.clip();
- if(mode=="o"){if(o)X.drawImage(o,0,0,W,H);else{X.fillStyle="#1d1611";X.fillRect(0,0,W,H);X.fillStyle="#a99a80";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("No old image for this card",W/2,H/2)}X.restore();return}
+async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all([artImg(c),oldImg(c),maskOf(c,fbMode)]);if(c!==cur)return;paintCard(X,c,a,o,m,mode,fbMode)}
+// draws card c on g (a 750×1050 canvas). md "o" = its old finished image; fbm shows the frame-break paint.
+// Other canvases (the Binder's pictures) borrow X for the drawing and leave the editor's tap areas alone.
+function paintCard(g,c,a,o,m,md,fbm){const X0=X,H0=HIT;X=g;HIT=[];try{
+ X.clearRect(0,0,W,H);X.save();X.beginPath();X.roundRect(0,0,W,H,30);X.clip();
+ if(md=="o"){if(o)X.drawImage(o,0,0,W,H);else{X.fillStyle="#1d1611";X.fillRect(0,0,W,H);X.fillStyle="#a99a80";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("No old image for this card",W/2,H/2)}X.restore();return}
  X.fillStyle="#1d1611";X.fillRect(0,0,W,H);
- if(a)drawArt(X,c,a);else{X.fillStyle="#2a2018";for(let i=0;i<14;i++)X.fillRect(0,300+i*55,W,2);X.fillStyle="#7a6a55";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("Upload plain art",W/2,760)}
+ if(a)drawArt(X,c,a);else{X.fillStyle="#2a2018";for(let i=0;i<14;i++)X.fillRect(0,300+i*55,W,2);if(g===X0){X.fillStyle="#7a6a55";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("Upload plain art",W/2,760)}}
  const hasBan=!!BANC[banOf(c)]||!!STATS[c.type],ex=hasBan?BW+8:24,ew=W-ex-16;
  const fl=c.flavor_text||"",rt=c.rules_text||"";
  const nm=c.name||"Unnamed",sub=(c.subtype||"").split(",").map(s=>s.trim()).filter(Boolean),tline=(c.type=="General"?["General",...sub]:sub).map(s=>s+".").join(" ")||((c.type||"")+".");
@@ -456,8 +518,8 @@ async function render(){const c=cur;if(!c)return;const [a,o,m]=await Promise.all
  rarityMark(c);
  const cr=c.credit??"";if(cr){X.font="500 26px Texturina,serif";X.textAlign="center";X.lineWidth=5;X.lineJoin="round";X.strokeStyle="#000a";X.strokeText(cr,W/2,H-16);X.fillStyle="#fff";X.fillText(cr,W/2,H-16)}hit("credit",W/2-160,H-50,320,50);
  const bc=BANC[banOf(c)];if(bc){X.fillStyle=bc;X.fillRect(0,H-7,W,7)}
- if(fbMode&&m){const o2=OFF.getContext("2d");o2.clearRect(0,0,W,H);o2.fillStyle="#ff2020";o2.fillRect(0,0,W,H);o2.globalCompositeOperation="destination-in";o2.drawImage(m,0,0,W,H);o2.globalCompositeOperation="source-over";X.globalAlpha=.45;X.drawImage(OFF,0,0);X.globalAlpha=1}
- X.restore()}
+ if(fbm&&m){const o2=OFF.getContext("2d");o2.clearRect(0,0,W,H);o2.fillStyle="#ff2020";o2.fillRect(0,0,W,H);o2.globalCompositeOperation="destination-in";o2.drawImage(m,0,0,W,H);o2.globalCompositeOperation="source-over";X.globalAlpha=.45;X.drawImage(OFF,0,0);X.globalAlpha=1}
+ X.restore()}finally{if(g!==X0)HIT=H0;X=X0}}
 
 // ---------- list ----------
 const total=c=>(c.cost||[]).length;
@@ -941,6 +1003,115 @@ function abClick(b){const o=AO[+b.dataset.o],x=b.dataset.x,i=+b.dataset.i;if(!o)
   case"abadd":o.push(abFix({trigger:/Story|Event|Trap/.test(cur.type)?"PLAY":TYPES.includes(cur.type)&&/Equipment|Item/.test(cur.type)?"EQUIP":"DEPLOY"}));break}
  abRedraw()}
 
+// ---------- Binder: lobby and deck builder in one card binder ----------
+// Left page: every card you may put in a deck (official cards, plus players' cards the owner allowed).
+// Right page: your deck. Tap adds or takes out one copy; press and hold shows the card big with its tokens.
+// Decks: 49 cards + 1 General; copies by rarity (RNUM); tokens and cards without rarity can't go in.
+const DSZ=50,lim=c=>c.type=="General"?1:RNUM[c.rarity]||0,bMode=c=>hasArt(c)||!c.ob?"t":"o";
+let BV=0,BC={},BF={q:"",f:"",t:"",s:"cost",d:1},bHintT=0;
+const dKey=()=>"mm.decks."+(AC.u?AC.u.uid:"local");
+let DK={cur:"",d:{},x:[]};
+const dSave=()=>localStorage.setItem(dKey(),JSON.stringify(DK)),dCur=()=>DK.d[DK.cur];
+function dLoad(){try{DK=Object.assign({cur:"",d:{},x:[]},JSON.parse(localStorage.getItem(dKey())||"{}"))}catch(e){}if(!dCur())dNew()}
+function dNew(){const id="d"+Date.now().toString(36);DK.d[id]={n:"New Deck",g:"",c:{},u:Date.now(),pend:1};DK.cur=id;dChanged()}
+// a player's card made official moves decks along with it (pool entry {mv})
+function dFix(d){const mv=k=>POOL[k]&&POOL[k].mv||k;if(d.g)d.g=mv(d.g);const c={};for(const[k,n]of Object.entries(d.c))c[mv(k)]=(c[mv(k)]||0)+n;d.c=c}
+// decks online at /decks/{uid}/d/{id}: newest wins, like cards
+const dCol=()=>`decks/${AC.u.uid}/d`;let dT=0;
+function dChanged(){const d=dCur();d.u=Date.now();d.pend=1;dSave();clearTimeout(dT);dT=setTimeout(dFlush,1500)}
+async function dFlush(){if(!FB||!AC.u)return;
+ try{for(const id of [...DK.x]){await fsDel(dCol(),id);DK.x.splice(DK.x.indexOf(id),1)}
+  for(const[id,d]of Object.entries(DK.d))if(d.pend){const u=d.u;await fsPut(dCol(),id,{j:JSON.stringify({n:d.n,g:d.g,c:d.c}),u});if(d.u==u)delete d.pend}}catch(e){}dSave()}
+async function dSync(){if(!FB||!AC.u)return;let L;try{L=await fsList(dCol())}catch(e){return}const have=new Set(L.map(d=>d.id));
+ for(const d of L){const e=DK.d[d.id];if(DK.x.includes(d.id)||e&&e.pend&&e.u>+d.u)continue;DK.d[d.id]=Object.assign(JSON.parse(d.j),{u:+d.u})}
+ for(const[id,e]of Object.entries(DK.d))if(!have.has(id)&&!e.pend)delete DK.d[id];
+ if(!dCur()){const ids=Object.keys(DK.d).sort((a,b)=>DK.d[b].u-DK.d[a].u);if(ids.length)DK.cur=ids[0];else dNew()}
+ dSave();dFlush();bDraw()}
+// cards for decks
+function bCards(){BC={};for(const c of C)if(!c.del&&!c.by&&!c.tok)BC[c.k]=c;
+ for(const[k,d]of Object.entries(POOL))if(!d.mv&&d.j){const c=upgrade(JSON.parse(d.j));if(!c.tok)BC[k]=Object.assign(c,{k,by:d.by,nm:d.nm})}}
+const body=d=>Object.values(d.c).reduce((a,b)=>a+b,0);
+function issues(d){const I=[],n=body(d);if(!d.g||!BC[d.g])I.push("No General");
+ if(n<DSZ-1)I.push(`${DSZ-1-n} more card${DSZ-1-n==1?"":"s"} needed`);else if(n>DSZ-1)I.push(`${n-DSZ+1} card${n-DSZ+1==1?"":"s"} too many`);
+ let over=0,gone=0;for(const[k,v]of Object.entries(d.c)){const c=BC[k];if(!c)gone+=v;else if(v>lim(c))over++}
+ if(over)I.push(`${over} over the copy limit`);if(gone)I.push(`${gone} card${gone==1?" is":"s are"} no longer in the game`);return I}
+// card pictures: drawn off screen in small slices while the Binder shows, kept in IndexedDB (th_<key>)
+const TH={},THC=document.createElement("canvas"),TSM=document.createElement("canvas");THC.width=W;THC.height=H;TSM.width=240;TSM.height=336;
+const hsh=t=>{let h=0;for(let i=0;i<t.length;i++)h=Math.imul(h,31)+t.charCodeAt(i)|0;return h};
+let thOn=0;
+async function thRun(){if(thOn||!BV)return;thOn=1;
+ try{for(const c of Object.values(BC)){if(!BV)break;const h=hsh(VER+JSON.stringify(c,(k,v)=>k=="pend"?undefined:v));if(TH[c.k]&&TH[c.k].h==h)continue;
+  let b;const st=await DB.get("i","th_"+c.k);if(st&&st.h==h)b=st.b;
+  else{const[a,o,m]=await Promise.all([artImg(c),oldImg(c),maskOf(c,0)]);paintCard(THC.getContext("2d"),c,a,o,m,bMode(c),0);
+   const g=TSM.getContext("2d");g.imageSmoothingQuality="high";g.clearRect(0,0,240,336);g.drawImage(THC,0,0,240,336);
+   b=await new Promise(r=>TSM.toBlob(r,"image/webp",.85));DB.put("i","th_"+c.k,{h,b});await new Promise(r=>setTimeout(r,16))}
+  if(TH[c.k])URL.revokeObjectURL(TH[c.k].u);TH[c.k]={h,u:URL.createObjectURL(b)};
+  document.querySelectorAll(`#bind [data-k="${CSS.escape(c.k)}"]`).forEach(t=>{const s=t.querySelector("span");if(s)s.outerHTML=`<img src="${TH[c.k].u}" alt="">`})}}
+ finally{thOn=0}}
+// layout: the binder fills the height, the notes take the strip on the left; an upright phone gets it turned
+function bLay(){const p=innerHeight>innerWidth,w=p?innerHeight:innerWidth,h=p?innerWidth:innerHeight;let bh=h,bw=bh*1672/941;if(bw>w*.86){bw=w*.86;bh=bw*941/1672}
+ const nw=w-bw,st=$("bst").style;st.setProperty("--W",w+"px");st.setProperty("--H",h+"px");st.setProperty("--bw",bw+"px");st.setProperty("--bh",bh+"px");st.setProperty("--nw",nw+"px");
+ st.setProperty("--ns",Math.min(nw*.8,(h-60)/3*.8)+"px");st.transform=p?`translate(${innerWidth}px,0) rotate(90deg)`:"";$("bind").classList.toggle("port",p)}
+const tile=(c,w,n)=>{const l=lim(c),u=w=="p"?(c.type=="General"?(dCur().g==c.k?1:0):dCur().c[c.k]||0):n;
+ return`<div class="bt${w=="p"&&!l?" no":w=="p"&&u>=l?" max":""}${w=="d"&&c.type=="General"?" gen":""}" data-k="${esc(c.k)}" data-w="${w}">${TH[c.k]?`<img src="${TH[c.k].u}" alt="">`:`<span>${esc(c.name||"")}</span>`}${w=="d"?n>1?`<em>×${n}</em>`:"":u?`<em>${u}/${l}</em>`:""}</div>`};
+const SK={cost:["Cost",c=>total(c)],name:["Name",null],faction:["Faction",c=>c.faction||""],type:["Type",c=>c.type||""],atk:["ATK",c=>+c.atk||0],def:["DEF",c=>+c.def||0]};
+function bDraw(){if(!BV)return;const d=dCur(),F=BF,f=SK[F.s][1];
+ let L=Object.values(BC).filter(c=>(!F.q||(c.name||"").toLowerCase().includes(F.q))&&(!F.f||c.faction==F.f)&&(!F.t||c.type==F.t));
+ const nm=(a,b)=>(a.name||"").localeCompare(b.name||"");L.sort((a,b)=>{if(!f)return nm(a,b)*F.d;const x=f(a),y=f(b);return(x<y?-1:x>y?1:0)*F.d||nm(a,b)});
+ $("bpool").innerHTML=L.map(c=>tile(c,"p")).join("")||`<p class="note">No cards match.</p>`;
+ const D=Object.entries(d.c).filter(([k])=>BC[k]).map(([k,n])=>[BC[k],n]).sort((a,b)=>total(a[0])-total(b[0])||(a[0].name||"").localeCompare(b[0].name||""));
+ $("bdeck").innerHTML=(BC[d.g]?tile(BC[d.g],"d",1):"")+D.map(([c,n])=>tile(c,"d",n)).join("");
+ $("bdn").textContent=d.n;const I=issues(d),n=body(d)+(BC[d.g]?1:0);$("bstat").textContent=`${n}/${DSZ}${I.length?" !":" ✓"}`;$("bstat").classList.toggle("ok",!I.length);
+ const S=+localStorage.getItem("mm.seats")||4;$("bseat").innerHTML=`<i class="me"></i>`+"🤖".repeat(S-1);
+ $("bv_play").textContent=`${S} seats`;$("bv_deck").textContent=d.n;$("bv_find").textContent=`${SK[F.s][0]} ${F.d>0?"▲":"▼"}${F.q||F.f||F.t?" · filtered":""}`;thRun()}
+let toT=0;function bToast(t){$("bto").innerHTML=`<span>${esc(t)}</span>`;$("bto").classList.add("on");clearTimeout(toT);toT=setTimeout(()=>$("bto").classList.remove("on"),2500)}
+function bAdd(c){const d=dCur(),l=lim(c);if(!l)return bToast(`${c.name} can't go in a deck yet: it has no rarity`);
+ if(c.type=="General"){if(d.g==c.k)return bToast(`${c.name} is already your General`);d.g=c.k}
+ else{const u=d.c[c.k]||0;if(body(d)>=DSZ-1)return bToast(`Your deck is full (${DSZ-1} cards + your General)`);if(u>=l)return bToast(`${c.name} is limited to ${l} ${l==1?"copy":"copies"}`);d.c[c.k]=u+1}
+ dChanged();bDraw()}
+function bTake(k){const d=dCur();if(d.g==k)d.g="";else if(d.c[k]>1)d.c[k]--;else delete d.c[k];dChanged();bDraw()}
+// sheets opened by the notes, the seats and the deck tag
+function sheet(h){$("bshc").innerHTML=h;$("bsh").classList.add("on")}
+const shut=()=>$("bsh").classList.remove("on");
+const SH={
+ play:()=>{const S=+localStorage.getItem("mm.seats")||4;return`<h2>Play</h2><p class="note">Seats at the table. Computer players fill the empty ones; a player who joins takes a computer's seat before the game starts.</p><div class="row">${[2,3,4].map(n=>`<button data-seat="${n}" class="${n==S?"on":""}">${n} seats</button>`).join("")}</div><button id="bgo" class="glow" style="width:100%">Start</button><p id="bgm" class="note"></p>`},
+ deck:()=>{const L=Object.entries(DK.d).sort((a,b)=>b[1].u-a[1].u);return`<h2>Deck</h2><label>Name<input id="bdname" maxlength="30" value="${esc(dCur().n)}"></label><p class="note">Changes save by themselves.</p>
+  <h2>Your decks</h2>${L.map(([id,d])=>`<div class="dl"><button data-load="${id}" class="${id==DK.cur?"on":""}">${esc(d.n)} <i style="font-style:normal;color:var(--dim)">${body(d)+(d.g?1:0)}/${DSZ}</i></button><button data-dd="${id}" aria-label="Delete ${esc(d.n)}">✕</button></div>`).join("")}<button id="bdnew" style="width:100%;margin-top:6px">+ New deck</button>`},
+ find:()=>`<h2>Find</h2><input id="bfq" placeholder="Search name…" value="${esc(BF.q)}" autocomplete="off"><div class="row" style="margin-top:8px">${sel("bff",[["","All factions"],...FACT],BF.f)}${sel("bft",[["","All types"],...TYPES],BF.t)}</div>
+  <div class="row">${sel("bfs",Object.entries(SK).map(([k,v])=>[k,"Sort: "+v[0]]),BF.s)}<button id="bfd" style="flex:0 0 auto">${BF.d>0?"▲ Low first":"▼ High first"}</button></div><button id="bfc" style="width:100%">Clear</button>`,
+ seat:()=>{const S=+localStorage.getItem("mm.seats")||4;return`<h2>Players</h2><div class="dl"><span style="color:#46e06a">●</span> ${esc(AC.name||"You")} (you)</div>${"<div class='dl'>🤖 Computer player</div>".repeat(S-1)}<p class="note">Change the number of seats on the Play note.</p>`},
+ stat:()=>{const d=dCur(),I=issues(d),B=[0,0,0,0,0,0,0];let res=0,n=0;for(const[k,v]of Object.entries(d.c)){const c=BC[k];if(!c)continue;B[Math.min(6,total(c))]+=v;n+=v;if(c.type=="Resource")res+=v}
+  const mx=Math.max(1,...B),pc=n?Math.round(res/n*100):0;return`<h2>${esc(d.n)}</h2>${I.length?`<p style="color:#ffb46a;margin:0 0 8px">${I.map(esc).join("<br>")}</p>`:`<p style="color:#9fe08a;margin:0 0 8px">Ready to play.</p>`}
+  <h2>Cost curve</h2><div class="bcv">${B.map((v,i)=>`<div style="height:${v/mx*100}%"><b>${v||""}</b><i>${i==6?"6+":i}</i></div>`).join("")}</div>
+  <h2>Resources</h2><div class="bmt"><div style="width:${pc}%"></div><i style="left:30%"></i><b>${pc}% Resource cards</b></div><p class="note">The line marks about 30%, a good share of Resource cards.</p>`}};
+$("bst").addEventListener("click",e=>{const n=e.target.closest(".bn");if(n)return sheet(SH[n.dataset.n]());
+ if(e.target.closest("#bseat"))return sheet(SH.seat());if(e.target.closest("#bstat"))return sheet(SH.stat());if(e.target.closest("#bmenu"))return location.hash="";
+ if(e.target.id=="bshx"||e.target.id=="bsh")return shut();const b=e.target.closest("#bshc button");if(!b)return;const x=b.dataset;
+ if(x.seat){localStorage.setItem("mm.seats",x.seat);sheet(SH.play());bDraw()}
+ else if(b.id=="bgo"){const I=issues(dCur());$("bgm").textContent=I.length?"Your deck isn't ready: "+I.join(", ")+".":"Matches aren't ready yet. The table comes next."}
+ else if(x.load){DK.cur=x.load;dFix(dCur());dSave();sheet(SH.deck());bDraw()}
+ else if(x.dd){const d=DK.d[x.dd];ask(`Delete the deck "${d.n}"? This can't be undone.`,{y:"Delete",red:1,f:()=>{delete DK.d[x.dd];DK.x.push(x.dd);if(DK.cur==x.dd){const ids=Object.keys(DK.d);if(ids.length)DK.cur=ids[0];else dNew()}dSave();dFlush();sheet(SH.deck());bDraw()}})}
+ else if(b.id=="bdnew"){dNew();sheet(SH.deck());bDraw()}
+ else if(b.id=="bfd"){BF.d=-BF.d;sheet(SH.find());bDraw()}else if(b.id=="bfc"){BF={q:"",f:"",t:"",s:"cost",d:1};sheet(SH.find());bDraw()}});
+$("bst").addEventListener("input",e=>{const t=e.target;if(t.id=="bdname"){dCur().n=t.value.trim()||"New Deck";dChanged();bDraw()}
+ else if(t.id=="bfq"){BF.q=t.value.trim().toLowerCase();bDraw()}else if(t.id=="bff")BF.f=t.value,bDraw();else if(t.id=="bft")BF.t=t.value,bDraw();else if(t.id=="bfs")BF.s=t.value,bDraw()});
+// tap = add or take out; press and hold = the card big, with the tokens it makes
+{let P=null;const end=()=>{if(!P)return;const p=P;P=null;clearTimeout(p.t);if(p.pv){$("bpv").classList.remove("on");return}
+  const c=BC[p.k];if(!c)return p.w=="d"&&bTake(p.k);p.w=="p"?bAdd(c):bTake(p.k)};
+ $("bst").addEventListener("pointerdown",e=>{const t=e.target.closest(".bt");if(!t)return;P={k:t.dataset.k,w:t.dataset.w,x:e.clientX,y:e.clientY,t:setTimeout(()=>{if(P){P.pv=1;bBig(BC[P.k])}},420)}});
+ $("bst").addEventListener("pointermove",e=>{if(P&&!P.pv&&Math.hypot(e.clientX-P.x,e.clientY-P.y)>9){clearTimeout(P.t);P=null}});
+ addEventListener("pointerup",end);addEventListener("pointercancel",()=>{if(P){clearTimeout(P.t);if(P.pv)$("bpv").classList.remove("on");P=null}});
+ $("bind").addEventListener("contextmenu",e=>e.preventDefault())}
+async function bBig(c){if(!c)return;const tk=C.filter(t=>t.tok&&!t.del&&JSON.stringify(c.abilities||[]).includes(`"${t.name}"`));
+ $("bpv").innerHTML=`<canvas width="${W}" height="${H}"></canvas>${tk.length?`<div class="tk">${tk.map(()=>`<canvas width="${W}" height="${H}"></canvas>`).join("")}</div>`:""}`;$("bpv").classList.add("on");
+ const cs=$("bpv").querySelectorAll("canvas");for(const[i,x]of[c,...tk].entries()){const[a,o,m]=await Promise.all([artImg(x),oldImg(x),maskOf(x,0)]);paintCard(cs[i].getContext("2d"),x,a,o,m,bMode(x),0)}}
+// open and close: nothing runs while the Binder is hidden
+function bOpen(){if(BV)return;BV=1;bLay();LOADED.then(()=>{if(!BV)return;dLoad();bCards();dFix(dCur());bDraw();dSync()});
+ bHintT=setInterval(()=>{$("bhint").classList.add("on");setTimeout(()=>$("bhint").classList.remove("on"),3500)},20000);setTimeout(()=>{if(BV)$("bhint").classList.add("on");setTimeout(()=>$("bhint").classList.remove("on"),3500)},1500)}
+function bClose(){if(!BV)return;BV=0;clearInterval(bHintT);shut();$("bpv").classList.remove("on")}
+addEventListener("resize",()=>{if(BV)bLay()});
+$("gobind").onclick=()=>location.hash="binder";
+
 // ---------- start ----------
 // older saves: $codes become #codes, the narrator line becomes the Entry line
 function upgrade(c){if(c.type=="Token"){c.tok="1";c.type=/Equipment|Weapon/.test(c.subtype||"")?"Equipment":/Item/.test(c.subtype||"")?"Item":c.atk!=null?"Unit":"Story"}if(c.ob&&c.credit===undefined)c.credit="temp ai gen";for(const k of["rpos","fpos","fcol"])delete c[k];if(c.ncol&&!NCOL[c.ncol])delete c.ncol;for(const f of["rules_text","flavor_text"])if(c[f])c[f]=c[f].replace(/\$([A-Za-zō])/g,"#$1").replace(/__/g,"\n");if(!c.narr){c.narr={};if(c.narrator_text)c.narr.entry=c.narrator_text}delete c.narrator_text;if(c.abilities)c.abilities=c.abilities.map(abFix);return c}
@@ -954,7 +1125,7 @@ const LOADED=(async()=>{let base=[];try{base=(await (await fetch("cards.json")).
  const seen=new Set(C.map(c=>c.k));Object.values(byK).forEach(c=>{if(!seen.has(c.k))C.push(upgrade(c))});
  drawList();await Promise.all([document.fonts.load(`800 44px Alegreya`),document.fonts.load(`700 30px Alegreya`),document.fonts.load(`700 30px 'Crimson Pro'`),document.fonts.load(`500 30px 'Crimson Pro'`),document.fonts.load(`italic 500 30px 'Crimson Pro'`)]).catch(()=>{});
  const f=C.find(c=>!c.del);if(f&&innerWidth>820)openCard(f);else drawList()})();
-start();
+route();start();
 }
 </script>
 </body>

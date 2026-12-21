@@ -30,6 +30,10 @@ service cloud.firestore {
       allow read: if true;
       allow write: if owner();
     }
+    // each player's decks
+    match /decks/{u}/d/{id} {
+      allow read, write: if signed() && request.auth.uid == u;
+    }
     // card pictures and voice clips
     match /art/{id} {
       allow read: if true;

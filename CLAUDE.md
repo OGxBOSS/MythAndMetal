@@ -81,6 +81,15 @@ Remind the owner to set effort to high before work on the ability builder or the
 - Event cards are held upright in the hand and played sideways into the centre Event zone. Exhausted cards are tilted.
 - The main menu is a card binder holding everything from the lobby to the deck builder on one screen (the Godot version's layout is the model).
 
+## Binder (phone layout v0.12.0; the computer layout comes next)
+- Route `#binder` (menu button Binder). `bOpen`/`bClose` from `route`: nothing runs while it is hidden (hint timer, picture slices).
+- Always laid out sideways (`bLay`): `art/binder.webp` (the old `binder.png` with its 8 printed notes painted out) fills the height, up to 86% of the width; the strip on the left holds ‹ Menu and 3 sticky notes cut from the old picture (`art/notes.webp`, 8 notes in a row, CSS background index `--n`): Play (seats 2–4, Start), Deck (name, your decks, New, ✕ delete; changes save by themselves), Find (search, faction, type, sort, direction). An upright phone gets the whole layout turned 90° plus a "Turn your phone sideways" pill.
+- Left page: every card allowed in decks (`bCards`: official, not deleted, not tokens, plus `/pool` entries); right page: deck name, seat dots (green you, 🤖 computer; orange = other players later), deck grid (General first, gold edge, ×n). The tag on the right edge shows n/50 and ! or ✓; it opens issues, cost curve (0–6+) and the Resource meter with the 30% line. Cards sit in clear sleeves (`.bt::after`) and scroll inside the page.
+- Tap a card: add (left) or take out one copy (right). Press and hold (420 ms): the card big plus the tokens it makes (token cards named in its abilities). Hint "Press and hold a card for details" 3.5 s every 20 s.
+- Deck rules (`lim`, `issues`, old `deck_legality.gd`): 50 = 49 + 1 General (own slot, a new one replaces it); copies Stone 6, Steel 3, Gold 2, Gem 1; no rarity = can't go in. Start only checks the deck for now (matches come with the rules engine). Players replace computer seats only in the lobby.
+- Decks: localStorage `mm.decks.<uid>` (`{cur, d:{id:{n,g,c:{k:count},u,pend}}, x: deletes waiting}`) and `/decks/{uid}/d/{id}` `{j,u}` (only that player). `dSync` on open, newest wins; `dChanged` sends after 1.5 s. A pool card made official is followed through its `{mv}` (`dFix`).
+- Card pictures: `paintCard(g,c,…)` draws any card on any canvas (the editor's `render` uses it too); `thRun` makes 240×336 pictures one at a time while the Binder shows, cached in IndexedDB `i` as `th_<k>` = `{h,b}` (`h` = hash of the card and VER).
+
 ## Home screen
 - `manifest.webmanifest` + `icons/` (dimmed compass star from the card back with the owner's Myth & Metal logo on two lines: 512, 192, apple-touch 180, favicon 64). Page title is "Myth & Metal".
 - GitHub Pages caches pages for 10 minutes, so right after a push the old version can still show.
