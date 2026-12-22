@@ -256,8 +256,182 @@ body.binder #bind{display:block}
 </div><div id="brot">Turn your phone sideways</div></div>
 <div id="dlg"><div><p id="dlgt"></p><div id="dlgx"></div><div class="row"><button id="dlgn">Cancel</button><button id="dlgy">OK</button></div></div></div>
 <script>
+/*MME{*/
+// Myth & Metal rules engine. Plain JSON state, its own random numbers, every choice is an ask.
+const MME=(()=>{
+const MAT=["FOOD","STEEL","COIN","JADE","GOLD"],HP0=50,VPW=25,GVP=4,PRI=5,HAND=7,ZL=["deck","hand","grave","prison","exile","base","field","imp"];
+let D={};
+const rnd=S=>{let t=S.r=(S.r+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const shuf=(S,a)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd(S)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const num=v=>Math.round(+v)||0;
+const slug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,"_");
+// One card's data, read once.
+function norm(c){
+ const kw={};for(const s of c.keywords||[]){const[a,b]=String(s).split(":"),K=a.toUpperCase().replace("Ō","O");kw[K]=b==null||b===""?1:isNaN(+b)?b:+b}
+ const sub=String(c.subtype||"").split(/\s*,\s*/).filter(Boolean);let t=c.type;
+ if(t=="Token")t=sub.some(s=>/equipment|weapon|item/i.test(s))?"Equipment":"Unit";
+ return{k:c.k||slug(c.name),n:c.name,t,sub,tok:!!(c.tok||c.type=="Token"),cost:(c.cost||[]).map(s=>String(s).toUpperCase()),
+  atk:num(c.atk),def:num(t=="Structure"?c.structure_def:c.def),arm:num(c.armor),wb:num(c.weapon_atk_bonus),eb:num(c.equip_def_bonus),kw,
+  prod:(c.produces||[]).map(s=>String(s).toUpperCase()),ab:c.abilities||[]};
+}
+const cd=(S,id)=>D[S.c[id].k];
+const ev=(S,t,o)=>S.ev.push(Object.assign({t},o));
+const alive=S=>S.p.map((P,i)=>i).filter(i=>!S.p[i].out);
+const foes=(S,p)=>alive(S).filter(i=>i!=p);
+const isU=(S,id)=>{const t=cd(S,id).t;return t=="Unit"||t=="General"};
+// Keywords, attack and defence, counting equipment.
+const kwv=(S,id,K)=>{const c=S.c[id];if(c.fd)return;let v=cd(S,id).kw[K];if(v==null&&c.gk)v=c.gk[K];return v};
+const eqs=(S,id)=>S.c[id].eq||[];
+const atk=(S,id)=>{const c=S.c[id];return Math.max(0,cd(S,id).atk+(c.ma||0)+eqs(S,id).reduce((s,e)=>s+cd(S,e).wb,0))};
+const def=(S,id)=>{const c=S.c[id];return cd(S,id).def+(c.md||0)+eqs(S,id).reduce((s,e)=>s+cd(S,e).eb,0)};
+// Moving cards between zones. Leaving the table clears everything it had there.
+function take(S,id){const c=S.c[id];if(c.z=="eq"){const u=S.c[c.on];u.eq=u.eq.filter(e=>e!=id)}else{const L=S.p[c.p][c.z];L.splice(L.indexOf(id),1)}
+ if(c.z=="field"||c.z=="eq"||c.z=="base"){for(const e of c.eq||[])toZone(S,e,"grave");for(const f of["fd","ex","dmg","arm","eq","on","ma","md","gk","im"])delete c[f]}}
+function put(S,id,p,z,top){const c=S.c[id];c.p=p;c.z=z;if(z=="field"&&cd(S,id).t=="Structure"){const F=S.p[p].field;let i=0;while(i<F.length&&cd(S,F[i]).t=="Structure")i++;F.splice(i,0,id)}else S.p[p][z][top?"unshift":"push"](id)}
+// Cards going to hand, deck, grave, prison or exile go to their owner's. Tokens off the table stop existing.
+function toZone(S,id,z,p){take(S,id);const c=S.c[id];if(D[c.k].tok){c.z="gone";c.p=c.o;return}put(S,id,p==null?c.o:p,z)}
+function draw(S,p){const P=S.p[p];
+ if(!P.deck.length){const own=P.prison.filter(id=>S.c[id].o==p);for(const id of own){take(S,id);put(S,id,p,"deck")}shuf(S,P.deck);if(own.length)ev(S,"refill",{p})}
+ if(!P.deck.length){if(!P.out){P.out=1;P.why="deck";ev(S,"out",{p,why:"deck"})}return}
+ const id=P.deck[0];take(S,id);put(S,id,p,"hand");ev(S,"draw",{p,id})}
+// Paying. A slot is a material, GLASS (any material, never Tribute) or GENERIC (anything). T is Tribute, JEWEL any material.
+const isM=k=>k!="T"&&k!="GENERIC"&&k!="GLASS"&&k!="X";
+const rank=(s,k)=>k=="T"?(s=="GENERIC"?0:-1):k=="JEWEL"?2:!isM(k)?-1:s=="GENERIC"||s=="GLASS"?1:k==s?0:-1;
+const sord=s=>s=="GENERIC"?2:s=="GLASS"?1:0;
+function mm(sl,ks){const of=ks.map(()=>-1);let n=0;
+ const tr=(s,seen)=>{for(let j=0;j<ks.length;j++){if(seen[j]||rank(sl[s],ks[j])<0)continue;seen[j]=1;if(of[j]<0||tr(of[j],seen)){of[j]=s;return 1}}return 0};
+ for(let s=0;s<sl.length;s++)n+=tr(s,{});return n}
+function sup(S,p){const P=S.p[p],u=[];P.bank.forEach((k,b)=>u.push({b,k}));
+ for(const id of P.base){const c=S.c[id];if(c.ex)continue;if(c.fd)u.push({c:id,k:"T"});else{const pr=cd(S,id).prod;(pr.length?pr:["T"]).forEach(k=>u.push({c:id,k}))}}return u}
+function plan(S,p,cost){const sl=cost.slice().sort((a,b)=>sord(a)-sord(b)),u=sup(S,p);
+ if(!sl.length)return{c:[],b:[],l:[]};if(mm(sl,u.map(x=>x.k))<sl.length)return null;
+ const used={},tap={};
+ for(let i=0;i<sl.length;i++){const s=sl[i],rest=sl.slice(i+1),cand=[];
+  u.forEach((x,j)=>{if(used[j])return;const r=rank(s,x.k);if(r<0)return;let sc=r*100;
+   if(x.c!=null&&!tap[x.c]){const ks=u.filter(y=>y.c==x.c).map(y=>y.k),m=mm([s,...rest],ks);sc+=1000+(ks.length-m)*30-m*5}cand.push([sc,j])});
+  cand.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let pk=-1;
+  for(const[,j]of cand){if(mm(rest,u.filter((y,k)=>k!=j&&!used[k]).map(y=>y.k))==rest.length){pk=j;break}}
+  used[pk]=1;if(u[pk].c!=null)tap[u[pk].c]=1}
+ return{c:Object.keys(tap).map(Number),b:u.map((x,j)=>used[j]&&x.b!=null?x.b:-1).filter(b=>b>=0),l:u.filter((x,j)=>x.c!=null&&tap[x.c]&&!used[j]).map(x=>x.k)}}
+function pay(S,p,pl){const P=S.p[p];for(const id of pl.c)S.c[id].ex=1;P.bank=P.bank.filter((k,i)=>!pl.b.includes(i)).concat(pl.l)}
+const costOf=(S,id,x)=>cd(S,id).cost.flatMap(s=>s=="X"?Array(x).fill("GENERIC"):[s]);
+const maxX=(S,p,id)=>{let x=0;while(x<30&&plan(S,p,costOf(S,id,x+1)))x++;return x};
+// Damage. Guard takes hits meant for its type; armor goes first; Leech heals by what it dealt.
+function hit(S,id,n,src){if(n<=0||S.c[id].z!="field")return 0;const c=S.c[id],p=c.p,ty=cd(S,id).sub;
+ const g=S.p[p].field.find(g=>g!=id&&isU(S,g)&&ty.includes(kwv(S,g,"GUARD")));if(g!=null){ev(S,"guard",{id:g,for:id});return hit2(S,g,n,src)}return hit2(S,id,n,src)}
+function hit2(S,id,n,src){const c=S.c[id],a=Math.min(c.arm||0,n);c.arm=(c.arm||0)-a;c.dmg=(c.dmg||0)+n-a;if(src!=null)c.by=S.c[src].p;ev(S,"hit",{id,n,src});leech(S,src,n);return n}
+function hitP(S,p,n,src){if(n<=0)return;S.p[p].hp-=n;ev(S,"hitp",{p,n,src});leech(S,src,n)}
+function leech(S,src,n){if(src==null||!kwv(S,src,"LEECH"))return;const P=S.p[S.c[src].p];P.hp+=n;ev(S,"heal",{p:S.c[src].p,n,src})}
+const dead=(S,id)=>{const c=S.c[id];return c.z=="field"&&(def(S,id)<=0||(c.dmg||0)>=def(S,id))};
+// A defeated General goes back to its owner's hand and its killer scores.
+function sweep(S){let n=0;for(const P of S.p)for(const id of P.field.slice())if(dead(S,id)){n++;const c=S.c[id],by=c.by,gen=cd(S,id).t=="General",o=c.o,cp=c.p;
+ ev(S,"die",{id,p:cp});toZone(S,id,gen?"hand":"grave");delete c.by;if(gen&&by!=null&&by!=cp&&!S.p[by].out){S.p[by].vp+=GVP;ev(S,"vp",{p:by,n:GVP})}}return n}
+function outP(S,p,why){const P=S.p[p];if(P.done)return;P.out=1;P.done=1;P.why=P.why||why;ev(S,"out",{p,why:P.why});
+ for(const z of["field","base","imp"])for(const id of P[z].slice())toZone(S,id,"grave")}
+function checkEnd(S){if(S.end)return;
+ for(let i=0;i<S.p.length;i++){const P=S.p[i];if(!P.out&&P.hp<=0)P.out=1,P.why="hp";if(P.out)outP(S,i,"hp")}
+ const w=S.p.findIndex(P=>!P.out&&P.vp>=VPW),a=alive(S);
+ if(w>=0||a.length<=1){S.end={w:w>=0?w:a.length?a[0]:-1};ev(S,"end",S.end)}}
+function* settle(S){for(let g=0;g<40&&sweep(S);g++);checkEnd(S)}
+// Asking. pick: one option. multi: a set (min, max; no1 = never exactly one). split: amounts summing to tot.
+function ok(a,x){if(a.t=="pick")return Number.isInteger(x)&&x>=0&&x<a.o.length;
+ if(a.t=="multi"){if(!Array.isArray(x)||new Set(x).size!=x.length||x.some(i=>!Number.isInteger(i)||i<0||i>=a.o.length))return false;return x.length>=(a.min||0)&&x.length<=(a.max??a.o.length)&&!(a.no1&&x.length==1)}
+ if(a.t=="split")return Array.isArray(x)&&x.length==a.o.length&&x.every(n=>Number.isInteger(n)&&n>=0)&&x.reduce((s,n)=>s+n,0)==a.tot;return false}
+// Setting up.
+function* game(S){
+ const gens=S.p.map((P,p)=>{const g=P.deck.find(id=>cd(S,id).t=="General");if(g!=null){take(S,g);put(S,g,p,"hand")}shuf(S,P.deck);return g});
+ const gc=p=>gens[p]==null?-1:cd(S,gens[p]).cost.length;let tied=alive(S),sc=gc;
+ for(let g=0;tied.length>1&&g<60;g++){const best=Math.max(...tied.map(sc));tied=tied.filter(p=>sc(p)==best);if(tied.length<2)break;
+  const rv={};for(const p of tied){const id=S.p[p].deck[0];if(id==null){rv[p]=-1;continue}take(S,id);put(S,id,p,"prison");rv[p]=cd(S,id).cost.length;ev(S,"reveal",{p,id})}sc=p=>rv[p]}
+ S.f=S.a=tied[0];ev(S,"first",{p:S.f});
+ for(const P of S.p){for(let i=0;i<PRI&&P.deck.length;i++){const id=P.deck[0];take(S,id);put(S,id,S.p.indexOf(P),"prison")}}
+ S.p.forEach((P,p)=>{for(let i=0;i<HAND;i++)draw(S,p)});
+ const asks=S.p.map((P,p)=>({p,t:"multi",q:"Pick cards to swap",o:P.hand.filter(id=>cd(S,id).t!="General").map(id=>({id}))}));
+ const ans=yield{m:asks};
+ asks.forEach((a,p)=>{for(const i of ans[p]){const id=a.o[i].id,P=S.p[p],h=P.hand.indexOf(id);if(!P.deck.length)break;take(S,id);put(S,id,p,"prison");const n=P.deck[0];take(S,n);S.c[n].p=p;S.c[n].z="hand";P.hand.splice(h,0,n);ev(S,"swap",{p,id,n})}});
+ S.rd=1;
+ while(!S.end){yield*turn(S);if(S.end)break;const n=S.p.length;let a=S.a;do a=(a+1)%n;while(S.p[a].out);if((a-S.f+n)%n<=(S.a-S.f+n)%n)S.rd++;S.a=a}
+}
+function* turn(S){const p=S.a,P=S.p[p];P.pl=0;P.wr={};ev(S,"turn",{p,rd:S.rd});
+ for(const id of P.base.concat(P.field))delete S.c[id].ex;
+ // Upkeep: pay or the card goes to the grave.
+ for(const id of P.field.slice()){const n=kwv(S,id,"UPKEEP");if(!n||S.c[id].z!="field")continue;const pl=plan(S,p,Array(n).fill("GENERIC"));
+  let k=1;if(pl)k=yield{p,t:"pick",q:"Upkeep",id,o:[{a:"pay",n},{a:"let"}]};if(k==0)pay(S,p,pl);else{ev(S,"upkeep",{id});toZone(S,id,"grave")}}
+ // Impending cards count down on their owner's turns, then shuffle the deck.
+ for(const id of P.imp.slice()){const c=S.c[id];if(--c.im>0)continue;ev(S,"impend",{id});toZone(S,id,"grave");shuf(S,P.deck)}
+ yield*settle(S);if(S.end||P.out)return;
+ draw(S,p);yield*settle(S);
+ while(!S.end&&!P.out){const o=moves(S,p),i=yield{p,t:"pick",q:"Your move",o};const x=o[i];if(x.a=="end")break;yield*doMove(S,p,x);yield*settle(S)}
+ if(S.end)return;ev(S,"endturn",{p});yield*settle(S);
+ for(const Q of S.p){Q.bank=[];for(const id of Q.field){delete S.c[id].dmg;delete S.c[id].by}}
+}
+const maxPl=S=>S.rd==1?2:1;
+const story=t=>t=="Story"||t=="Event";
+function moves(S,p){const P=S.p[p],o=[],us=P.field.filter(id=>isU(S,id));
+ if(P.pl<maxPl(S))for(const id of P.hand){const d=cd(S,id);if(d.t=="Resource"&&plan(S,p,d.cost))o.push({a:"res",id});if(!story(d.t)&&d.t!="General")o.push({a:"trib",id})}
+ for(const id of P.hand){const d=cd(S,id);if(d.t=="Resource"||d.t=="Equipment"&&!us.length)continue;if(plan(S,p,costOf(S,id,0)))o.push({a:"play",id})}
+ for(const id of P.base){const c=S.c[id],t=cd(S,id).t;if(c.fd&&!c.ex&&t!="Trap"&&!(t=="Equipment"&&!us.length))o.push({a:"flip",id})}
+ for(const id of P.base)if(!S.c[id].ex)o.push({a:"tap",id});
+ for(const q of foes(S,p))if(!P.wr[q]&&us.some(id=>!S.c[id].ex))o.push({a:"war",q});
+ o.push({a:"end"});return o}
+const enterEx=(S,p)=>S.rd==1&&p==S.f&&S.p[p].pl==1;
+function* doMove(S,p,x){const P=S.p[p],id=x.id;
+ if(x.a=="res"||x.a=="trib"){const ex=enterEx(S,p);if(x.a=="res")pay(S,p,plan(S,p,cd(S,id).cost));take(S,id);put(S,id,p,"base");const c=S.c[id];if(x.a=="trib")c.fd=1;if(ex)c.ex=1;P.pl++;ev(S,x.a,{p,id});return}
+ if(x.a=="tap"){const c=S.c[id];c.ex=1;const pr=c.fd?["T"]:cd(S,id).prod;P.bank.push(...(pr.length?pr:["T"]));ev(S,"tap",{p,id});return}
+ if(x.a=="war")return yield*war(S,p,x.q);
+ const d=cd(S,id);let on=null;
+ if(d.t=="Equipment"){const us=P.field.filter(u=>isU(S,u));on=us[yield{p,t:"pick",q:"Attach to which unit?",id,o:us.map(id=>({id}))}]}
+ if(x.a=="flip"){ev(S,"flip",{p,id});enter(S,p,id,on,1);return}
+ let X=0;if(d.cost.includes("X")){const m=maxX(S,p,id);X=m?yield{p,t:"pick",q:"Choose X",id,o:Array.from({length:m+1},(_,i)=>({x:i}))}:0}
+ pay(S,p,plan(S,p,costOf(S,id,X)));S.c[id].x=X;ev(S,"play",{p,id,x:X});enter(S,p,id,on,0)}
+// A card arriving on the table, from the hand (paid) or flipped (free).
+function enter(S,p,id,on,fl){const d=cd(S,id),c=S.c[id];
+ if(story(d.t)){if(!d.kw.IMPENDING)return toZone(S,id,"grave");take(S,id);put(S,id,p,"imp");c.im=num(d.kw.IMPENDING);return}
+ take(S,id);
+ if(d.t=="Equipment"){c.p=p;c.z="eq";c.on=on;(S.c[on].eq=S.c[on].eq||[]).push(id);return}
+ if(d.t=="Resource"){put(S,id,p,"base");c.ex=1;return}
+ put(S,id,p,"field");c.arm=d.arm;if(d.t!="Structure"&&!(fl?kwv(S,id,"AMBUSH"):kwv(S,id,"RUSH")))c.ex=1}
+// War.
+const canBlock=(S,id)=>isU(S,id)&&!S.c[id].ex;
+const fs=(S,id,vs)=>!!kwv(S,id,"FLANK")||vs!=null&&!!kwv(S,id,"INFANTRY")&&!!kwv(S,vs,"CAVALRY");
+function* war(S,p,q){const P=S.p[p];P.wr[q]=1;
+ const ready=P.field.filter(id=>isU(S,id)&&!S.c[id].ex);
+ const at=(yield{p,t:"multi",q:"Pick your attackers",min:1,o:ready.map(id=>({id}))}).map(i=>ready[i]);
+ for(const id of at)S.c[id].ex=1;ev(S,"war",{p,q,at});draw(S,q);yield*settle(S);if(S.end)return;
+ const cap={},bl={};
+ for(const a of at){if(S.c[a].z!="field"||S.c[a].p!=p)continue;
+  const el=S.p[q].field.filter(id=>canBlock(S,id)&&(cap[id]||0)<(kwv(S,id,"NITO")?2:1));
+  if(!el.length){bl[a]=[];continue}
+  bl[a]=(yield{p:q,t:"multi",q:"Block this attacker?",id:a,o:el.map(id=>({id}))}).map(i=>el[i]);for(const b of bl[a])cap[b]=(cap[b]||0)+1}
+ ev(S,"blocks",{bl});yield*settle(S);if(S.end)return;
+ for(const a of at){if(S.c[a].z!="field"||S.c[a].p!=p)continue;const B=(bl[a]||[]).filter(b=>S.c[b].z=="field"&&S.c[b].p==q);
+  if(!B.length){hitP(S,q,atk(S,a),a)}else{
+   let sp=[atk(S,a)];if(B.length>1)sp=yield{p,t:"split",q:"Split your damage",id:a,tot:atk(S,a),o:B.map(id=>({id}))};
+   const pi=kwv(S,a,"PIERCE");if(pi)hitP(S,q,num(pi),a);
+   const back=b=>!kwv(S,a,"RANGED")||kwv(S,b,"RANGED")||kwv(S,b,"CAVALRY");
+   for(const ph of[1,0]){const up=id=>S.c[id].z=="field"&&!dead(S,id);if(!up(a))break;const aGo=fs(S,a)==!!ph,hits=[];
+    if(aGo)B.forEach((b,i)=>hits.push([a,b,sp[i]]));
+    for(const b of B)if(fs(S,b,a)==!!ph&&back(b)&&up(b))hits.push([b,a,atk(S,b)]);
+    for(const[s,t,n]of hits)hit(S,t,n,s)}}
+  if(S.c[a].z=="field"&&!dead(S,a)&&kwv(S,a,"RANGED")){ev(S,"ranged",{id:a});toZone(S,a,"hand")}
+  yield*settle(S);if(S.end)return}
+}
+// Driver. G.ask is the open question (or {m:[...]} when several players answer at once).
+function run(G,x){const r=G.it.next(x);G.ev.push(...G.S.ev);G.S.ev=[];G.ask=r.done?null:r.value}
+function start(cards,cfg){D={};for(const c of cards){const d=norm(c);D[d.k]=d}
+ const S={r:cfg.seed>>>0,c:[],ev:[],p:cfg.pl.map(q=>({n:q.n,hp:HP0,vp:0,bank:[],pl:0,wr:{},...Object.fromEntries(ZL.map(z=>[z,[]]))}))};
+ cfg.pl.forEach((q,p)=>{for(const k of q.deck){if(!D[k])continue;const id=S.c.length;S.c.push({k,o:p,p,z:"deck"});S.p[p].deck.push(id)}});
+ const G={S,it:game(S),ev:[],log:[],cfg,mp:{}};run(G);return G}
+function act(G,p,x){const a=G.ask;if(!a)return false;
+ if(a.m){const i=a.m.findIndex(q=>q.p==p);if(i<0||G.mp[i]!=null||!ok(a.m[i],x))return false;G.mp[i]=x;G.log.push([p,x]);
+  if(a.m.every((q,j)=>G.mp[j]!=null)){const ans=a.m.map((q,j)=>G.mp[j]);G.mp={};run(G,ans)}return true}
+ if(a.p!=p||!ok(a,x))return false;G.log.push([p,x]);run(G,x);return true}
+function hash(S){const s=JSON.stringify(S);let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
+return{start,act,hash};
+})();
+/*}MME*/
 {
-const VER="0.13.0";
+const VER="0.14.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];

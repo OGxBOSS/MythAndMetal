@@ -12,7 +12,7 @@ A card game for 2–4 players (ancient history theme), played in a web page on p
 1. Card Forge base (done, v0.1.0–0.2.0): card list, editor for every field, live card drawn from its stats, plain-art upload with drag/zoom crop. Saved on the device (IndexedDB `mmforge`: store `c` cards by key `k`, store `i` art blobs).
 2. Ability builder inside the Forge (built v0.6.0, see below).
 3. Online saving (on since v0.10.0, see "Accounts and online saving").
-4. The game: rules engine, table, binder lobby (table size, AI fills seats, players replace AI), computer player, online play.
+4. The game: rules engine (step 1 done v0.14.0, see below), card abilities, table, computer player, online play.
 
 ## Files
 - `index.html` – the Forge (single file).
@@ -74,6 +74,15 @@ Remind the owner to set effort to high before work on the ability builder or the
 - A Ranged weapon makes its unit Ranged, including returning to hand after attacking. An equipped Shuriken (token) is then removed from the game (owner, Dec 2026): a trade-off for making a unit Ranged.
 - The Bank (old Godot `hand_fan.gd` `set_bank`): a row above your hand titled "Bank" with one chip per kind and its count, each chip edged in that kind's colour. Banked sacrifices join it as a chip with the small sacrifice emblem.
 - Any card can be a token (`tok`: a token Unit, a token weapon…; the corner says Token). The old type "Token" is turned into the real type plus `tok` on load (`upgrade`). Tokens always have the black banner. Resource cards show how many of each material they give on their coin; cost materials never show numbers.
+
+## Rules engine (step 1 v0.14.0: core rules, no card abilities yet)
+- `const MME` between `/*MME{*/ … /*}MME*/` at the top of the page script (outside the Forge block). Tests load it from there: `node tests/rules.js` (each rule on an arranged table) and `node tests/games.js [games] [players]` (random computer games: no card lost or doubled, no stuck game, a replay gives the same state). Run both after any engine change.
+- Plain JSON state `G.S`, its own random numbers (`rnd`, seed in `S.r`), no Math.random: the same answers always give the same game (online play and rejoining will replay the answer log `G.log`). `MME.hash(S)` to compare.
+- `MME.start(cards,{seed,pl:[{n,deck:[keys]}]})` → `G`. Every choice is an ask in `G.ask`: `{p,t,q,o,…}` with `t` pick (index), multi (array of indices, min/max) or split (amounts summing to `tot`); several players at once (the mulligan) come as `{m:[asks]}`. `MME.act(G,p,answer)` returns false if the answer isn't allowed. Events for the screens collect in `G.ev`.
+- The rules are a generator (`game` → `turn` → `doMove`/`war`); state changes are plain functions, and `settle` runs after each move (deaths, then the end check). Step 2 hangs card abilities on the events there.
+- Cards: `S.c[id]` = `{k,o (owner),p,z (zone)}` plus table fields (`fd` face down, `ex`, `dmg`, `arm`, `eq`, `on`, `ma`/`md` stat changes, `gk` granted keywords, `im` Impending count, `x` paid X). Zones per player: deck, hand, grave, prison, exile, base, field, imp; equipment is `z:"eq"` on its unit; tokens off the table become `z:"gone"`. Cards going to hand, deck, grave, prison or exile go to their owner's.
+- Done in step 1: setup (General to hand, 5 to Prison, 7 cards, first player by General cost with reveal tie-break, mulligan), turn steps, one base card a turn (2 on turn 1, the first player's 2nd exhausted), paying (`plan`: specific materials, then Glass, then Tribute; leftovers to the Bank), Resources pay their own cost to enter, X costs, playing every kind of card, flipping (free; Traps wait for step 2), tapping to the Bank, War (attackers, defender draws, blocks with Nitō 2, split damage, Flank and Infantry-vs-Cavalry first strike, Ranged no hit back except Ranged or Cavalry and back to hand, Guard, Pierce, Leech), Upkeep, Impending countdown, end of turn (damage heals, Banks empty), Generals back to hand with 4 points to the killer, out at 0 HP or with no deck and no Prison, 25 points wins.
+- Not yet (step 2): card abilities (Deploy, Use, triggers, auras, Traps' Activate), responses, Excavate, sacrifice as a cost.
 
 ## Phone table ideas (owner, keep these)
 - Dragging is fine, but there must be a second way (tap card → action → tap target).
