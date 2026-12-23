@@ -219,11 +219,11 @@ body.table #tbl{display:block}
 #t_bt{flex:0 0 auto;display:flex;gap:4px}#t_bt button{min-height:50px;min-width:92px;max-width:128px;padding:4px 10px;font:700 14px/1.15 Cinzel,serif;background:#1a120be6;border-color:#6a5233}#t_bt button.go{border-color:var(--gold);color:#ffe7ae;box-shadow:0 0 10px #d4a84b88}#t_bt button.war{background:#5a1a12;border-color:#ff7a5c;color:#fff}#t_bt .x{min-width:38px;padding:0}
 #t_me{display:flex;align-items:center;gap:10px;padding:0 8px;font:700 14px system-ui,sans-serif;position:relative}#t_me.act{color:#ffe7ae}#t_me b{font:700 13px Cinzel,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #t_bk{margin-left:auto;display:flex;gap:5px}#t_bk span{display:flex;align-items:center;gap:2px}#t_bk img{width:22px;height:22px}
-#t_hd{position:relative;min-height:0}#t_hd .tc{transform-origin:50% 130%}
-#t_op.big{position:absolute;left:0;right:0;top:49px;bottom:calc(29% + 30px);z-index:20;display:block;background:#0f0a07f2;border:7px solid;border-image:url(art/frame.webp) 40 fill/10px stretch}
+#t_hd{position:relative;min-height:0}#t_hd .tc{transform-origin:50% 130%;transition:transform .13s,scale .13s,translate .13s}
+#t_hd .tc.up{transform:none!important;scale:1.5;translate:var(--dx,0) 0;z-index:99!important;box-shadow:0 6px 18px #000}
+#t_of .tc{transition:transform .22s ease-out,scale .13s}#t_of .tc.sel{scale:1.15;z-index:90!important}#t_ob{transition:opacity .22s}#t_op.aim #t_ob{opacity:.25}#t_op.aim #t_of{z-index:20}
 .tgr{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px;align-content:start;padding:12px 10px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}.tgr::-webkit-scrollbar{display:none}
 .tgr .tc{position:relative;width:100%;padding-top:140%}.tgr .tc.ex{transform:none}.tgr .tc>span{font-size:12px}.tgr .tc u{font-size:15px}.tgr .tc em,.tgr .tc s{font-size:14px}.tgr h4{grid-column:1/-1;margin:2px 0 -4px;font:600 14px Cinzel,serif;color:var(--gold)}.tgr.few{grid-template-columns:repeat(3,1fr)}
-#t_op.big .tgr{height:100%}
 #t_pk{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;background:#0b0806f0;padding:calc(10px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom))}#t_pk.on{display:flex}
 #t_pk header{display:flex;gap:10px;align-items:center;padding:0 4px 8px;min-height:92px}#t_pk header .tc{position:relative;flex:0 0 64px;height:90px}#t_pk h3{margin:0;font:700 17px/1.25 Cinzel,serif;color:#ffe7ae}#t_pk p{margin:3px 0 0;font-size:14px;color:#cbbd9f}
 #t_pk .tgr{flex:1;min-height:0}#t_pk footer{display:flex;gap:8px;padding-top:8px}#t_pk footer button{min-height:52px;font:700 16px Cinzel,serif;flex:1}#t_pk footer .go{border-color:var(--gold);color:#ffe7ae;flex:2}#t_pk footer .go:disabled{box-shadow:none}
@@ -500,6 +500,7 @@ function* spring(S,p,{id,i},e){const d=cd(S,id);if(S.c[id].z!="base"||d.t!="Trap
  const co=costOf(S,id);take(S,id);put(S,id,p,"stack");if(!(yield*pay(S,p,co)))return toZone(S,id,"grave");
  ev(S,"trap",{p,id});const b=S.st.length,W=S.war,r=W&&p==W.p?W.q:W&&p==W.q?W.p:p!=S.a?S.a:null;S.st.push({k:"trap",p,id,i,e});if(r!=null)yield*exch(S,r,p);yield*unwind(S,b)}
 // ---- answering. Up to 3 actions, then the other player may answer that with up to 3, until one passes. Then the stack resolves, last one first. ----
+// In a War the defender answers the attack and the attacker answers the blocks: nobody is asked to respond to their own move.
 function* exch(S,a,b){let any=0;for(;;){let n=0;
  while(n<ACTS&&!S.end){const m=yield*own(S,a,function*(){const o=acts(S,a);return o.length?o[yield{p:a,t:"pick",q:"Respond?",left:ACTS-n,o:[...o,{a:"pass"}]}]||null:null},m=>m?[m.id]:[]);if(!m||!may(S,a,m))break;yield*announce(S,a,m);n++;yield*settle(S)}
  if(!n)return any;any=1;[a,b]=[b,a]}}
@@ -546,8 +547,8 @@ function* resolve(S,it){const{p,id}=it,d=cd(S,id),c=S.c[id];
   yield*excavate(S,p,id);if(c.z=="stack")toZone(S,id,"grave");return}
  if(!(yield*arrive(S,p,id,!pl)))return toZone(S,id,"grave");ev(S,pl?"PLAY":"FLIPPED",e);if(pl){ev(S,"DEPLOY",e);yield*excavate(S,p,id)}}
 // Excavate N: look at the top N, put one on top, shuffle the rest in.
-function* excavate(S,p,id){const n=num(kwv(S,id,"EXCAVATE")),P=S.p[p];if(!n)return;yield*top(S,p,n);const L=P.deck.slice(0,n);if(!L.length)return;
- const c=L[yield{p,t:"pick",q:"Pick a card for the top of your deck",id,o:L.map(id=>({id}))}];P.deck.splice(P.deck.indexOf(c),1);yield*shufD(S,p);P.deck.unshift(c)}
+function* excavate(S,p,id){const n=num(kwv(S,id,"EXCAVATE"));if(!n)return;yield*top(S,p,n);const L=S.p[p].deck.slice(0,n);if(!L.length)return;
+ const k=L.length>1?L[yield{p,t:"pick",q:"Keep one card",id,o:L.map(id=>({id}))}]:L[0],R=L.filter(x=>x!=k);take(S,k);put(S,k,p,"hand");yield*open(S,R);for(const x of R){toZone(S,x,"grave");ev(S,"SACRIFICED",{id:x,p})}}
 // A card reaching the table: units exhausted (unless Rush, or Ambush after a flip), Structures ready. False if it can't stay there.
 function* arrive(S,p,id,fl){const d=cd(S,id),c=S.c[id];
  if(isE(d.t)){const us=units(S,p);if(!us.length)return false;attach(S,id,us[us.length<2?0:yield{p,t:"pick",q:"Attach to which unit?",id,o:us.map(id=>({id}))}]);return true}
@@ -732,20 +733,19 @@ function* doMove(S,p,x){const P=S.p[p],id=x.id,c=S.c[id];
  if(yield*announce(S,p,x)){if(x.a!="use"&&kws(S,id,"PROVOKE").length){const A=Object.values(S.st[0].pre||{}).flatMap(o=>Object.values(o)).flatMap(t=>t.ids?t.ids.map(i=>S.c[i].p):[t.q]),F=foes(S,p);
   for(const q of[...F.filter(q=>A.includes(q)),...F.filter(q=>!A.includes(q))])if(yield*exch(S,q,p))break}yield*unwind(S,0)}}
 // ---- War ----
-const canAtk=(S,id)=>{const c=S.c[id];return(!c.ex||c.ar==S.tn&&c.at!=S.tn&&has(S,id,"ABLE","ATTACK_NOW"))&&!has(S,id,"UNABLE","ATTACK")};
+const canAtk=(S,id)=>{const c=S.c[id];return isU(S,id)&&(!c.ex||c.ar==S.tn&&c.at!=S.tn&&has(S,id,"ABLE","ATTACK_NOW"))&&!has(S,id,"UNABLE","ATTACK")};
 const canBlk=(S,id,a)=>(isU(S,id)||cd(S,id).t=="Structure"&&hasP(S,S.c[id].p,"ABLE_P","STRUCT_BLOCK"))&&(!S.c[id].ex||has(S,id,"ABLE","BLOCK_EXHAUSTED"))&&!has(S,id,"UNABLE","BLOCK")&&(!kws(S,a,"FLYING").length||kws(S,id,"FLYING").length>0||kws(S,id,"RANGED").length>0);
 const first=(S,id,vs)=>kws(S,id,"FLANK").length>0||kws(S,id,"INFANTRY").length>0&&vs!=null&&kws(S,vs,"CAVALRY").length>0;
 // Both players in the War may answer each other. The first may open; if they pass, the other may.
-function* window2(S,a,b){if(!(yield*exch(S,a,b)))yield*exch(S,b,a);yield*unwind(S,0)}
 function* war(S,p,q){const P=S.p[p],Q=S.p[q];P.wr[q]=1;const rd=units(S,p).filter(id=>canAtk(S,id));
  let at=(yield{p,t:"multi",q:"Pick your attackers",min:1,o:rd.map(id=>({id}))}).map(i=>rd[i]);const all=new Set(at),W=S.war={p,q},over=()=>S.end||P.out||Q.out,inW=(id,w)=>S.c[id].z=="field"&&S.c[id].p==w;
  for(let r=0;at.length&&!over();r++){Object.assign(W,{at,bl:{},na:{},nh:{},ag:{}});
   for(const a of at){exh(S,a);S.c[a].at=S.tn}if(!r)ev(S,"WAR_DECLARED",{p,q});for(const a of at)ev(S,"ATTACK_DECLARED",{id:a,p,q,a});
-  if(!r)yield*draw(S,q);yield*settle(S);if(!over())yield*window2(S,q,p);if(over())break;
+  if(!r)yield*draw(S,q);yield*settle(S);if(!over()){yield*exch(S,q,p);yield*unwind(S,0)}if(over())break;
   const cap={};
   for(const a of at){W.bl[a]=[];if(!inW(a,p)||W.na[a])continue;const no1=kws(S,a,"CLEAVE").length>0,el=still(S,()=>Q.field.filter(id=>canBlk(S,id,a)&&(cap[id]||0)<(kws(S,id,"NITO").length||has(S,id,"ABLE","BLOCK_TWO")?2:1)));if(el.length<(no1?2:1))continue;
    W.bl[a]=(yield{p:q,t:"multi",q:"Block this attacker?",id:a,no1,o:el.map(id=>({id}))}).map(i=>el[i]);for(const b of W.bl[a])cap[b]=(cap[b]||0)+1}
-  for(const a of at)for(const b of W.bl[a])ev(S,"BLOCK_DECLARED",{id:b,p:q,q:p,a,b});yield*settle(S);if(!over())yield*window2(S,p,q);
+  for(const a of at)for(const b of W.bl[a])ev(S,"BLOCK_DECLARED",{id:b,p:q,q:p,a,b});yield*settle(S);if(!over()&&at.some(a=>W.bl[a].length)){yield*exch(S,p,q);yield*unwind(S,0)}
   for(const a of at){if(over())break;if(!inW(a,p)||W.na[a])continue;const B=W.bl[a].filter(b=>inW(b,q)),hit1=id=>W.nh[id]?0:atk(S,id);
    if(!B.length)hitP(S,q,hit1(a),a,p,1);
    else{const n=hit1(a),sp=B.length<2||!n?[n]:yield{p,t:"split",q:"Split your damage",id:a,tot:n,o:B.map(id=>({id}))},pi=num(kwv(S,a,"PIERCE"));if(n&&pi)hitP(S,q,pi,a,p,1);
@@ -789,7 +789,7 @@ return{start,startN,priv,feed,ok,act,hash,atk,def,arm,kws,still,canAtk,card:cd,p
 /*}MME*/
 /*MNT{*/
 // An online match on one phone. All phones answer the same list of steps in order; io.send(n, slot, answer, extra) delivers an
-// answer to everyone, recv() takes them in. my: the seats whose cards this phone keeps (mine; the host also the computers').
+// answer to everyone, recv() takes them in. io.luck(p): does this phone supply the luck for seat p's deck? my: my: the seats whose cards this phone keeps (mine; the host also the computers').
 // sec: {card: [name, salt]}, only for those seats. Everyone else only ever gets seals (hashes) until a card is revealed.
 const MNT=(()=>{
 // SHA-256
@@ -803,35 +803,42 @@ const seal=x=>sha(x[0]+"|"+x[1]).slice(0,24),salt=()=>[...crypto.getRandomValues
 const mix=a=>{const r=crypto.getRandomValues(new Uint32Array(a.length));for(let i=a.length-1;i>0;i--){const j=r[i]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 // a deck (General first) turned into secrets in an order only this phone knows
 const pack=(deck,p)=>{const sec={};mix(deck.slice(1)).forEach((k,i)=>sec[p*50+1+i]=[k,salt()]);return sec};
-const slot=a=>a.any?"a":String(a.p);
+const slot=a=>(a.any?"a":"p")+a.p;
 // A: the answers so far ({step: {slot: answer}}). Never answer before they are all in: join again after a gap or a refused answer.
-function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A||{},T:{},me,sec,my,qs:[],bad:0};
+function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A||{},T:{},me,sec,my,qs:[],bad:0,saw:io.saw||{}};
  const L=()=>M.G.ask?M.G.ask.m||[M.G.ask]:[];
  // the first answer to a step counts
- M.recv=(n,s,x)=>{const o=M.A[n]=M.A[n]||{};if(n<M.n||o[s])return;o[s]=x;M.pump()};
- M.pump=()=>{for(let a;(a=L()).length&&!M.bad;){const o=M.A[M.n]||{};if(!a.every(q=>o[slot(q)]))break;const X=a.map(q=>o[slot(q)]);if(!MME.feed(M.G,X,seal)){M.bad=1;break}delete M.A[M.n];M.n++;M.T={};M.qs=[];io.fed(X,a)}M.work()};
+ M.recv=(n,s,x)=>{if(n<M.n)return;const o=M.A[n]=M.A[n]||{};if(o[s])return;o[s]=x;M.pump()};
+ M.pump=()=>{for(let a;(a=L()).length&&!M.bad;){const o=M.A[M.n]||{};if(!a.every(q=>o[slot(q)]))break;
+  // somebody's cards are shown to this phone: get them first
+  if(a[0].t=="show"&&a[0].to==me&&o[slot(a[0])].v){const w=M.saw[M.n];if(!w){const n=M.n;if(M.wait!=n){M.wait=n;io.shown(n).then(s=>{M.saw[n]=s||{};M.wait=-1;M.pump()})}return}Object.assign(M.sec,w)}
+  if(a[0].t=="seal"&&!my.includes(a[0].p))for(const id of a[0].ids)delete M.sec[id];
+  const X=a.map(q=>o[slot(q)]);if(!MME.feed(M.G,X,seal)){M.bad=1;break}delete M.A[M.n];M.n++;M.T={};M.qs=[];io.fed(X,a)}M.work()};
  const send=(i,x,ex)=>{const t=M.T[i];if(t.done)return;t.done=1;t.ask=null;io.send(M.n,slot(t.q),x,ex)},rv=ids=>ids.filter(id=>M.G.S.c[id].k=="?"&&M.sec[id]).map(id=>[id,...M.sec[id]]);
  // Starts whatever this phone has to answer; what needs a person (or the computer) ends up in M.qs as {i, p, ask}.
- M.work=(as=q=>M.my.includes(q.p)||q.any&&M.me!=q.p)=>{const n=M.n;L().forEach((q,i)=>{if(n==M.n&&!M.T[i]&&!((M.A[M.n]||{})[slot(q)])&&as(q))go(i,q,M.sec)});M.qs=Object.entries(M.T).filter(([,t])=>t.ask).map(([i,t])=>({i:+i,p:t.q.p,ask:t.ask}))};
+ M.work=(as=q=>q.any?io.luck(q.p):M.my.includes(q.p))=>{const n=M.n;L().forEach((q,i)=>{if(n==M.n&&!M.T[i]&&!((M.A[M.n]||{})[slot(q)])&&as(q))go(i,q,M.sec)});M.qs=Object.entries(M.T).filter(([,t])=>t.ask).map(([i,t])=>({i:+i,p:t.q.p,ask:t.ask}))};
  function go(i,q,sec){const t=M.T[i]={q,sec};switch(q.t){
   case"sub":t.it=q.g();return sub(i);
   case"rnd":return send(i,{v:crypto.getRandomValues(new Uint32Array(1))[0]|0});
   case"open":return send(i,{v:1,r:rv(q.ids)});
   case"seal":{const v=q.ids.map(id=>{const c=M.G.S.c[id];return c.k=="?"?M.sec[id]&&M.sec[id][0]:(c.tok?"*":"")+c.k});if(v.some(k=>!k))return send(i,{v:0});mix(v);const s={};q.ids.forEach((id,j)=>s[id]=[v[j],salt()]);Object.assign(M.sec,s);return send(i,{v:q.ids.map(id=>seal(s[id]))},{sec:s,p:q.p})}
-  case"show":return send(i,{v:1},{to:q.to,show:Object.fromEntries(q.ids.map(id=>[id,M.G.S.c[id].k=="?"?M.sec[id][0]:M.G.S.c[id].k]))});
+  case"show":return send(i,{v:1},{to:q.to,show:Object.fromEntries(q.ids.map(id=>[id,M.sec[id]||[M.G.S.c[id].k,""]]))});
   default:t.ask=q}}
  function sub(i,x){const t=M.T[i],r=MME.priv(M.G,t.sec,()=>MME.still(M.G.S,()=>t.it.next(x)));if(!r.done){t.ask=r.value;return}send(i,{v:r.value??null,r:t.q.rev?rv(t.q.rev(r.value)):[]})}
  M.reply=(i,x)=>{const t=M.T[i];if(!t||!t.ask||!MME.ok(t.ask,x))return false;if(t.q.t=="sub"){t.ask=null;sub(i,x)}else send(i,{v:x});M.work();return true};
  // Someone is gone: this phone answers for seat p, but without their cards: it plays only what is on the table.
  // What must be shown anyway comes from open(ids), which leaves a mark everyone can see.
  M.stand=(p,open)=>{L().forEach((q,i)=>{if(q.p!=p||q.any||M.T[i]||(M.A[M.n]||{})[slot(q)])return;M.T[i]={q,sec:{},st:1};
-  if(q.t=="open"){const n=M.n;open(q.ids.filter(id=>M.G.S.c[id].k=="?")).then(o=>{if(M.n==n)send(i,{v:1,r:Object.entries(o).map(([id,x])=>[+id,...x])});else 0}).catch(()=>{if(M.n==n)delete M.T[i]})}
+  if(q.t=="open"){const n=M.n;open(q.ids.filter(id=>M.G.S.c[id].k=="?")).then(o=>{if(M.n==n)send(i,{v:1,r:Object.entries(o).map(([id,x])=>[+id,...x])})}).catch(()=>{if(M.n==n)delete M.T[i]})}
   else if(q.t=="seal"||q.t=="show")send(i,{v:0});else{delete M.T[i];go(i,q,{});if(M.T[i])M.T[i].st=1}});M.work(()=>0)};
+ // f (the computer player) looks at question i with only the cards that may be known for that seat
+ M.ask=(i,f)=>MME.priv(M.G,Object.fromEntries(Object.entries(M.T[i].sec).filter(([id])=>M.G.S.c[id]&&M.G.S.c[id].p==M.T[i].q.p)),()=>f(M.G.S,M.T[i].ask));
  M.pump();return M}
-return{join,pack,seal,sha,slot}})();
+// V: the rules version. Raise it whenever an engine change could make an old match play out differently.
+return{V:1,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.16.0";
+const VER="0.17.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -878,8 +885,8 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 // signed-in player reads; 5 slots each, ids uid_1…uid_5), their makers' emails in /authors (only the owner
 // reads), players' cards the owner allows in decks in /pool, pictures and voice clips in /art.
 const FBC={key:"AIzaSyD-lovuRUYxEmazUN0xG_nsh4DewOIUncs",pid:"myth-and-metal",gid:"94480683543-j6q8j2291s8gbq2cl72pdl4edjjl6qil.apps.googleusercontent.com"},EMU=localStorage.getItem("mm.emu");
-const FB=EMU?{key:"demo",pid:"demo-mm",a:"http://127.0.0.1:9099/identitytoolkit.googleapis.com",s:"http://127.0.0.1:9099/securetoken.googleapis.com",d:"http://127.0.0.1:8080"}
- :FBC.key?{key:FBC.key,pid:FBC.pid,a:"https://identitytoolkit.googleapis.com",s:"https://securetoken.googleapis.com",d:"https://firestore.googleapis.com"}:null;
+const FB=EMU?{key:"demo",pid:"demo-mm",r:"http://127.0.0.1:9000",a:"http://127.0.0.1:9099/identitytoolkit.googleapis.com",s:"http://127.0.0.1:9099/securetoken.googleapis.com",d:"http://127.0.0.1:8080"}
+ :FBC.key?{key:FBC.key,pid:FBC.pid,r:"https://myth-and-metal-default-rtdb.firebaseio.com",a:"https://identitytoolkit.googleapis.com",s:"https://securetoken.googleapis.com",d:"https://firestore.googleapis.com"}:null;
 const AC={u:JSON.parse(localStorage.getItem("mm.auth")||"null"),tok:"",exp:0,adm:localStorage.getItem("mm.adm")=="1",name:""};
 const ERRS={EMAIL_EXISTS:"That email already has an account. Sign in instead.",INVALID_LOGIN_CREDENTIALS:"Wrong email or password.",EMAIL_NOT_FOUND:"No account with that email.",INVALID_PASSWORD:"Wrong email or password.",INVALID_EMAIL:"That doesn't look like an email address.",MISSING_PASSWORD:"Type a password.",TOO_MANY_ATTEMPTS_TRY_LATER:"Too many tries. Wait a few minutes and try again.",USER_DISABLED:"This account is switched off."};
 async function api(p,b){const r=await fetch(`${FB.a}/v1/${p}?key=${FB.key}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}),d=await r.json();
@@ -1681,7 +1688,7 @@ function bDraw(){if(!BV||!dCur())return;const d=dCur(),F=BF,f=SK[F.s][1];
  const D=Object.entries(d.c).filter(([k])=>BC[k]).map(([k,n])=>[BC[k],n]).sort((a,b)=>total(a[0])-total(b[0])||(a[0].name||"").localeCompare(b[0].name||""));
  $(P+"deck").innerHTML=(BC[d.g]?tile(BC[d.g],"d",1):"")+D.map(([c,n])=>tile(c,"d",n)).join("");
  $("bdn").textContent=d.n;const I=issues(d),n=body(d)+(BC[d.g]?1:0);$("bstat").textContent=`${n}/${DSZ}${I.length?" !":" ✓"}`;$("bstat").classList.toggle("ok",!I.length);
- const S=+localStorage.getItem("mm.seats")||4;$("bseat").innerHTML=`<i class="me"></i>`+"🤖".repeat(S-1);
+ const S=+localStorage.getItem("mm.seats")||4;bDrawSeat();
  $("bv_play").textContent=`${S} seats`;$("bv_deck").textContent=d.n;$("bv_find").textContent=`${SK[F.s][0]} ${F.d>0?"▲":"▼"}${F.q||F.f||F.t?" · filtered":""}`;
  if(DKM){$("dk_mode").textContent=S+" SEATS";$("dk_fac").textContent=F.f||"All";$("dk_type").textContent=F.t||"All";$("dk_sort").textContent=SK[F.s][0];$("dk_dir").textContent=F.d>0?"▲":"▼";
   if(document.activeElement!=$("dk_name"))$("dk_name").value=d.n;if(document.activeElement!=$("dk_q"))$("dk_q").value=F.q;const st=dStats(d);
@@ -1699,11 +1706,27 @@ function bTake(k){const d=dCur();if(d.g==k)d.g="";else if(d.c[k]>1)d.c[k]--;else
 function dStats(d){const B=[0,0,0,0,0,0,0];let res=0,n=0;for(const[k,v]of Object.entries(d.c)){const c=BC[k];if(!c)continue;B[Math.min(6,total(c))]+=v;n+=v;if(c.type=="Resource")res+=v}
  const mx=Math.max(1,...B),pc=n?Math.round(res/n*100):0;
  return{cv:`<div class="bcv">${B.map((v,i)=>`<div style="height:${v/mx*100}%"><b>${v||""}</b><i>${i==6?"6+":i}</i></div>`).join("")}</div>`,mt:`<div class="bmt"><div style="width:${pc}%"></div><i style="left:30%"></i><b>${pc}% Resource</b></div>`}}
+// online tables in the Play sheet: asked for every 8 s while it is open; at a table, the sheet shows who sits there
+let onT=0,onB=null;
+function bDrawSeat(){const L=ON.st(),n=L?Object.keys(L.P.p).length-1:0;$("bseat").innerHTML=`<i class="me"></i>`+`<i class="pl"></i>`.repeat(n)+"🤖".repeat((L?L.P.s:+localStorage.getItem("mm.seats")||4)-1-n)}
+const lobOn=()=>$("bsh").classList.contains("on")&&!!$("bsh").querySelector("#olx"),playOn=()=>$("bsh").classList.contains("on")&&!!$("bon");
+function bLob(){if(!BV)return;const s=ON.st();if(s){if(lobOn()||playOn()||!$("bsh").classList.contains("on")&&onB=="new"){onB=null;const m=lobOn()?$("bgm").textContent:"";sheet(SH.lob());$("bgm").textContent=m}}else{const m=ON.msg();if(m)bToast(m);if(lobOn())bPlay()}bDrawSeat()}
+const bPlay=()=>{sheet(ON.st()?SH.lob():SH.play());bTabs()};
+async function bTabs(){clearTimeout(onT);if(!playOn()||document.hidden)return;let h="";
+ if(!AC.u)h=`<p class="note">Sign in to play with others.</p>`;else try{const[L,m]=await Promise.all([ON.list(),ON.back()]);if(!playOn())return;
+  h=(m?`<button data-back="${esc(m)}" class="glow" style="width:100%;margin-bottom:6px">Go back to your online match</button>`:"")+`<button id="olh" style="width:100%;margin-bottom:6px">Host a table</button>`+(L.map(t=>`<div class="dl"><button data-join="${esc(t.t)}">${esc(t.nm)}'s table <i style="font-style:normal;color:var(--dim)">${t.s} seats</i></button></div>`).join("")||`<p class="note">No open tables right now. Host one and others can join.</p>`)}
+ catch(e){if(!playOn())return;h=`<p class="note">Can't reach the online tables right now.</p>`}
+ $("bon").innerHTML=h;onT=setTimeout(bTabs,8000)}
+// runs an online button: shows what went wrong in the sheet
+async function onDo(b,f){b.disabled=true;$("bgm").textContent="One moment…";try{await f();if($("bgm"))$("bgm").textContent=""}catch(e){if($("bgm"))$("bgm").textContent=e.st?"That didn't work. Check your connection and try again.":e.message}b.disabled=false}
+const bReady=()=>{const I=issues(dCur());if(I.length)throw new Error("Your deck isn't ready: "+I.join(", ")+".")};
 // sheets opened by the notes, the seats and the deck tag
 function sheet(h){$("bshc").innerHTML=h;$("bsh").classList.add("on")}
 const shut=()=>$("bsh").classList.remove("on");
 const SH={
- play:()=>{const S=+localStorage.getItem("mm.seats")||4;return`<h2>Play</h2><p class="note">Seats at the table. Computer players fill the empty ones; a player who joins takes a computer's seat before the game starts.</p><div class="row">${[2,3,4].map(n=>`<button data-seat="${n}" class="${n==S?"on":""}">${n} seats</button>`).join("")}</div>${TBL.saved()?`<button id="bcon" class="glow" style="width:100%;margin-bottom:6px">Continue your match</button>`:""}<button id="bgo" class="glow" style="width:100%">Start${TBL.saved()?" a new match":""}</button><p id="bgm" class="note"></p>`},
+ play:()=>{const S=+localStorage.getItem("mm.seats")||4;return`<h2>Play</h2><p class="note">Seats at the table. Computer players fill the empty ones; a player who joins takes a computer's seat before the game starts.</p><div class="row">${[2,3,4].map(n=>`<button data-seat="${n}" class="${n==S?"on":""}">${n} seats</button>`).join("")}</div>${TBL.saved()?`<button id="bcon" class="glow" style="width:100%;margin-bottom:6px">Continue your match</button>`:""}<button id="bgo" class="glow" style="width:100%">Start${TBL.saved()?" a new match":""}</button><p id="bgm" class="note"></p>${FB?`<h2>Online</h2><div id="bon"><p class="note">Looking for tables…</p></div>`:""}`},
+ lob:()=>{const L=ON.st(),P=L.P;return`<h2>${L.host?"Your table":esc(P.p.p0.n)+"'s table"}</h2>${Array.from({length:P.s},(_,i)=>{const x=P.p["p"+i];return`<div class="dl"><span>${x?`<span style="color:${L.away(x.u)?"#b99a5a":"#46e06a"}">●</span> ${esc(x.n)}${x.u==AC.u.uid?" (you)":L.away(x.u)?" (away)":""}`:"🤖 Computer player"}</span>${x&&i&&L.host?`<button data-off="${i}" style="margin-left:auto" aria-label="Take ${esc(x.n)} off the table">✕</button>`:""}</div>`}).join("")}
+  <p class="note">${L.host?"Your table shows up under Play for every signed-in player. Computer players take the seats that are empty when you start.":"The host starts the match."} You play with the deck you had when you sat down.</p>${L.host?`<button id="olgo" class="glow" style="width:100%;margin-bottom:6px">Start the match</button>`:""}<button id="olx" style="width:100%">${L.host?"Close the table":"Leave the table"}</button><p id="bgm" class="note"></p>`},
  deck:()=>{const L=Object.entries(DK.d).sort((a,b)=>b[1].u-a[1].u);return`<h2>Deck</h2><label>Name<input id="bdname" maxlength="30" value="${esc(dCur().n)}"></label><p class="note">Changes save by themselves.</p>
   <h2>Your decks</h2>${L.map(([id,d])=>`<div class="dl"><button data-load="${id}" class="${id==DK.cur?"on":""}">${esc(d.n)} <i style="font-style:normal;color:var(--dim)">${body(d)+(d.g?1:0)}/${DSZ}</i></button><button data-dd="${id}" aria-label="Delete ${esc(d.n)}">✕</button></div>`).join("")}<button id="bdnew" style="width:100%;margin-top:6px">+ New deck</button>`},
  find:()=>`<h2>Find</h2><input id="bfq" placeholder="Search name…" value="${esc(BF.q)}" autocomplete="off"><div class="row" style="margin-top:8px">${sel("bff",[["","All factions"],...FACT],BF.f)}${sel("bft",[["","All types"],...TYPES],BF.t)}</div>
@@ -1711,11 +1734,13 @@ const SH={
  seat:()=>{const S=+localStorage.getItem("mm.seats")||4;return`<h2>Players</h2><div class="dl"><span style="color:#46e06a">●</span> ${esc(AC.name||"You")} (you)</div>${"<div class='dl'>🤖 Computer player</div>".repeat(S-1)}<p class="note">Change the number of seats on the Play note.</p>`},
  stat:()=>{const d=dCur(),I=issues(d),S=dStats(d);return`<h2>${esc(d.n)}</h2>${I.length?`<p style="color:#ffb46a;margin:0 0 8px">${I.map(esc).join("<br>")}</p>`:`<p style="color:#9fe08a;margin:0 0 8px">Ready to play.</p>`}
   <h2>Cost curve</h2>${S.cv}<h2>Resources</h2>${S.mt}<p class="note">The line marks about 30%, a good share of Resource cards.</p>`}};
-$("bst").addEventListener("click",e=>{const n=e.target.closest(".bn");if(n)return sheet(SH[n.dataset.n]());
- if(e.target.closest("#bseat"))return sheet(SH.seat());if(e.target.closest("#bstat"))return sheet(SH.stat());if(e.target.closest("#bmenu"))return location.hash="";
+$("bst").addEventListener("click",e=>{const n=e.target.closest(".bn");if(n)return n.dataset.n=="play"?bPlay():sheet(SH[n.dataset.n]());
+ if(e.target.closest("#bseat"))return ON.st()?bPlay():sheet(SH.seat());if(e.target.closest("#bstat"))return sheet(SH.stat());if(e.target.closest("#bmenu"))return location.hash="";
  if(e.target.id=="bshx"||e.target.id=="bsh")return shut();if(e.target.id=="dk_menu")return location.hash="";
  const k=e.target.closest(".dkn,#dk_dir");if(k)return dkNote(k.dataset.d||"dir");const b=e.target.closest("#bshc button,#dk_sv button");if(!b)return;const x=b.dataset;
- if(x.seat){localStorage.setItem("mm.seats",x.seat);sheet(SH.play());bDraw()}
+ if(x.seat){localStorage.setItem("mm.seats",x.seat);bPlay();bDraw()}
+ else if(b.id=="olh")onDo(b,async()=>{bReady();onB="new";await ON.host(+localStorage.getItem("mm.seats")||4)});else if(x.join)onDo(b,async()=>{bReady();onB="new";await ON.join(x.join)});
+ else if(x.back)ON.rejoin(x.back);else if(x.off)onDo(b,()=>ON.drop(x.off));else if(b.id=="olgo")onDo(b,()=>ON.start());else if(b.id=="olx")onDo(b,async()=>{await ON.leave();bPlay();bDrawSeat()})
  else if(b.id=="bgo")$("bgm").textContent=bStart();else if(b.id=="bcon")location.hash="table";
  else if(x.load){DK.cur=x.load;dFix(dCur());dSave();if(!DKM)sheet(SH.deck());bDraw()}
  else if(x.dd){const d=DK.d[x.dd];ask(`Delete the deck "${d.n}"? This can't be undone.`,{y:"Delete",red:1,f:()=>{delete DK.d[x.dd];DK.x.push(x.dd);if(DK.cur==x.dd){const ids=Object.keys(DK.d);if(ids.length)DK.cur=ids[0];else dNew()}dSave();dFlush();if(!DKM)sheet(SH.deck());bDraw()}})}
@@ -1725,7 +1750,7 @@ function bStart(){const I=issues(dCur());if(I.length)return"Your deck isn't read
 // the 8 notes of the computer layout: tap cycles a value or does the action
 const cyc=(a,v)=>a[(a.indexOf(v)+1)%a.length];
 async function dkNote(n){const S=+localStorage.getItem("mm.seats")||4;
- if(n=="start"){if(TBL.saved())return sheet(SH.play());const t=bStart();return t&&bToast(t)}if(n=="mode")localStorage.setItem("mm.seats",S%4+2);else if(n=="fac")BF.f=cyc(["",...FACT],BF.f);else if(n=="type")BF.t=cyc(["",...TYPES],BF.t);
+ if(n=="start")return bPlay();if(n=="mode")localStorage.setItem("mm.seats",S%4+2);else if(n=="fac")BF.f=cyc(["",...FACT],BF.f);else if(n=="type")BF.t=cyc(["",...TYPES],BF.t);
  else if(n=="sort")BF.s=cyc(Object.keys(SK),BF.s);else if(n=="dir")BF.d=-BF.d;else if(n=="new")dNew();else if(n=="load")return sheet(SH.deck());
  else if(n=="save"){clearTimeout(dT);await dFlush();const I=issues(dCur());return bToast((FB&&AC.u&&!dCur().pend?"Saved":"Saved on this device")+(I.length?". Not complete yet: "+I.join(", "):""))}bDraw()}
 $("bst").addEventListener("input",e=>{const t=e.target;if(t.id=="dk_name"){dCur().n=t.value.trim()||"New Deck";dChanged();bDraw()}else if(t.id=="dk_q"){BF.q=t.value.trim().toLowerCase();bDraw()}
@@ -1752,7 +1777,7 @@ async function bBig(c){if(!c)return;const tk=C.filter(t=>t.tok&&!t.del&&JSON.str
 // open and close: nothing runs while the Binder is hidden
 function bOpen(){if(BV)return;BV=1;bLay();LOADED.then(()=>{if(!BV)return;dLoad();bCards();dFix(dCur());bDraw();dSync()});
  bHintT=setInterval(()=>{$("bhint").classList.add("on");setTimeout(()=>$("bhint").classList.remove("on"),3500)},20000);setTimeout(()=>{if(BV)$("bhint").classList.add("on");setTimeout(()=>$("bhint").classList.remove("on"),3500)},1500)}
-function bClose(){if(!BV)return;BV=0;clearInterval(bHintT);shut();$("bpv").classList.remove("on");$("dk_hov").classList.remove("on")}
+function bClose(){if(!BV)return;BV=0;clearInterval(bHintT);clearTimeout(onT);if(location.hash!="#table"&&ON.st())ON.leave();shut();$("bpv").classList.remove("on");$("dk_hov").classList.remove("on")}
 addEventListener("resize",()=>{if(BV)bLay()});
 $("gobind").onclick=()=>location.hash="binder";
 
@@ -1793,18 +1818,114 @@ return(S,a)=>MME.still(S,()=>{const p=a.p,P=S.p[p],c=id=>S.c[id],k=id=>MME.card(
  if(a.t=="pick")return idx(best(o,sc));
  const r=o.map((x,i)=>i).sort((x,y)=>sc(o[y])-sc(o[x]));return r.filter((i,j)=>j<(a.min||0)||j<a.max&&sc(o[i])>0)})})();/*}BR*/
 
+// ---------- online tables (Firebase Realtime Database over REST; rules in database.rules.json) ----------
+// /ix/{table} = the list: {h host uid, nm, s seats, st 0 open / 1 started, v rules version, u time}. /me/{uid} = the table I play at.
+// /t/{table}: cs = the host's cards as text; sec/p{seat}/c{card} = [name, salt], only that seat's player may read it;
+//  pv/{uid}/s{step} = cards shown to one player; pub (everyone signed in): h, s, v, sig, ts, p/p{seat} = {u, n, g General, com seals},
+//  cl = no more joining, go = {seed, c: the computers' seats}, on/{uid} = {t last seen, h 1 when their screen is off},
+//  log/s{step}/{slot} = {u, j answer} (written once), rq/p{seat}/c{card} = who asked for a missing player's card.
+// The host plays for the computer seats; if the host is gone, the first player who is here does.
+const ON=(()=>{
+const HB=15000,OFFS=28000,GONE=60000,DAY=864e5;
+let tid="",P=null,es=null,hb=0,tk=0,gen=0,M=null,my=[],cs=null,off=0,view=0,at=0,atN=-1,sat={},busy={},ev=[],rt=0,tab=0,flash="",looked={},cards=null;
+const uid=()=>AC.u.uid,now=()=>Date.now()+off,E=(t,st)=>Object.assign(new Error(t),{st});
+async function db(m,p,b,o){const r=await fetch(`${FB.r}/${p}.json?auth=${await token()}${EMU?"&ns=demo-mm-default-rtdb":""}`,{method:m,body:b===undefined?undefined:JSON.stringify(b),...o});if(!r.ok)throw E("db "+r.status,r.status);return r.json()}
+const no=e=>e.st==401||e.st==403,NOW={".sv":"timestamp"};
+const seatU=p=>P.p&&P.p["p"+p]?P.p["p"+p].u:"",mine=()=>{for(let p=0;p<P.s;p++)if(seatU(p)==uid())return p;return-1};
+// luck for seat p's deck comes from the first other player who is here (from p only when nobody else is)
+const luck=p=>{for(let i=0;i<P.s;i++)if(i!=p&&seatU(i)&&!away(seatU(i)))return seatU(i)==uid();return p==my[0]};
+const seen=u=>(P.on&&P.on[u])||{t:0},away=u=>u!=uid()&&(!!seen(u).h||seen(u).t<now()-OFFS),gone=u=>u!=uid()&&seen(u).t<now()-GONE-3000;
+const boss=()=>{if(!gone(P.h))return P.h;for(let p=0;p<P.s;p++)if(seatU(p)&&!gone(seatU(p)))return seatU(p);return uid()};
+// ---- the list, hosting, joining ----
+async function list(){if(!off){const t0=Date.now();off=await db("PUT","clk/"+uid(),NOW)-(t0+Date.now())/2}const L=await db("GET","ix")||{},o=[];for(const[t,x]of Object.entries(L)){if(x.u<now()-3*DAY)db("DELETE","t/"+t).then(()=>db("DELETE","ix/"+t)).catch(()=>{});else if(!x.st&&x.u>now()-45000&&x.h!=uid())o.push({t,...x})}return o.sort((a,b)=>b.u-a.u)}
+const back=()=>db("GET","me/"+uid());
+const sit=(p,deck)=>{const sec=MNT.pack(deck,p);return[{u:uid(),n:AC.name||"Player",g:deck[0],com:Object.values(sec).map(MNT.seal)},Object.fromEntries(Object.entries(sec).map(([k,v])=>["c"+k,v]))]};
+async function host(n){await leave();const L=TBL.load(),t=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>"abcdefghijklmnopqrstuvwxyz012345"[b&31]).join("");cs=JSON.stringify(L);
+ const[me,sec]=sit(0,TBL.deckL());await db("PUT","t/"+t,{cs,pub:{h:uid(),s:n,v:MNT.V,sig:TBL.sig(),ts:NOW,p:{p0:me}}});await db("PUT",`t/${t}/sec/p0`,sec);await ix(t,n,0);enter(t)}
+const ix=(t,n,st)=>db("PUT","ix/"+t,{h:uid(),nm:AC.name||"Player",s:n,st,v:MNT.V,u:NOW});
+async function join(t){await leave();TBL.load();const p=await db("GET",`t/${t}/pub`);if(!p||p.cl)throw E("That table is gone.");
+ if(p.v!=MNT.V||p.sig!=TBL.sig())throw E("You and the host have different versions of the game's cards. Both of you: reload the page, then try again.");
+ for(let i=1;i<p.s;i++){if(p.p["p"+i]&&p.p["p"+i].u!=uid())continue;const[me,sec]=sit(i,TBL.deckL());try{await db("PUT",`t/${t}/pub/p/p${i}`,me)}catch(e){if(no(e))continue;throw e}await db("PUT",`t/${t}/sec/p${i}`,sec);cs=null;return enter(t)}
+ throw E("That table is full.")}
+async function leave(){const t=tid,q=P;stop();tid="";P=null;if(!t||!q||q.go)return;if(q.h==uid()){await db("DELETE","ix/"+t).catch(()=>{});await db("DELETE","t/"+t).catch(()=>{})}else for(let i=1;i<q.s;i++)if(q.p&&q.p["p"+i]&&q.p["p"+i].u==uid())await db("DELETE",`t/${t}/pub/p/p${i}`).catch(()=>{})}
+// The host starts: nobody can join any more, players whose phone is gone lose their seat, computers get the empty ones.
+async function start(){const t=tid;await db("PUT",`t/${t}/pub/cl`,1);const p=await db("GET",`t/${t}/pub/p`),c={},emp=[];for(let i=1;i<P.s;i++)if(!p["p"+i])emp.push(i);
+ for(const i of emp){const[x,sec]=sit(i,TBL.cDeck());x.n=TBL.cName(emp.indexOf(i)+1,emp.length);x.u="";c["p"+i]=x;await db("PUT",`t/${t}/sec/p${i}`,sec)}
+ await db("PUT",`t/${t}/pub/go`,{seed:crypto.getRandomValues(new Uint32Array(1))[0],...(emp.length?{c}:{})});ix(t,P.s,1).catch(()=>{})}
+const drop=p=>db("DELETE",`t/${tid}/pub/p/p${p}`);
+// ---- the connection: one stream for the table's public part ----
+function enter(t){tid=t;P=null;M=null;sat={};flash="";conn()}
+const beat=async h=>{const t=tid;if(!t)return;const t0=Date.now(),x=await db("PUT",`t/${t}/pub/on/${uid()}`,{t:NOW,h:h?1:0},h?{keepalive:true}:undefined);if(x&&x.t>1e12)off=x.t-(t0+Date.now())/2;if(P&&!P.go&&P.h==uid()&&!h)ix(t,P.s,0).catch(()=>{})};
+function stop(){gen++;if(es)es.close();es=null;clearInterval(hb);clearInterval(tk);clearTimeout(rt);hb=tk=0;M=null}
+async function conn(){stop();if(!tid||document.hidden)return;const g=gen,re=()=>{if(g==gen){if(es)es.close();clearTimeout(rt);rt=setTimeout(conn,2500)}};P=null;
+ try{await beat().catch(e=>{if(!no(e))throw e});const u=`${FB.r}/t/${tid}/pub.json?auth=${await token()}${EMU?"&ns=demo-mm-default-rtdb":""}`;if(g!=gen)return;es=new EventSource(u)}catch(e){return re()}
+ const set=(path,v)=>{const K=path.split("/").filter(Boolean);if(!K.length)return P=v;let o=P=P||{};for(const k of K.slice(0,-1))o=o[k]=o[k]||{};const k=K[K.length-1];if(v==null)delete o[k];else o[k]=v;if(M&&K[0]=="log")for(const s of Object.keys(P.log[K[1]]||{}))M&&M.recv(+K[1].slice(1),s,JSON.parse(P.log[K[1]][s].j))};
+ const got=e=>{if(g!=gen)return;const d=JSON.parse(e.data),had=!!P,ks=e.type=="patch"?Object.entries(d.data).map(([k,v])=>[d.path+"/"+k,v]):[[d.path,d.data]];for(const[p,v]of ks)set(p,v);if(!P)return lost(had?"The host closed the table.":"That table is gone.");if(P.h==null||!had&&!P.s)return;
+  if(ks.some(([p])=>/^\/*(p|cl|go)?(\/|$)/.test(p)))lobby();spy()};
+ es.addEventListener("put",got);es.addEventListener("patch",got);es.addEventListener("auth_revoked",re);es.addEventListener("cancel",re);es.onerror=re;
+ hb=setInterval(()=>beat().catch(()=>{}),HB);tk=setInterval(tick,2000)}
+function lost(t){stop();tid="";P=null;if(tab){quit();localStorage.removeItem("mm.on");TBL.wait(t)}else{flash=t;bLob()}}
+function lobby(){if(P.go){const p=mine();if(p<0)return lost("The match started without you.");if(!M&&!busy[gen]){busy[gen]=1;begin(gen,p).catch(()=>{if(es)es.onerror()}).finally(()=>delete busy[gen])}if(!tab){db("PUT","me/"+uid(),tid).catch(()=>{});localStorage.setItem("mm.on",tid);if(BV)location.hash="table"}}else if(mine()<0)lost("The host took you off the table.");else bLob()}
+// ---- the match ----
+const answers=()=>{const A={};for(const[n,o]of Object.entries(P.log||{}))for(const[s,x]of Object.entries(o))(A[+n.slice(1)]=A[+n.slice(1)]||{})[s]=JSON.parse(x.j);return A};
+async function begin(g,p){const t=tid;if(P.v!=MNT.V)return lost("The game was updated since this match started, so it can't go on.");my=[p];if(boss()==uid())for(let i=0;i<P.s;i++)if(!seatU(i))my.push(i);
+ if(!cs)cs=await db("GET",`t/${t}/cs`);cards=JSON.parse(cs);looked={};spy(1);const S=await Promise.all(my.map(i=>db("GET",`t/${t}/sec/p${i}`))),pv=await db("GET",`t/${t}/pv/${uid()}`)||{};if(g!=gen)return;
+ const nk=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[+k.slice(1),v])),pl=Array.from({length:P.s},(_,i)=>P.p["p"+i]||P.go.c["p"+i]);
+ view=0;ev=[];const io={luck,saw:Object.fromEntries(Object.entries(pv).map(([k,v])=>[+k.slice(1),nk(v)])),shown:n=>db("GET",`t/${t}/pv/${uid()}/s${n}`).then(nk),
+  send:(n,s,x,ex)=>say(g,n,s,x,ex),fed:()=>{if(M&&g==gen)later()}};
+ const m=MNT.join(cards,{seed:P.go.seed,pl:pl.map(x=>({n:x.n,g:x.g,com:x.com}))},p,my,Object.assign({},...S.map(nk)),io,answers());if(g!=gen)return;
+ m.G.ev=[];M=m;for(const[n,o]of Object.entries(P.log||{}))for(const[s,x]of Object.entries(o))M.recv(+n.slice(1),s,JSON.parse(x.j));later()}
+// one answer goes to the table; whoever writes first counts
+async function say(g,n,s,x,ex){const u={[`pub/log/s${n}/${s}`]:{u:uid(),j:JSON.stringify(x)}};if(ex&&ex.sec)for(const[id,v]of Object.entries(ex.sec))u[`sec/p${ex.p}/c${id}`]=v;
+ if(ex&&ex.show&&seatU(ex.to))u[`pv/${seatU(ex.to)}/s${n}`]=Object.fromEntries(Object.entries(ex.show).map(([k,v])=>["c"+k,v]));
+ for(let k=0;g==gen;k++){try{await db("PATCH","t/"+tid,u);if(g==gen&&M)M.recv(n,s,x);return}catch(e){if(g!=gen)return;if(no(e)){const o=await db("GET",`t/${tid}/pub/log/s${n}/${s}`).catch(()=>null);if(g!=gen)return;if(o&&(o.j==JSON.stringify(x)||!(ex&&ex.sec))){if(M)M.recv(n,s,JSON.parse(o.j));return}if(o||k>2)return conn()}await new Promise(r=>setTimeout(r,1500))}}}
+let lt=0;const later=()=>{clearTimeout(lt);lt=setTimeout(()=>{if(M){show();robot()}},0)};
+// the answers this phone gives for computers and for missing players
+let bt=0;function robot(){clearTimeout(bt);if(!M||M.G.S.end)return;const q=M.qs.find(q=>q.p!=my[0]);if(!q)return;const g=gen,n=M.n,me=M.G.S.p[my[0]];
+ bt=setTimeout(()=>{if(g!=gen||!M||M.n!=n)return;const x=M.qs.find(y=>y.i==q.i),u=seatU(q.p);if(u&&!gone(u)){delete M.T[q.i];M.work()}else if(x)M.reply(x.i,M.ask(x.i,brain));robot()},(q.ask.q=="Your move"?850:q.ask.q=="Block this attacker?"?700:450)*(me.out?.3:1))}
+const waits=()=>{if(!M||!M.G.ask)return[];const o=M.A[M.n]||{};return(M.G.ask.m||[M.G.ask]).filter(q=>!o[MNT.slot(q)])};
+const stand=p=>async ids=>{const o={};for(const id of ids){await db("PUT",`t/${tid}/pub/rq/p${p}/c${id}`,uid()).catch(()=>{});o[id]=await db("GET",`t/${tid}/sec/p${p}/c${id}`)}return o};
+// every 2 s: who is gone, who plays for whom
+function tick(){if(!P)return;if(!M||!P.go)return bLob();if(M.bad){const t=tid;stop();tid=t;return TBL.wait("This match can't go on: a phone sent something that doesn't fit the match.")}
+ if(M.n!=atN){atN=M.n;const w=waits().filter(q=>!q.any).map(q=>q.p).join();if(w!=at.w||!w)at={w,t:Date.now()}}
+ const b=boss()==uid();if(b!=(my.length>1)&&Array.from({length:P.s},(_,i)=>i).some(i=>!seatU(i)))return conn();
+ for(const p in sat)if(!away(seatU(p)))delete sat[p];M.work();
+ if(b)for(const q of waits()){const u=q.any?"":seatU(q.p);if(!u||u==uid()||!gone(u))continue;if(!sat[q.p]&&Date.now()-at.t<GONE)continue;sat[q.p]=1;M.stand(q.p,stand(q.p));robot()}
+ const n=note();if(view&&n!=view.note){view.note=n;show()}}
+// did somebody else give this seat's last answer?
+const cov=p=>{for(let n=M.n-1;n>=0;n--){const x=((P.log||{})["s"+n]||{})["p"+p];if(x)return x.u!=seatU(p)}return false};
+function note(){const w=waits().filter(q=>!q.any&&seatU(q.p)&&away(seatU(q.p)));if(!w.length)return"";const n=M.G.S.p[w[0].p].n;return sat[w[0].p]||cov(w[0].p)?`The computer is playing for ${n}.`:`Waiting for ${n} to come back.`}
+// somebody asked for a missing player's card the match didn't call for
+function spy(old){if(!P.rq)return;for(const[s,o]of Object.entries(P.rq))for(const[c,u]of Object.entries(o)){const k=s+c,g=gen,id=+c.slice(1),p=+s.slice(1);if(looked[k])continue;looked[k]=1;if(old||u==uid())continue;
+ setTimeout(()=>{if(g!=gen||!M||M.G.S.c[id].k!="?"||waits().some(q=>q.t=="open"&&q.ids.includes(id)))return;const w=Object.values(P.p).find(x=>x.u==u);TBL.tell(`${w?w.n:"Someone"} looked at one of ${M.G.S.p[p].n}'s hidden cards.`)},6000)}}
+// ---- what this phone may see: a copy of the match with its own cards filled in ----
+function show(){if(!M||!tab)return;const S=JSON.parse(JSON.stringify(M.G.S)),p=my[0];for(const id in M.sec){const c=S.c[id],o=M.G.S.c[id];if(!c||c.k!="?"||my.includes(o.o)&&o.o!=p&&!Object.values(M.saw).some(w=>w[id]))continue;const k=M.sec[id][0];c.k=k.replace("*","");if(k[0]=="*")c.tok=1}
+ const q=M.qs.find(q=>q.p==p),w=waits(),x=w.find(q=>q.p!=p&&!q.any)||w[0],e=M.G.ev.splice(0);view={id:tid,on:1,S,ev:e,mp:{},log:[],qi:q&&q.i,note:note(),ask:M.G.S.end?null:q?q.ask:{p:x&&!x.any&&x.p!=p?x.p:M.G.S.a??0,q:S.a===(x&&x.p)&&!S.war&&!S.st.length?"Your move":"",w:1}};
+ if(view.ask&&view.ask.w&&view.ask.p==p)view.ask.p=-1;TBL.net(view,p,cards,[...new Set(Object.values(M.sec).map(x=>x[0]))])}
+function reply(x){if(!M||!view||view.qi==null)return false;const ok=M.reply(view.qi,x);if(ok){const q=M.qs.find(q=>q.p==my[0]);if(q){view.ask=q.ask;view.qi=q.i}else{view.ask={p:-1,q:"",w:1};view.qi=null}robot()}return ok}
+// the table screen opens and closes; the lobby lives while the Binder is open
+const here=()=>!!(tid&&(P&&P.go||localStorage.getItem("mm.on"))||localStorage.getItem("mm.on")&&AC.u&&FB);
+function open_(){tab=1;if(M){show();return}TBL.wait("Getting to the table…");if(!tid||!es){enter(tid||localStorage.getItem("mm.on"))}}
+function hide(){if(!tab)return;tab=0;view=0;localStorage.removeItem("mm.on");beat(1).catch(()=>{});stop();tid="";P=null}
+function quit(){db("DELETE","me/"+uid()).catch(()=>{})}
+const rejoin=t=>{localStorage.setItem("mm.on",t);location.hash="table"};
+document.addEventListener("visibilitychange",()=>{if(!tid)return;if(document.hidden){beat(1).catch(()=>{});stop()}else conn()});
+return{list,back,host,join,leave,start,drop,rejoin,reply,quit,hide,here,show:open_,st:()=>tid&&P&&!P.go?{P,host:P.h==uid(),away}:null,in:()=>!!tid,msg:()=>{const f=flash;flash="";return f},dbg:()=>({M,P,tid,my,sat})}})();
+
 // ---------- the table: a match against computer players (phone layout; a computer shows it in the middle of the window for now) ----------
 // The engine's open question (G.ask) decides everything: draw() shows the table, askUI() shows a question about it,
 // put() answers. Nothing runs while the table is closed or the page is hidden.
 const TBL=(()=>{
-let G=null,cfg=null,BK={},sig=0,me=0,V=1,on=0,tm=0,at=null,war=null,aim=null,pk=null,peek=0,looks=[],lines=[],last=null,fl=[],B={},big0=0,dg=null,drp=null;
+let G=null,cfg=null,BK={},sig=0,me=0,V=1,on=0,tm=0,at=null,war=null,aim=null,pk=null,peek=0,looks=[],lines=[],last=null,fl=[],B={},big0=0,dg=null,drp=null,pop=null;
 const KEY="mm.game",cc=id=>G.S.c[id],K=id=>BK[cc(id).k],nm=p=>p==me?"You":G.S.p[p].n,cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
 const sv=(p,v,o)=>nm(p)+" "+(p==me?v:o||v+"s"),hid=id=>{const c=cc(id);return c.p!=me&&(c.fd||c.z=="hand"||c.z=="prison"||c.z=="deck")},isStory=c=>c.type=="Story"||c.type=="Event";
 const btn=(r,l,f,c,dis)=>`<button data-b="${r}:${B[r].push(f)-1}" class="${c||""}"${dis?" disabled":""}>${l}</button>`;
 const thumb=k=>TH[k]?`<img src="${TH[k].u}" alt="">`:`<span>${esc(BK[k].name||"")}</span>`;
 // ---- starting, saving, resuming ----
+const SGF=["name","type","subtype","faction","rarity","tok","cost","produces","atk","def","armor","structure_def","weapon_atk_bonus","equip_def_bonus","keywords","abilities"];
 function load(){bCards();const L=[...Object.values(BC),...C.filter(c=>c.tok&&!c.del&&!c.by)];BK=Object.fromEntries(L.map(c=>[c.k,c]));
- sig=hsh(JSON.stringify(L,(k,v)=>k=="pend"||k=="u"?undefined:v));return L}
+ L.sort((a,b)=>a.k<b.k?-1:1);
+ sig=hsh(MNT.V+JSON.stringify(L.map(c=>["k",...SGF].map(f=>c[f]||0)),(k,v)=>v&&typeof v=="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort((a,b)=>a[0]<b[0]?-1:1)):v));return L}
 const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){}};
 const save=()=>localStorage.setItem(KEY,JSON.stringify({sig,cfg,log:G.log}));
 // a computer's deck: one material, the cards that need nothing else, copies within the limits
@@ -1813,25 +1934,32 @@ function cDeck(){const all=Object.values(BC).filter(c=>lim(c)),rs=a=>a[Math.floo
  const fill=(L,to)=>{for(let g=0;d.length<to&&g<900&&L.length;g++){const c=rs(L);if((n[c.k]||0)<lim(c)){n[c.k]=(n[c.k]||0)+1;d.push(c.k)}}};
  const ok=all.filter(c=>c.type!="General"&&c.type!="Resource"&&[...mats(c)].every(k=>k==M));
  fill(res.filter(c=>(c.produces||[]).some(k=>k==M||k=="JEWEL")),16);fill(ok.filter(c=>c.type=="Unit"),38);fill(ok,DSZ);fill(all.filter(c=>c.type!="General"),DSZ);return d}
-function start(n){const L=load(),d=dCur();me=0;
- cfg={seed:Math.floor(Math.random()*4294967296),pl:[{n:AC.name||"You",deck:[d.g,...Object.entries(d.c).flatMap(([k,v])=>Array(v).fill(k))]},...Array.from({length:n-1},(_,i)=>({n:n>2?"Computer "+(i+1):"Computer",deck:cDeck()}))]};
+const cName=(i,n)=>n>1?"Computer "+i:"Computer";
+const deckL=()=>{const d=dCur();return[d.g,...Object.entries(d.c).flatMap(([k,v])=>Array(v).fill(k))]};
+function start(n){const L=load();me=0;
+ cfg={seed:Math.floor(Math.random()*4294967296),pl:[{n:AC.name||"You",deck:deckL()},...Array.from({length:n-1},(_,i)=>({n:cName(i+1,n-1),deck:cDeck()}))]};
  G=MME.start(L,cfg);reset();save()}
 function resume(){const g=saved();if(!g)return 0;const L=load();if(g.sig!=sig)return localStorage.removeItem(KEY),0;
  cfg=g.cfg;G=MME.start(L,cfg);for(const[p,x]of g.log)if(!MME.act(G,p,x)){G=null;localStorage.removeItem(KEY);return 0}reset();G.ev=[];return 1}
 function reset(){V=G.S.a!=null&&G.S.a!=me?G.S.a:G.S.p.findIndex((P,i)=>i!=me&&!P.out);if(V<0)V=1;at=war=aim=pk=last=null;peek=0;looks=[];lines=[];fl=[]}
-function open(){if(on)return;on=1;LOADED.then(()=>{if(!on)return;if(!G&&!resume()){location.hash="binder";return}thRun();next()})}
-function close(){if(!on)return;on=0;clearTimeout(tm);tm=0;$("t_big").classList.remove("on")}
+const tell=t=>{say1(esc(t));if(!dg)draw()};
+function open(){if(on)return;on=1;LOADED.then(()=>{if(!on)return;if(ON.here())return ON.show();if(G&&G.on)G=null;if(!G&&!resume()){location.hash="binder";return}thRun();next()})}
+// an online match (ON) hands over what this phone may see: g = {on:1, S, ask, ev, mp, log}
+function net(g,p,cards,deck){if(!on)return;const n=!G||!G.on||G.id!=g.id;if(n){me=p;cfg={pl:g.S.p.map(()=>({deck}))};BK=Object.fromEntries(cards.map(c=>[c.k,c]));BK["?"]={k:"?",name:"a card",type:"?"};thRun()}
+ G=g;if(n)reset();news();if(!dg)next()}
+function wait(t){if(on)panel(()=>`<div class="tend"><b>${esc(t)}</b></div><footer>${pb("Back to the Binder",()=>location.hash="binder","go")}</footer>`)}
+function close(){if(!on)return;on=0;ON.hide();clearTimeout(tm);tm=0;$("t_big").classList.remove("on")}
 // pictures this match needs first
 const pics=()=>{const u=new Set(cfg.pl[me].deck);return Object.values(BK).sort((a,b)=>u.has(b.k)-u.has(a.k))};
 // ---- the loop ----
 function next(){clearTimeout(tm);tm=0;if(!on||document.hidden||!G)return;
- if(looks.length){draw();const l=looks[0];return view(l.t,l.ids,()=>{looks.shift();next()})}
+ if(looks.length){draw();const l=looks[0];return view(l.t,l.ids,()=>{looks.shift();next()},l.k)}
  const a=G.ask;if(!a){draw();return over()}
  const L=a.m?a.m.filter((q,i)=>G.mp[i]==null):[a],m=L.find(q=>q.p==me),c=L.find(q=>q.p!=me);
  if(m){const x=auto(m);if(x!=null)return put(me,x)}
  draw();if(m)askUI(m);else panel();
- if(c)tm=setTimeout(()=>put(c.p,brain(G.S,c)),a.m?30:(c.q=="Your move"?850:c.q=="Block this attacker?"?700:450)*(G.S.p[me].out?.3:1))}
-function put(p,x){if(!MME.act(G,p,x))return next();if(p==me){peek=0;pk=null}save();news();next()}
+ if(c&&!G.on)tm=setTimeout(()=>put(c.p,brain(G.S,c)),a.m?30:(c.q=="Your move"?850:c.q=="Block this attacker?"?700:450)*(G.S.p[me].out?.3:1))}
+function put(p,x){if(G.on){if(ON.reply(x)){peek=0;pk=null}return next()}if(!MME.act(G,p,x))return next();if(p==me){peek=0;pk=null}save();news();next()}
 // answers already given by what you did on the table: the attackers you picked, the card you dropped on
 function auto(a){if(a.q=="Pick your attackers"&&war){const x=a.o.map((o,i)=>war.includes(o.id)?i:-1).filter(i=>i>=0);war=null;if(x.length)return x}
  if(aim!=null&&a.o&&a.q!="Respond?"&&a.q!="Choose X"){const i=a.o.findIndex(o=>o.id==aim);if(i>=0&&(a.t=="pick"||a.max==1)){aim=null;return a.t=="pick"?i:[i]}if(a.q=="Your move")aim=null}}
@@ -1850,7 +1978,7 @@ function news(){const n=id=>esc(K(id).name),q=G.ev;G.ev=[];for(const e of q){con
  case"negate":say1(n(e.id)+" is stopped.");break;case"DECK_EMPTY":say1(`${esc(p==me?"Your":nm(p)+"'s")} deck is empty. The Prison becomes the deck.`);break;
  case"vp":if(e.n)say1(`${s("get")} ${e.n} victory point${e.n==1?"":"s"}.`);break;case"out":say1(p==me?"You are out of the game.":esc(nm(p))+" is out of the game.");if(p==V){const i=G.S.p.findIndex((P,i)=>i!=me&&!P.out);if(i>=0)V=i}break;
  case"REVEALED":if(p!=me){last=e.id;say1(`${s("reveal")} ${n(e.id)}.`)}break;
- case"look":if(p==me&&e.ids.length)looks.push({t:e.q==me?"Top of your deck":"Top of "+nm(e.q)+"'s deck",ids:e.ids});break;
+ case"look":if(p==me&&e.ids.length)looks.push({t:e.q==me?"Top of your deck":"Top of "+nm(e.q)+"'s deck",ids:e.ids,k:e.ids.map(id=>cc(id).k)});break;
  case"CARD_DRAWN":if(p==me&&G.S.a==me&&G.S.tn)last=last}}}
 // ---- drawing ----
 // Identical tokens (and Resources) share one spot with a ×number.
@@ -1882,19 +2010,23 @@ function draw1(){const S=G.S,a=mine(),can=mask(a),M=S.p[me],tn=S.tn?S.a:-1;if(S.
  $("t_me").innerHTML=`<b>${esc(M.n)}</b><span class="hp">♥&#xFE0E; ${Math.max(0,M.hp)}</span><span class="vp">★&#xFE0E; ${M.vp}</span><div id="t_bk">${Object.entries(bk).map(([k,n])=>`<span><img src="${coinU(k)}" alt="${esc(k)}">${n}</span>`).join("")}</div>`;
  // hand
  {const el=$("t_hd"),W=el.clientWidth-16,h=el.clientHeight-10,w=h*5/7,L=M.hand,n=L.length,st=Math.min(w*.86,(W-w)/Math.max(1,n-1)),x0=8+(W-w-st*(n-1))/2;
-  el.innerHTML=L.map((id,i)=>{const o=i-(n-1)/2,r=o*Math.min(3.5,24/n);return tile([id],`left:${x0+i*st}px;top:${8+Math.abs(o*r)*.35}px;width:${w}px;height:${h}px;z-index:${i};transform:rotate(${r}deg)`,can.has(id)?"can":"")}).join("")}
+  el.innerHTML=L.map((id,i)=>{const o=i-(n-1)/2,r=o*Math.min(3.5,24/n);return tile([id],`left:${x0+i*st}px;top:${8+Math.abs(o*r)*.35}px;width:${w}px;height:${h}px;z-index:${i};transform:rotate(${r}deg)`,(can.has(id)?"can":"")+(id==pop?" up":""))}).join("");if(pop!=null)lift(pop)}
  mid(a);floats();thRun()}
-function opp(){const P=G.S.p[V],el=$("t_op");el.classList.toggle("big",!!(dg&&dg.big));
- if(dg&&dg.big){el.innerHTML=`<div class="tgr">${P.field.length?groups(P.field).map(g=>tile(g,"",drp==g[0]?"sel":role(g[0]))).join(""):`<p class="note" style="grid-column:1/-1;text-align:center;font-size:16px;margin-top:20px">${esc(P.n)} has nothing on the field.</p>`}</div>`;return}
- el.innerHTML=`<div class="trows"><div class="trow" id="t_ob"></div><div class="trow" id="t_of"></div></div><div class="tpil">${slots(V)}</div>`;
+function opp(){const P=G.S.p[V],el=$("t_op");
+ el.innerHTML=`<div class="trows"><div class="trow" id="t_ob"></div><div class="trow${dg&&dg.k=="war"?" hot":""}" id="t_of"></div></div><div class="tpil">${slots(V)}</div>`;
  const cl=g=>role(g[0]);row($("t_ob"),P.base,"BASE",cl);row($("t_of"),[...P.field,...P.imp],P.out?"OUT OF THE GAME":"FIELD",cl)}
+// Aiming a card: the opponent's field cards grow where they lie (as much as fits), and shrink back after.
+function zoom(back){const el=$("t_of"),T=[...el.querySelectorAll(".tc")];$("t_op").classList.toggle("aim",!back);if(!T.length)return;
+ const W=el.clientWidth,h=T[0].offsetHeight,x0=Math.min(...T.map(t=>t.offsetLeft)),x1=Math.max(...T.map(t=>t.offsetLeft+t.offsetWidth)),k=Math.max(1,Math.min(1.9,$("t_op").offsetHeight/h,(W+6)/(x1-x0)));
+ for(const t of T){const o=t.style.transform,z=`translate(${(t.offsetLeft+t.offsetWidth/2-W/2)*(k-1)}px,${-h*(k-1)/2}px) scale(${k}) ${o||(t.classList.contains("ex")?"rotate(12deg)":"")}`;
+  if(back){t.style.transition="none";t.style.transform=z;void t.offsetWidth;t.style.transition="";t.style.transform=o}else t.style.transform=z}}
 // the middle: what waits to resolve (or the last card played), what happened, the big button
-function mid(a){const S=G.S,st=S.st.length?S.st.map(t=>t.id):last!=null&&cc(last).z!="gone"?[last]:[],h=56,w=40,n=st.length;
+function mid(a){const S=G.S,st=S.st.length?S.st.map(t=>t.id):last!=null&&cc(last).z!="gone"&&cc(last).k!="?"?[last]:[],h=56,w=40,n=st.length;
  $("t_st").innerHTML=st.map((id,i)=>{const sd=isStory(K(id));return tile([id],`left:${(sd?17:12)+i*Math.min(14,22/Math.max(1,n-1))}px;top:4px;width:${w}px;height:${h}px;transform:${sd?"rotate(90deg)":"none"}`,"")}).join("");
- $("t_tx").innerHTML=(a&&a.q=="Respond?"&&S.war&&!S.st.length?[`War: ${esc(nm(S.war.p))} against ${esc(S.war.q==me?"you":nm(S.war.q))}`]:at?[`War on ${esc(nm(at.q))}: add more units, or declare it.`]:lines.slice(a&&a.q=="Respond?"?-1:-2)).map(t=>`<div>${t}</div>`).join("")+(a&&a.q=="Respond?"?`<div><b>Respond? ${a.left} action${a.left==1?"":"s"} left</b></div>`:"");
+ $("t_tx").innerHTML=(a&&a.q=="Respond?"&&S.war&&!S.st.length?[`War: ${esc(nm(S.war.p))} against ${esc(S.war.q==me?"you":nm(S.war.q))}`]:at?[`War on ${esc(nm(at.q))}: add more units, or declare it.`]:[...lines.slice(a&&a.q=="Respond?"?-1:-2),...(G.note?[esc(G.note)]:[])].slice(-2)).map(t=>`<div>${t}</div>`).join("")+(a&&a.q=="Respond?"?`<div><b>Respond? ${a.left} action${a.left==1?"":"s"} left</b></div>`:"");
  const c=G.ask&&!a?(G.ask.m?null:G.ask.p):null,b=(l,f,k,d)=>btn("m",l,f,k,d);
  $("t_bt").innerHTML=pk&&peek?b("Back",()=>{peek=0;askUI(a)},"go"):at?b("✕",()=>{at=null;draw()},"x")+b(`Declare War (${at.ids.length})`,()=>{const i=a.o.findIndex(o=>o.a=="war"&&o.q==at.q);war=at.ids;at=null;put(me,i)},"war")
-  :a&&a.q=="Your move"?b("End Turn",()=>put(me,a.o.length-1),"go"):a&&a.q=="Respond?"?b("Pass",()=>put(me,a.o.length-1),"go"):c!=null?b(G.ask.q=="Your move"?esc(S.p[c].n)+"'s turn":"Waiting for "+esc(S.p[c].n),null,"",1):""}
+  :a&&a.q=="Your move"?b("End Turn",()=>put(me,a.o.length-1),"go"):a&&a.q=="Respond?"?b("Pass",()=>put(me,a.o.length-1),"go"):c!=null?b(c<0?"One moment…":G.ask.q=="Your move"?esc(S.p[c].n)+"'s turn":"Waiting for "+esc(S.p[c].n),null,"",1):""}
 const CU={};function coinU(k){if(CU[k])return CU[k];const c=document.createElement("canvas"),X0=X;c.width=c.height=48;X=c.getContext("2d");try{k=="T"?icon("tribute",2,24,44):k=="SAC"?icon("sacrifice",2,24,44):coin(24,24,44,k,null)}finally{X=X0}return CU[k]=c.toDataURL()}
 // damage and healing numbers rise from the card or the player's name
 function floats(){const T=$("tw"),r0=T.getBoundingClientRect();for(const f of fl.splice(0).slice(-14)){const e=f.id!=null?T.querySelector(`.trow [data-id="${f.id}"]`):f.p==me?$("t_me"):T.querySelector(`[data-pl="${f.p}"]`);if(!e)continue;
@@ -1919,6 +2051,7 @@ function ask1(a){const S=G.S,g=pk.g,yn=/^(yes|pay)$/.test(a.o[0]&&a.o[0].a),send
   case"Split your damage":t=`Split ${a.tot} damage`;s=tot==a.tot?"":`${a.tot-tot} left to give`;break;
   case"Choose a card":case"Choose cards":case"Do you want to?":case"Search your deck":case"Keep":case"Choose one":case"Choose":s=a.s&&a.s.type=="action"?words(a.id,a.s):"";if(/^(Choose|Do)/.test(t)&&s){t=s;s=a.q=="Do you want to?"?abil(a.id,b=>JSON.stringify(b).includes(JSON.stringify(a.s))):""}no="None";break;
   case"Activate this Trap?":t=`Activate ${K(a.id).name}?`;s=abil(a.id,b=>b.trigger!="PLAY");break;case"Do you agree?":t=S.p[cc(a.id).p].n+" asks: do you agree?";s=abil(a.id,b=>JSON.stringify(b).includes('"AGREE"'))||K(a.id).name;break;
+  case"Keep one card":s="It goes to your hand. The others are sacrificed.";yes="Keep";break;
   case"Pay the Upkeep?":t=`Pay ${a.o[0].n} to keep ${K(a.id).name}?`;s="If you don't, it goes to the grave.";break;case"Choose X":s=K(a.id).name;break}
  const H=head(t,s,a.id),pe=pb("Look at the table",()=>{peek=1;panel();draw()},"");
  if(yn)return H+`<div style="flex:1"></div><footer>${pe}</footer><footer>${pb(a.o[0].a=="pay"?"Let it go":"No",()=>send(1),"")}${pb(a.o[0].a=="pay"?"Pay":"Yes",()=>send(0),"go")}</footer>`;
@@ -1932,11 +2065,11 @@ const optW=(a,i)=>{try{const ab=K(a.id).abilities.find(b=>JSON.stringify(b).incl
 function step(i,d){const a=pk.a,m=a.t=="split"?a.tot:pk.g[i].length,t=pk.n.reduce((s,n)=>s+(n||0),0),mx=a.t=="split"?a.tot:a.max??a.o.length;if(d>0&&t>=mx)return;pk.n[i]=Math.min(m,Math.max(0,(pk.n[i]||0)+d));askUI(a)}
 // tapping a choice: one-card questions move the mark, the others add and take away
 function tap(i){const a=pk.a,mx=a.t=="pick"?1:a.max??a.o.length;if(a.t=="split")return step(i,1);if(pk.n[i])pk.n[i]=pk.n[i]<pk.g[i].length&&mx>1&&pk.n.reduce((s,n)=>s+(n||0),0)<mx?pk.n[i]+1:0;else{if(mx==1)pk.n=[];else if(pk.n.reduce((s,n)=>s+(n||0),0)>=mx)return;pk.n[i]=1}askUI(a)}
-function view(t,ids,f){panel(()=>head(t,ids.length?"":"Empty.")+`<div class="tgr">${MME.still(G.S,()=>groups(ids).map(g=>{const c=cc(g[0]);return`<div class="tc" data-k="${esc(c.k)}" data-v="${g[0]}">${thumb(c.k)}${g.length>1?`<em>×${g.length}</em>`:""}</div>`}).join(""))}</div><footer>${pb("Close",f||(()=>{panel();next()}),"go")}</footer>`)}
-function menu(){clearTimeout(tm);panel(()=>head("Menu","")+`<div class="tgr">${pb("Leave for now (you can come back to this match from the Binder)",()=>location.hash="binder","topt")}${pb("End this match",()=>sure("End this match? You can't come back to it.",quit),"topt")}</div><footer>${pb("Back to the match",()=>next(),"go")}</footer>`)}
-const sure=(t,f)=>ask(t,{y:"End it",red:1,f});
-function quit(){localStorage.removeItem(KEY);G=null;location.hash="binder"}
-function over(){localStorage.removeItem(KEY);const w=G.S.end.w,P=G.S.p[w];panel(()=>`<div class="tend"><b>${w==me?"You win!":w<0?"Nobody wins":esc(P.n)+" wins"}</b>${P&&P.vp>=25?"25 victory points. ":""}The match took ${G.S.rd} round${G.S.rd==1?"":"s"}.</div><footer>${pb("Back to the Binder",quit,"")}${pb("Play again",()=>{start(cfg.pl.length);next()},"go")}</footer>`)}
+function view(t,ids,f,ks){panel(()=>head(t,ids.length?"":"Empty.")+`<div class="tgr">${MME.still(G.S,()=>(ks?ids.map(id=>[id]):groups(ids)).map((g,i)=>{const k=ks?ks[i]:cc(g[0]).k;return`<div class="tc" data-k="${esc(k)}" data-v="${g[0]}">${thumb(k)}${g.length>1?`<em>×${g.length}</em>`:""}</div>`}).join(""))}</div><footer>${pb("Close",f||(()=>{panel();next()}),"go")}</footer>`)}
+function menu(){clearTimeout(tm);panel(()=>head("Menu","")+`<div class="tgr">${pb("Leave for now (you can come back to this match from the Binder)",()=>location.hash="binder","topt")}${G.on?pb("Leave this match for good (the computer takes over for you)",()=>sure("Leave this match? You can't come back to it.",quit,"Leave"),"topt"):pb("End this match",()=>sure("End this match? You can't come back to it.",quit),"topt")}</div><footer>${pb("Back to the match",()=>next(),"go")}</footer>`)}
+const sure=(t,f,y)=>ask(t,{y:y||"End it",red:1,f});
+function quit(){G.on?ON.quit():localStorage.removeItem(KEY);G=null;location.hash="binder"}
+function over(){if(!G.on)localStorage.removeItem(KEY);const w=G.S.end.w,P=G.S.p[w];panel(()=>`<div class="tend"><b>${w==me?"You win!":w<0?"Nobody wins":esc(P.n)+" wins"}</b>${P&&P.vp>=25?"25 victory points. ":""}The match took ${G.S.rd} round${G.S.rd==1?"":"s"}.</div><footer>${pb("Back to the Binder",quit,"")}${G.on?"":pb("Play again",()=>{start(cfg.pl.length);next()},"go")}</footer>`)}
 // ---- a card shown big, with what you can do with it ----
 async function big(id,k,bt,pv){const c=id!=null?cc(id):null,d=BK[k],n=++big0;let inf="";B.b=[];
  if(c&&c.z=="field"){const S=G.S,a=MME.atk(S,id),f=MME.def(S,id),r=MME.arm(S,id),kw=["FLANK","RUSH","RANGED","FLYING","CLEAVE","GUARD","PIERCE","LEECH","NITO","INFANTRY","CAVALRY"].filter(w=>MME.kws(S,id,w).length&&!(d.keywords||[]).some(x=>x.toUpperCase().startsWith(w)));
@@ -1956,17 +2089,21 @@ function acts(ids){const id=ids[0],a=mine(),c=cc(id),o=[],go=i=>()=>put(me,i);if
  else{const r=ids.filter(freeAt);if(r.length)for(const q of wars(a)){const t="Attack "+G.S.p[q].n;o.push({l:t+(r.length>1?" with 1":""),f:()=>join(q,[r[0]])});if(r.length>1)o.push({l:t+" with all "+r.length,f:()=>join(q,r)})}}
  if(c.z=="hand"&&!o.some(x=>x.l=="Play"||x.l=="Equip"||x.l=="Put in your base"))o.note=why(id);return o}
 // ---- touch: tap = big card with its buttons, hold = big card while you hold, drag = do it ----
+// In your hand the card under your thumb grows; slide sideways to go through the cards, drag up to take one out.
+function lift(id){pop=id;const W=$("tw").clientWidth;$("t_hd").querySelectorAll(".tc").forEach(t=>{const u=+t.dataset.id===id;if(u){const x=t.offsetLeft+t.offsetWidth/2,w=t.offsetWidth*.75+4;t.style.setProperty("--dx",Math.max(w,Math.min(W-w,x))-x+"px")}t.classList.toggle("up",u)})}
+const under=x=>{const r=$("t_hd").getBoundingClientRect().left;let b=null;for(const t of $("t_hd").querySelectorAll(".tc"))if(b==null||t.offsetLeft+r<=x)b=t;return b};
 const grp=id=>{for(const L of[G.S.p[cc(id).p].field,G.S.p[cc(id).p].base])if(L.includes(id))return MME.still(G.S,()=>groups(L)).find(g=>g.includes(id));return[id]};
 function drag(P,e){const id=P.id,c=cc(id),a=mine();if(c.p!=me||!a||a.q!="Your move"&&a.q!="Respond?"||P.o!=null)return;const os=a.o.filter(o=>o.id==id),W=wars(a);let k;
  if(c.z=="hand")k="hand";else if(c.z=="field"&&W.length&&freeAt(id))k="war";else if(c.z=="base"&&os.some(o=>o.a=="flip"))k="flip";else return;
- if(k=="war"&&!W.includes(V))V=W[0];const ids=k=="war"?grp(id).filter(freeAt):[id];dg={k,id,ids,os,W,big:k=="war"||k=="hand"&&foeAim(c.k)&&os.some(o=>o.a=="play")};drp=null;
+ if(k=="war"&&!W.includes(V))V=W[0];const ids=k=="war"?grp(id).filter(freeAt):[id];dg={k,id,ids,os,W,big:k=="hand"&&foeAim(c.k)&&os.some(o=>o.a=="play")};drp=null;
  const t=$("t_gh"),w=k=="hand"?88:78;t.innerHTML=tile(ids,`position:relative;width:${w}px;height:${w*1.4}px`,"").replace(/ ex/,"");t.className="on";
- $("t_mf").classList.toggle("hot",k=="flip"||k=="hand"&&os.some(o=>o.a=="play"));$("t_mb").classList.toggle("hot",k=="hand"&&os.some(o=>/res|trib/.test(o.a)));if(dg.big)MME.still(G.S,opp);moveD(e)}
+ $("t_mf").classList.toggle("hot",k=="flip"||k=="hand"&&os.some(o=>o.a=="play"));$("t_mb").classList.toggle("hot",k=="hand"&&os.some(o=>/res|trib/.test(o.a)));if(dg.big)zoom();$("t_of").classList.toggle("hot",k=="war");moveD(e)}
 function moveD(e){const t=$("t_gh"),w=t.firstChild.offsetWidth;t.style.transform=`translate(${e.clientX-w/2}px,${e.clientY-w*1.4-6}px)`;
  const el=document.elementFromPoint(e.clientX,e.clientY),pl=el&&el.closest("[data-pl]"),tc=el&&el.closest("#t_op .tc,#t_mf .tc");
- if(pl&&dg.big&&+pl.dataset.pl!=V&&!G.S.p[+pl.dataset.pl].out){V=+pl.dataset.pl;MME.still(G.S,opp);$("t_ch").querySelectorAll("[data-pl]").forEach(b=>b.classList.toggle("on",+b.dataset.pl==V))}
- const n=dg.k=="hand"&&tc?+tc.dataset.id:null;if(n!=drp){drp=n;$("tw").querySelectorAll(".tc.sel").forEach(x=>x.classList.remove("sel"));if(tc&&n!=null)tc.classList.add("sel")}}
-function drop(e){const d=dg,el=document.elementFromPoint(e.clientX,e.clientY),on=q=>el&&el.closest(q),t=drp;dg=null;drp=null;$("t_gh").className="";$("t_mf").classList.remove("hot");$("t_mb").classList.remove("hot");
+ if(pl&&(dg.big||dg.k=="war")&&+pl.dataset.pl!=V&&!G.S.p[+pl.dataset.pl].out){V=+pl.dataset.pl;MME.still(G.S,opp);if(dg.big)zoom();$("t_ch").querySelectorAll("[data-pl]").forEach(b=>b.classList.toggle("on",+b.dataset.pl==V))}
+ const n=dg.k=="hand"&&tc&&!tc.closest("#t_ob")?+tc.dataset.id:null;if(n!=drp){drp=n;$("tw").querySelectorAll(".tc.sel").forEach(x=>x.classList.remove("sel"));if(n!=null)tc.classList.add("sel")}}
+function drop(e){const d=dg;try{drop1(e)}finally{if(d.big)zoom(1)}}
+function drop1(e){const d=dg,el=document.elementFromPoint(e.clientX,e.clientY),on=q=>el&&el.closest(q),t=drp;dg=null;drp=null;$("t_gh").className="";$("t_mf").classList.remove("hot");$("t_mb").classList.remove("hot");
  const a=mine(),go=o=>put(me,a.o.indexOf(o));
  if(e.type!="pointercancel"&&!on("#t_hd")){
   if(d.k=="war"){if(on("#t_op")||on("[data-pl]")){if(d.W.includes(V))return join(V,d.ids);note("You already had a War with "+G.S.p[V].n+" this turn.")}}
@@ -1974,13 +2111,19 @@ function drop(e){const d=dg,el=document.elementFromPoint(e.clientX,e.clientY),on
   else{const f=x=>d.os.find(o=>o.a==x),base=on("#t_mb"),o=base?f("res")||f("trib"):f("play")||f("res");if(o){aim=o.a=="play"?t:null;return go(o)}note(base&&a.q=="Your move"?K(d.id).type=="General"?"A General can't go in your base.":isStory(K(d.id))?"Stories can't go in your base.":"You already placed a card in your base this turn.":why(d.id))}}
  draw()}
 function note(t){const e=$("t_no");e.textContent=t;e.classList.remove("on");void e.offsetWidth;e.classList.add("on")}
-{let P=null;const T=$("tbl"),end=()=>{const p=P;P=null;if(p)clearTimeout(p.t);if(p&&p.pv)shutBig();return p};
- T.addEventListener("pointerdown",e=>{if(P||!G||e.target.closest("button")||e.target.closest("#t_big"))return;const t=e.target.closest(".tc");P={x:e.clientX,y:e.clientY,op:!!e.target.closest("#t_op"),pid:e.pointerId};
-  if(t){P.v=t.dataset.v;P.id=+(t.dataset.v??t.dataset.id);P.k=t.dataset.k;P.o=t.dataset.o;if(P.k)P.t=setTimeout(()=>{if(P){P.pv=1;big(P.v!=null?null:P.id,P.k,null,1)}},380)}});
- addEventListener("pointermove",e=>{if(!P||e.pointerId!=P.pid)return;if(dg)return moveD(e);const dx=e.clientX-P.x,dy=e.clientY-P.y;if(P.pv||P.off)return;
-  if(Math.hypot(dx,dy)>9){clearTimeout(P.t);if(P.id!=null&&P.v==null&&!P.op&&!P.mv)drag(P,e);P.mv=1;
+{let P=null;const T=$("tbl"),HOLD=170,end=()=>{const p=P;P=null;if(p)clearTimeout(p.t);if(p&&p.pv)shutBig();if(pop!=null)lift(null);return p};
+ // the big view opens after a short rest on a card and closes as soon as the finger moves on
+ const rest=()=>{clearTimeout(P.t);P.hx=P.lx;P.hy=P.ly;if(P.k)P.t=setTimeout(()=>{if(P&&!dg){P.pv=1;big(P.v!=null?null:P.id,P.k,null,1)}},HOLD)};
+ const slide=t=>{if(!t||+t.dataset.id===pop)return;P.id=+t.dataset.id;P.k=t.dataset.k;lift(P.id)};
+ T.addEventListener("pointerdown",e=>{if(P||!G||e.target.closest("button")||e.target.closest("#t_big"))return;const h=!!e.target.closest("#t_hd"),t=h?under(e.clientX):e.target.closest(".tc");P={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,by:e.clientY,h:h&&!!t,at:Date.now(),op:!!e.target.closest("#t_op"),pid:e.pointerId};
+  if(t){P.v=t.dataset.v;P.id=+(t.dataset.v??t.dataset.id);P.k=t.dataset.k;P.o=t.dataset.o;if(h)lift(P.id);rest()}});
+ addEventListener("pointermove",e=>{if(!P||e.pointerId!=P.pid)return;if(dg)return moveD(e);const x=e.clientX,y=e.clientY,dx=x-P.x,dy=y-P.y;
+  if(Math.abs(x-P.lx)>Math.abs(y-P.ly))P.by=y;P.lx=x;P.ly=y;if(P.off)return;if(Math.hypot(dx,dy)>9)P.mv=1;
+  if(P.id!=null&&Math.hypot(x-P.hx,y-P.hy)>8){if(P.pv){P.pv=0;shutBig()}P.h?rest():clearTimeout(P.t)}
+  if(P.h){if(P.by-y>36){clearTimeout(P.t);drag(P,e);if(dg)lift(null)}else slide(under(x));return}
+  if(P.mv){if(P.id!=null&&P.v==null&&!P.op&&!P.tr){P.tr=1;drag(P,e)}
    if(!dg&&P.op&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){P.off=1;const S=G.S.p,n=S.length;let i=V;do i=(i+(dx<0?1:n-1))%n;while(i==me||S[i].out&&i!=V);if(i!=V){V=i;draw()}}}});
- addEventListener("pointerup",e=>{if(!P||e.pointerId!=P.pid)return;if(dg){end();return drop(e)}const p=end();if(p.pv||p.mv||p.id==null)return;
+ addEventListener("pointerup",e=>{if(!P||e.pointerId!=P.pid)return;if(dg){end();return drop(e)}const p=end();if(p.mv||p.id==null||p.pv&&Date.now()-p.at>380)return;
   if(p.v!=null)return big(null,p.k,[]);if(p.o!=null)return tap(+p.o);if(!p.k)return;const g=cc(p.id).z=="stack"||cc(p.id).z=="eq"?[p.id]:grp(p.id);big(p.id,p.k,acts(g))});
  addEventListener("pointercancel",e=>{if(!P||e.pointerId!=P.pid)return;end();if(dg)drop(e)});
  T.addEventListener("contextmenu",e=>e.preventDefault());
@@ -1988,7 +2131,7 @@ function note(t){const e=$("t_no");e.textContent=t;e.classList.remove("on");void
   if(e.target.closest("#t_big"))return e.target.closest(".tc")?big(+e.target.closest(".tc").dataset.id,e.target.closest(".tc").dataset.k,[]):shutBig();
   const p=e.target.closest("[data-pl]");if(p){V=+p.dataset.pl;return draw()}const z=e.target.closest("[data-z]");if(z){const[q,w]=z.dataset.z.split(":");if(w=="prison"&&q!=me)return;view((q==me?"Your ":G.S.p[q].n+"'s ")+cap(w),G.S.p[q][w].slice().reverse())}});
  addEventListener("resize",()=>{if(on&&G&&!dg)draw()});document.addEventListener("visibilitychange",()=>{if(on)next()})}
-return{open,close,start,saved,pics,put,on:()=>on&&G,G:()=>G}})();
+return{open,close,start,saved,pics,put,net,wait,tell,load,sig:()=>sig,deckL,cDeck,cName,on:()=>on&&G,G:()=>G}})();
 
 // ---------- start ----------
 // older saves: $codes become #codes, the narrator line becomes the Entry line

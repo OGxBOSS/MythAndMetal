@@ -12,7 +12,7 @@ T("Flying",(G,S,C)=>{const f=C(0,"t_fly","field"),n=C(1,N,"field"),b=C(1,"t_bow"
 T("Cleave",(G,S,C)=>{const a=C(0,"t_cleave","field"),n=C(1,N,"field"),m=C(1,N,"field");mv(G,{a:"war",q:1});ans(G,[0]);while(G.ask.q!="Block this attacker?")ans(G,G.ask.o.length-1);
  eq([MME.act(G,1,[0]),MME.act(G,1,[0,1])],[false,true],"Cleave: one blocker isn't allowed, two are")});
 T("Cleave 2",(G,S,C)=>{const a=C(0,"t_cleave","field"),n=C(1,N,"field"),h=S.p[1].hp;war(G,1,[a]);eq(h-S.p[1].hp,3,"Cleave can't be blocked by a lone unit")});
-T("Excavate",(G,S,C)=>{res(G,0,"farm",1);const d=C(0,"t_dig","hand"),top=S.p[0].deck.slice(0,3),n=S.p[0].deck.length;play(G,d,[{q:"Pick a card for the top",id:top[2]}]);eq([S.p[0].deck[0],S.p[0].deck.length],[top[2],n],"Excavate 3 puts the picked card on top")});
+T("Excavate",(G,S,C)=>{res(G,0,"farm",1);const d=C(0,"t_dig","hand"),top=S.p[0].deck.slice(0,3),n=S.p[0].deck.length;play(G,d,[{q:"Keep one card",id:top[2]}]);eq([S.c[top[2]].z,S.c[top[0]].z,S.c[top[1]].z,S.p[0].deck.length],["hand","grave","grave",n-3],"Excavate 3 keeps one in hand and sacrifices the others")});
 
 // ---- answering ----
 T("Provoke",(G,S,C)=>{res(G,0,"farm",2);res(G,1,"farm",3);const s=C(0,"t_shout","hand"),no=C(1,"t_no","hand"),no2=C(0,"t_no","hand"),h=S.p[0].hand.length;

@@ -8,14 +8,14 @@ const hidden=S=>S.p.reduce((s,P)=>s+P.hand.filter(id=>S.c[id].k=="?").length,0);
 let bad=0,ends=0,steps=0,backs=0,stands=0,hid=0,done=0;
 (async()=>{for(let g=0;g<N&&bad<4&&Date.now()<lim;g++){done++;sd=(s0*1000+g)*2654435761>>>0;seedBot(sd);F.seed(sd);const cs=W?F.wild():cards,np=2+g%3,hum=2+R(np-1),decks=Array.from({length:np},()=>deck());
  const secs=decks.map((d,p)=>MNT.pack(d,p)),cfg={seed:sd,pl:decks.map((d,p)=>({n:"P"+p,g:d[0],com:Object.values(secs[p]).map(MNT.seal)}))};
- const db={},esc=secs.map(s=>({...s})),order=[],ph=[],H=[];let away=-1,when=20+R(150);
- const say=(n,s,x,ex)=>{const k=n+"/"+s;if(db[k])return db[k]==JSON.stringify(x);db[k]=JSON.stringify(x);if(ex&&ex.sec)Object.assign(esc[ex.p],ex.sec);order.push([n,s]);ph.forEach(c=>c&&c.q.push([n,s]));return true};
- const mk=me=>{const my=me?[me]:[0,...decks.map((_,i)=>i).filter(i=>i>=hum)],sec=Object.assign({},...my.map(p=>esc[p]));const c={me,q:[],out:[]},A={};for(const[n,s]of order)(A[n]=A[n]||{})[s]=JSON.parse(db[n+"/"+s]);c.M=MNT.join(cs,cfg,me,my,sec,{send:(n,s,x,ex)=>c.out.push([n,s,x,ex]),fed:()=>{if(!c.M)return;const h=MME.hash(c.M.G.S);if(H[c.M.n]==null){H[c.M.n]=h;hid=Math.max(hid,hidden(c.M.G.S))}else if(H[c.M.n]!=h)throw Error("tables differ at step "+c.M.n)}},A);return c};
+ const db={},SH={},esc=secs.map(s=>({...s})),order=[],ph=[],H=[];let away=-1,when=20+R(150);
+ const say=(n,s,x,ex)=>{const k=n+"/"+s;if(db[k])return db[k]==JSON.stringify(x);db[k]=JSON.stringify(x);if(ex&&ex.sec)Object.assign(esc[ex.p],ex.sec);if(ex&&ex.show)SH[n]=ex;order.push([n,s]);ph.forEach(c=>c&&c.q.push([n,s]));return true};
+ const mk=me=>{const my=me?[me]:[0,...decks.map((_,i)=>i).filter(i=>i>=hum)],sec=Object.assign({},...my.map(p=>esc[p]));const c={me,q:[],out:[]},A={};for(const[n,s]of order)(A[n]=A[n]||{})[s]=JSON.parse(db[n+"/"+s]);c.M=MNT.join(cs,cfg,me,my,sec,{luck:p=>p!=me,shown:async n=>SH[n]&&SH[n].to==me?SH[n].show:{},saw:Object.fromEntries(Object.entries(SH).filter(([,x])=>x.to==me).map(([n,x])=>[n,x.show])),send:(n,s,x,ex)=>c.out.push([n,s,x,ex]),fed:()=>{if(!c.M)return;const h=MME.hash(c.M.G.S);if(H[c.M.n]==null){H[c.M.n]=h;hid=Math.max(hid,hidden(c.M.G.S))}else if(H[c.M.n]!=h)throw Error("tables differ at step "+c.M.n)}},A);return c};
  try{for(let i=0;i<hum;i++)ph.push(mk(i));let idle=0;
-  for(let t=0;t<120000;t++){const live=ph.filter(Boolean),c=live[R(live.length)];if(!c.M.G.ask&&live.every(c=>!c.M.G.ask))break;if(c.M.n>2500)break;
+  for(let t=0;t<120000;t++){if(t%200==0)await null;const live=ph.filter(Boolean),c=live[R(live.length)];if(!c.M.G.ask&&live.every(c=>!c.M.G.ask))break;if(c.M.n>2500)break;
    if(c.M.bad)throw Error("answer refused at step "+c.M.n+" "+JSON.stringify(db[c.M.n+"/"+c.me]));
-   let did=1;if(c.out.length){const[n,s,x,ex]=c.out.shift();if(!say(n,s,x,ex)&&s!="a")ph[c.me]=mk(c.me)}else if(c.q.length){const[n,s]=c.q.shift();c.M.recv(n,s,JSON.parse(db[n+"/"+s]))}
-   else if(c.M.qs.length){const q=c.M.qs[R(c.M.qs.length)];if(!c.M.reply(q.i,bot(q.ask)))throw Error("reply refused "+JSON.stringify(q.ask).slice(0,200))}else did=0;
+   let did=1;if(c.out.length){const[n,s,x,ex]=c.out.shift();if(!say(n,s,x,ex)&&s[0]!="a")ph[c.me]=mk(c.me)}else if(c.q.length){const[n,s]=c.q.shift();c.M.recv(n,s,JSON.parse(db[n+"/"+s]))}
+   else if(c.M.qs.length){const q=c.M.qs[R(c.M.qs.length)];if(!c.M.reply(q.i,bot(q.ask)))throw Error("reply refused "+JSON.stringify(q.ask).slice(0,200))}else{did=0;await null}
    idle=did?0:idle+1;
    if(!W&&away<0&&hum>2&&c.M.n>when){away=1+R(hum-1);ph[away]=null;when=c.M.n+30+R(80)}
    else if(away>0&&c.M.n>when){ph[away]=mk(away);away=-2;backs++}
