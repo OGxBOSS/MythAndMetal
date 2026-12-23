@@ -914,7 +914,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
 return{V:2,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.23.0";
+const VER="0.24.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -2017,21 +2017,27 @@ return{list,back,host,join,leave,start,drop,rejoin,reply,quit,hide,here,show:ope
 // put() answers. Nothing runs while the table is closed or the page is hidden.
 // ---------- sound ----------
 // Every effect lives in one file (snd/sfx.mp3): IX lists each sound's versions as [start, length]. Loaded when the table opens,
-// silent while the page is hidden. Blows land .24 s into their sound, the time a card needs to reach its target.
+// silent while the page is hidden. The music (snd/music.mp3) loops 204.44 s, with half a second extra at both ends.
+// Blows land .24 s into their sound, the time a card needs to reach its target.
 const SND=(()=>{const IX={"sword":[[0.15,0.8],[1.01,0.8],[1.87,0.8],[2.73,0.8],[3.59,0.8]],"clash":[[4.45,1.0],[5.51,1.0],[6.57,1.0],[7.63,1.0]],"shield":[[8.69,0.9],[9.65,0.9],[10.61,0.9],[11.57,0.9]],"arrow":[[12.53,0.75],[13.34,0.75],[14.15,0.75]],"arrows":[[14.96,0.75],[15.77,0.75]],"heavy":[[16.58,0.95],[17.59,0.95]],"claw":[[18.6,0.8],[19.46,0.8]],"gallop":[[20.32,1.35],[21.731,1.45],[23.241,1.4]],"neigh":[[24.701,1.4],[26.161,2.1]],"fall":[[28.321,1.05],[29.431,1.15],[30.641,1.0]],"cry":[[31.701,0.65],[32.411,0.6],[33.071,0.7],[33.831,0.45]],"ready":[[34.341,1.15],[35.551,1.1],[36.711,0.95]],"place":[[37.721,0.32],[38.101,0.32],[38.481,0.32],[38.861,0.32]],"slide":[[39.241,0.3],[39.601,0.3],[39.961,0.3],[40.321,0.3]],"flip":[[40.681,0.5],[41.241,0.5]],"shuffle":[[41.801,2.15]],"turn":[[44.011,1.7]],"drum":[[45.771,1.1]],"horn":[[46.931,3.3]],"gong":[[50.291,4.4]],"bell":[[54.751,3.3]],"heal":[[58.111,1.6]],"coin":[[59.771,0.6],[60.431,0.6]],"trap":[[61.091,1.2]],"scroll":[[62.351,1.1]],"fallen":[[63.511,2.4]],"stone":[[65.971,1.0]],"bolt":[[67.031,0.8]],"stab":[[67.891,0.65]],"guard":[[68.601,0.5]]};
- let x,out,buf,get,off=0,last={},on=0,mute=localStorage.getItem("mm.snd")=="0";
+ let x,out,buf,get,off=0,last={},on=0,mute=localStorage.getItem("mm.snd")=="0",still=localStorage.getItem("mm.mus")=="0",mu=0,mt=0;
  function ctx(){if(x)return;x=new(window.AudioContext||window.webkitAudioContext)();const c=x.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;c.attack.value=.004;c.release.value=.2;out=x.createGain();out.gain.value=.85;out.connect(c);c.connect(x.destination)}
- const wake=()=>{if(x)on&&!mute&&!document.hidden?x.state!="running"&&x.resume().catch(()=>{}):x.suspend().catch(()=>{})};
+ const wake=()=>{if(x)on&&!(mute&&still)&&!document.hidden?x.state!="running"&&x.resume().catch(()=>{}):x.suspend().catch(()=>{})};
  function load(){if(get||mute)return;ctx();get=fetch("snd/sfx.mp3").then(r=>r.arrayBuffer()).then(b=>new Promise((f,j)=>x.decodeAudioData(b,f,j))).then(b=>{
    // phones add a little silence in front when they unpack an mp3: the first sound tells how much
    const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.02)i++;off=Math.max(0,Math.min(.12,i/b.sampleRate-FIRST));buf=b}).catch(()=>{get=null})}
+ // unpacked at 24 kHz to keep the phone's memory free, and let go again when the table closes
+ function song(){if(mu){const{b,g}=mu;mu=0;g.gain.cancelScheduledValues(0);g.gain.setValueAtTime(g.gain.value,x.currentTime);g.gain.linearRampToValueAtTime(0,x.currentTime+.4);b.stop(x.currentTime+.4)}
+  const k=++mt;if(!on||still)return;ctx();fetch("snd/music.mp3").then(r=>r.arrayBuffer()).then(b=>new Promise((f,j)=>new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,1,24000).decodeAudioData(b,f,j))).then(d=>{if(k!=mt)return;
+   const b=x.createBufferSource(),g=x.createGain();b.buffer=d;b.loop=true;b.loopStart=.5;b.loopEnd=.5+LOOP;g.gain.setValueAtTime(0,x.currentTime);g.gain.linearRampToValueAtTime(.34,x.currentTime+4);b.connect(g);g.connect(x.destination);b.start(0,.5);mu={b,g}}).catch(()=>{})}
+ const LOOP=9200/45;
  const FIRST=0.1794;
  // v volume, t wait in seconds, a skip this much of the start, p pitch, e the element it comes from (left or right)
  function play(n,o={}){const L=IX[n];if(!L||!buf||mute||!on||document.hidden)return;const now=x.currentTime,w=o.t||0;if(now+w-(last[n]||-9)<.05)return;last[n]=now+w;
   let i=Math.random()*L.length|0;if(L.length>1&&i==L.i)i=(i+1)%L.length;L.i=i;const[s,d]=L[i],a=o.a||0,b=x.createBufferSource(),g=x.createGain();b.buffer=buf;b.playbackRate.value=(o.p||1)*(.96+Math.random()*.08);g.gain.value=(o.v||1)*(.9+Math.random()*.2);b.connect(g);let z=g;
   if(o.e&&x.createStereoPanner){const q=o.e.getBoundingClientRect();z=x.createStereoPanner();z.pan.value=Math.max(-.6,Math.min(.6,((q.left+q.width/2)/innerWidth-.5)*1.3));g.connect(z)}z.connect(out);b.start(now+w,off+s+a,d-a)}
  document.addEventListener("visibilitychange",wake);for(const e of["pointerup","keydown"])addEventListener(e,()=>{if(on)wake()},true);
- return{play,open(){on=1;load();wake()},close(){on=0;wake()},get mute(){return mute},set mute(v){mute=v;localStorage.setItem("mm.snd",v?"0":"1");load();wake()}}})();
+ return{play,open(){on=1;load();song();wake()},close(){on=0;song();setTimeout(wake,450)},get mute(){return mute},set mute(v){mute=v;localStorage.setItem("mm.snd",v?"0":"1");load();wake()},get still(){return still},set still(v){still=v;localStorage.setItem("mm.mus",v?"0":"1");song();wake()}}})();
 const TBL=(()=>{
 let G=null,cfg=null,BK={},sig=0,me=0,V=1,on=0,tm=0,at=null,war=null,aim=null,pk=null,peek=0,looks=[],lines=[],fl=[],B={},bigAt=0,dg=null,drp=null,pop=null,
  GR={},was=null,pz=[],Q=[],play=0,rn=0,skip=null,held=null,bk={},pb=null,mt={},
@@ -2320,7 +2326,7 @@ function step(i,d){const a=pk.a,m=a.t=="split"?a.tot:pk.g[i].length,t=pk.n.reduc
 // tapping a choice: one-card questions move the mark, the others add and take away
 function tap(i){const a=pk.a,mx=a.t=="pick"?1:a.max??a.o.length;if(a.t=="split")return step(i,1);if(pk.n[i])pk.n[i]=pk.n[i]<pk.g[i].length&&mx>1&&pk.n.reduce((s,n)=>s+(n||0),0)<mx?pk.n[i]+1:0;else{if(mx==1)pk.n=[];else if(pk.n.reduce((s,n)=>s+(n||0),0)>=mx)return;pk.n[i]=1}askUI(a)}
 function view(t,ids,f,ks){if(!f)stay=1;panel(()=>head(t,ids.length?"":"Empty.")+`<div class="tgr">${MME.still(G.S,()=>(ks||ids.length<13?ids.map(id=>[id]):groups(ids)).map((g,i)=>{const k=ks?ks[i]:cc(g[0]).k;return`<div class="tc" data-k="${esc(k)}" data-v="${g[0]}">${thumb(k)}${g.length>1?`<em>×${g.length}</em>`:""}</div>`}).join(""))}</div><footer>${pb0("Close",f||(()=>{stay=0;panel();next()}),"go")}</footer>`)}
-function menu(){stay=1;clearTimeout(tm);panel(()=>head("Menu","")+`<div class="tgr">${pb0("Sound: "+(SND.mute?"off":"on"),()=>{SND.mute=!SND.mute;menu()},"topt")}${pb0("Leave for now (you can come back to this match from the Binder)",()=>location.hash="binder","topt")}${G.on?pb0("Leave this match for good (the computer takes over for you)",()=>sure("Leave this match? You can't come back to it.",quit,"Leave"),"topt"):pb0("End this match",()=>sure("End this match? You can't come back to it.",quit),"topt")}</div><footer>${pb0("Back to the match",()=>{stay=0;next()},"go")}</footer>`)}
+function menu(){stay=1;clearTimeout(tm);panel(()=>head("Menu","")+`<div class="tgr">${pb0("Sound: "+(SND.mute?"off":"on"),()=>{SND.mute=!SND.mute;menu()},"topt")}${pb0("Music: "+(SND.still?"off":"on"),()=>{SND.still=!SND.still;menu()},"topt")}${pb0("Leave for now (you can come back to this match from the Binder)",()=>location.hash="binder","topt")}${G.on?pb0("Leave this match for good (the computer takes over for you)",()=>sure("Leave this match? You can't come back to it.",quit,"Leave"),"topt"):pb0("End this match",()=>sure("End this match? You can't come back to it.",quit),"topt")}</div><footer>${pb0("Back to the match",()=>{stay=0;next()},"go")}</footer>`)}
 const sure=(t,f,y)=>ask(t,{y:y||"End it",red:1,f});
 function quit(){G.on?ON.quit():localStorage.removeItem(KEY);G=null;location.hash="binder"}
 function over(){if(ended!=rn){ended=rn;S_(G.S.end.w==me?"horn":"gong",{t:.3})}if(!G.on)localStorage.removeItem(KEY);const w=G.S.end.w,P=G.S.p[w];panel(()=>`<div class="tend"><b>${w==me?"You win!":w<0?"Nobody wins":esc(P.n)+" wins"}</b>${P&&P.vp>=25?"25 victory points. ":""}The match took ${G.S.rd} round${G.S.rd==1?"":"s"}.</div><footer>${pb0("Back to the Binder",quit,"")}${G.on?"":pb0("Play again",()=>{start(cfg.pl.length);next()},"go")}</footer>`)}

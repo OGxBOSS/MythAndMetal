@@ -61,3 +61,12 @@ gr1 342/342204_3908740 Christopherderp
 pa1 615/615337_13649160 Rookster
 cf1 84/84322_754949 Splashdust
 sf1 256/256508_2276808 Kodack
+# music: name, freesound id_user, author (all CC0)
+kaya 24/24551_164315 spt3125
+shk 268/268183_1 --DeletedUser--
+tanp 148/148850_1558892 iluppai
+bowl 76/76888_1051883 airtaxi
+kaya3 24/24552_164315 spt3125
+kaya4 24/24553_164315 spt3125
+kayac2 24/24557_164315 spt3125
+kayac5 24/24560_164315 spt3125

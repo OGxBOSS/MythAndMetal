@@ -22,6 +22,7 @@ A card game for 2–4 players (ancient history theme), played in a web page on p
 ## Sound (owner, Dec 2026: detailed, never generic; shipped in chunks)
 - `SND` (just before `TBL`): one file `snd/sfx.mp3`, `IX` = each sound's versions as [start, length]. Loads when the table opens, suspended when hidden or closed. `SND.play(name,{v,t,a,p,e})`. On/off in the table menu (localStorage `mm.snd`).
 - The clips are layered from real recordings, all CC0 (Freesound ids in `tools/sfx/sources.txt`; OpenGameArt packs: StarNinjas sword sets, rubberduck 100 metal/wood and 75 breaking/hit, Kenney casino and RPG). Recipes: `tools/sfx/mix.py` (needs the raw files; writes sfx.mp3 and sfx.json for `IX`; `FIRST` = when the first sound first passes 0.02). Claude can't hear: check with spectrograms and ask the owner.
+- Music (v0.24.0): `snd/music.mp3`, "Sakura, Sakura" (traditional) arranged in `tools/sfx/music.py` from CC0 kayageum, shakuhachi, tanpura and bowl recordings. Loops 9200/45 s with .5 s spare at both ends (hides phone decoder padding). Unpacked at 24 kHz when the table opens, dropped when it closes. Own switch (localStorage `mm.mus`).
 - Blows land .24 s into their clip, when the card reaches its target. `blow` picks by weapon (`arms`: arrow for RANGED, claw for non-humans, heavy for axes or ATK 6+, else sword) and by what it hits (a defender who survives = shield, returned blow = clash, structure = stone). Cavalry gallops and neighs.
 
 ## Card template (drawn in code, 750×1050 canvas, `render()`)
