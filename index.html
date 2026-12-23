@@ -275,6 +275,29 @@ body.table #tbl{display:block}
 #t_ban{position:absolute;left:0;right:0;top:38%;z-index:66;padding:14px 10px;background:linear-gradient(90deg,#0000,#0b0504f2 18%,#0b0504f2 82%,#0000);text-align:center;font:800 34px Cinzel,serif;color:#ffe7ae;text-shadow:0 2px 10px #000,0 0 24px #d4a84b;pointer-events:none;opacity:0}#t_ban.on{animation:tban 1.5s}#t_ban.bn{font-size:25px}#t_ban.wr{color:#ffb3a4;text-shadow:0 2px 10px #000,0 0 26px #ff3a1c,0 0 8px #ff3a1c}
 #t_no{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);z-index:90;width:max-content;max-width:92%;text-align:center;background:#000e;border:1px solid var(--gold);color:#ffe7ae;border-radius:10px;padding:8px 14px;font-size:15px;pointer-events:none;opacity:0}#t_no.on{animation:tno 2.6s}@keyframes tno{0%,100%{opacity:0}8%,80%{opacity:1}}
 #t_rot{display:none;position:absolute;inset:0;z-index:60;place-items:center;background:#0b0806;color:#ffe7ae;font:700 20px Cinzel,serif}@media(orientation:landscape) and (max-height:500px){#t_rot{display:grid}}
+/* the table on a computer (.dk): everybody's side at once. Rows: the far seats, the middle, the near seats, the hand */
+#tw.dk{--sc:clamp(112px,10vw,164px);max-width:calc(100dvh*2.4);padding:8px 12px 0;gap:6px;grid-template:minmax(0,1fr) clamp(84px,13dvh,132px) minmax(0,1fr) clamp(80px,13dvh,136px)/minmax(0,1fr) minmax(0,1fr);background:radial-gradient(70% 46% at 50% 72%,#e8933a4d,#0000 75%),radial-gradient(70% 46% at 50% 18%,#4a78a85c,#0000 75%),linear-gradient(#0a0e16b0,#0000 34%,#0000 70%,#0a0502f0 94%),url(art/woodw.webp) center/cover}
+.dk #t_bd{grid-area:1/1/4/3;margin:-4px;border-radius:30px;background-size:auto min(48%,460px)}.dk #t_ch{display:none}.dk #t_op{display:contents}
+.seat,.dk #t_my{position:relative;display:grid;gap:4px 10px;padding:8px 12px;min-height:0;border:1.5px solid #b98a4555;border-radius:24px;background:#0a0e162e;box-shadow:inset 0 0 40px #0005}.dk #t_my{background:#2a14062e}
+.seat{grid-template:"p b" minmax(46px,.4fr) "s f" minmax(0,1fr)/var(--sc) minmax(0,1fr)}.seat.r{grid-template:"b p" minmax(46px,.4fr) "f s" minmax(0,1fr)/minmax(0,1fr) var(--sc)}
+.seat.lo,.dk #t_my{grid-template:"s f" minmax(0,1fr) "p b" minmax(46px,.4fr)/var(--sc) minmax(0,1fr)}.seat.lo.r,.dk #t_my.r{grid-template:"f s" minmax(0,1fr) "b p" minmax(46px,.4fr)/minmax(0,1fr) var(--sc)}
+.dk .sf,.dk #t_mf{grid-area:f}.dk .sb,.dk #t_mb{grid-area:b}.seat .tpil,.dk .tpil{grid-area:p;justify-content:space-evenly}.dk .tbs{display:contents}.plate,.dk #t_me{grid-area:s}.dk .wide{padding-right:calc(var(--sc) + 22px)!important}.dk .un s{z-index:1;font-size:16px;padding:4px 9px;left:4px;top:4px}
+.seat.act,.dk #t_my.act{border-color:#ffd77a;box-shadow:inset 0 0 40px #0005,0 0 18px #ffb84a77}.seat.out{opacity:.4}.seat.on{border-color:#ff8a6a;box-shadow:0 0 0 2px #ff5a3c,0 0 26px #ff4a2caa}
+.plate,.dk #t_me{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;height:auto;min-height:0;font:700 14px system-ui,sans-serif}
+.plate .pt,.dk #t_me>.pt{position:relative;left:0;top:0;flex:none;width:min(calc(var(--sc)*.78),14.5dvh);height:min(calc(var(--sc)*.78),14.5dvh);border-width:3.5px}.act>.plate .pt,.dk .act>#t_me>.pt{border-color:#ffe08a;box-shadow:0 0 0 2px #1a0f08,0 0 20px #ffb84acc}
+.plate .hp,.dk #t_me .hp{position:absolute;left:50%;top:auto;bottom:-13px;translate:-50% 0;min-width:46px;height:36px;padding:0 6px;border-radius:50%/40% 40% 60% 60%;background:radial-gradient(#d8432c,#6b1208);border:2px solid #ffd77a;display:grid;place-items:center;font:800 20px/1 Cinzel,serif;color:#fff;text-shadow:0 1px 3px #000}
+.plate>div,.dk #t_me>div:last-child{position:static;height:auto;display:block;max-width:100%;text-align:center;text-shadow:0 1px 3px #000}.plate>div>b,.dk #t_me>div>b{display:block;font:700 13px/1.25 Cinzel,serif;color:#ffe7ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plate .vp{font:800 15px Cinzel,serif}.plate .vp small{font-size:10px;opacity:.7}.plate .hc{margin-left:9px}.hci{display:inline-block;width:.62em;height:.86em;border:1.5px solid;border-radius:2px;vertical-align:-.1em;box-shadow:2px -2px 0 -.5px #1b1410,2.5px -2.5px 0 0}
+.dk .tslot{width:34%;max-height:none;font-size:11px;cursor:pointer}.dk .tslot i{flex:0 1 54px;width:auto;aspect-ratio:5/7;margin-bottom:7px}.dk .tslot b{font-size:17px}.dk .trow>small{font-size:15px}
+.dk #t_mid{grid-area:2/1/3/3;display:grid;grid-template-columns:1fr auto 1fr;gap:26px;padding:0 24px;z-index:3;border-radius:60px}.dk #t_mid::before{top:50%;left:12%;right:12%;background:linear-gradient(90deg,#0000,#d8a850 20%,#0000 38%,#0000 62%,#d8a850 80%,#0000)}
+.dk #t_tx{grid-area:1/1;justify-self:end;text-align:right;font-size:15px;max-width:640px;background:linear-gradient(270deg,#120a06d9 60%,#120a0600);padding:9px 16px 9px 60px}.dk #t_tx b{font-size:20px}.dk #t_st{grid-area:1/3;height:92px}.dk #t_bt{grid-area:1/2;position:relative;min-width:clamp(96px,14dvh,136px);justify-content:center}
+.dk #t_bt button{width:clamp(96px,14dvh,136px);height:clamp(96px,14dvh,136px);font-size:clamp(14px,2dvh,19px);cursor:pointer}.dk #t_bt button:disabled{font-size:13px;cursor:default}.dk #t_bt .x{position:absolute;left:calc(100% + 14px);width:46px;height:46px;font-size:18px}
+#t_mid.hot::after{content:"Drop here to use it";position:absolute;inset:0 22%;display:grid;place-items:center;border:2px solid #ffd77a;border-radius:60px;background:#2a1804e8;box-shadow:0 0 26px #ffb84a99;font:800 20px Cinzel,serif;color:#ffe7ae;z-index:64}
+.dk #t_hd{grid-area:4/1/5/3;margin:0 max(250px,17vw)}.dk #t_hd .tc{cursor:grab}.dk #t_hd .tc.up{scale:1;translate:0 -12px}.dk .trow .tc{cursor:pointer}
+#t_ft{display:none}.dk #t_ft{display:flex;grid-area:4/1/5/3;justify-content:space-between;align-items:flex-end;padding:0 6px 12px;pointer-events:none}#t_ft>div{display:flex;gap:7px;flex-wrap:wrap;width:max(230px,16vw)}.dk #t_bk{margin:0;font:800 17px system-ui,sans-serif;align-content:flex-end}.dk #t_bk img{width:32px;height:32px}#t_ft>div+div{justify-content:flex-end}#t_ft button{pointer-events:auto;min-height:34px;padding:4px 11px;font:600 13px system-ui,sans-serif;color:#dcc79a;background:#120a06b0;border-color:#6b4c26;cursor:pointer}#t_ft button:hover{border-color:var(--gold);color:#ffe7ae}
+#t_hv{position:absolute;z-index:85;display:none;flex-direction:column;align-items:center;gap:7px;pointer-events:none;width:calc(min(54dvh,520px)*5/7)}#t_hv.on{display:flex}#t_hv canvas{width:100%;aspect-ratio:5/7;border-radius:4.2%/3%;box-shadow:0 0 0 1px #000,0 10px 34px #000;background-size:100% 100%}#t_hv .inf{padding:5px 11px;border-radius:9px;background:#0b0806ec;border:1px solid #6b4c26;font-size:14px;color:#f1e6cf;text-align:center}#t_hv .row{display:flex;gap:6px;justify-content:center;margin-top:6px}#t_hv .inf .tc{position:relative;width:46px;height:64px}
+.dk #t_pk{align-items:center;background:radial-gradient(#0b0806f2 30%,#0b0806b0)}.dk #t_pk>*{width:min(940px,92vw)}.dk #t_pk>footer:last-child{margin-bottom:auto}.dk #t_pk footer{max-width:600px}.dk #t_pk header{justify-content:center}.dk #t_pk h3{font-size:22px}.seat .trow.hot::before{border-color:#ff6a4a88;background:#ff4a2c12;box-shadow:none}.dk #t_pk p{font-size:16px}.dk .tgr{grid-template-columns:repeat(auto-fit,minmax(120px,148px));justify-content:center;gap:18px 16px}.dk .tgr:has(.topt){grid-template-columns:minmax(0,600px)}.dk .tgr .tnum{grid-column:1/-1!important}
+.dk #t_pk.mul{--ch:min(calc((100dvh - 190px)/2),21.5vw);display:none}.dk #t_pk.mul.on{display:grid;grid-template:"t t" auto "b g" auto "f f" auto/auto auto;justify-content:center;align-content:center;gap:8px 26px}.dk .mul .mtop{grid-area:t;width:auto!important}.dk .mul .mbig{grid-area:b;width:auto!important;padding:0}.dk .mul .mbig canvas{height:calc(var(--ch)*2 + 10px)}.dk .mul .mgr{grid-area:g;width:auto!important;grid-template-columns:repeat(4,calc(var(--ch)*5/7));gap:10px;align-content:start}.dk .mul .mgr .tc{padding:0;height:var(--ch);cursor:pointer}.dk .mul .mgr .tc.sel{scale:1}.dk .mul footer{grid-area:f;justify-self:center;width:460px!important}.dk .mul .tc>small{font-size:14px;padding:6px 2px}
+.dk #t_ban{font-size:58px}.dk #t_ban.bn{font-size:44px}.dk #t_no{bottom:20%;font-size:17px}.dk .tfl{font-size:34px}
 .tend{flex:1;display:grid;place-content:center;text-align:center;gap:8px;font-size:16px;color:#cbbd9f}.tend b{font:800 38px/1.1 Cinzel,serif;color:#ffe7ae;text-shadow:0 0 24px #d4a84b88}
 @keyframes tban{0%{opacity:0;transform:scale(1.3)}15%,70%{opacity:1;transform:none}100%{opacity:0}}
 .tfl{position:absolute;z-index:45;font:800 24px system-ui,sans-serif;color:#ff6a50;text-shadow:0 0 4px #000,0 2px 3px #000;pointer-events:none;animation:tfl 1.1s forwards}.tfl.g{color:#7dff8d}
@@ -356,8 +379,8 @@ body.table #tbl{display:block}
  <div id="t_bd"></div><div id="t_ch"></div><div id="t_op" class="tside"></div>
  <div id="t_mid"><div id="t_st"></div><div id="t_tx" role="log"></div><div id="t_bt"></div></div>
  <div id="t_my" class="tside"><div class="trow" id="t_mf"></div><div class="tbs"><div class="trow" id="t_mb"></div><div id="t_mp" class="tpil"></div></div></div>
- <div id="t_hd"></div><div id="t_me"></div>
- <svg id="t_ar" aria-hidden="true"></svg><div id="t_vg"></div><div id="t_sh"></div><div id="t_ban"></div><div id="t_no" role="status"></div><div id="t_pk"></div><div id="t_big"></div><div id="t_gh"></div></div><div id="t_rot">Hold your phone upright to play</div></div>
+ <div id="t_hd"></div><div id="t_ft"></div><div id="t_me"></div>
+ <svg id="t_ar" aria-hidden="true"></svg><div id="t_vg"></div><div id="t_sh"></div><div id="t_ban"></div><div id="t_no" role="status"></div><div id="t_pk"></div><div id="t_hv"></div><div id="t_big"></div><div id="t_gh"></div></div><div id="t_rot">Hold your phone upright to play</div></div>
 <div id="dlg"><div><p id="dlgt"></p><div id="dlgx"></div><div class="row"><button id="dlgn">Cancel</button><button id="dlgy">OK</button></div></div></div>
 <script>
 /*MME{*/
@@ -890,7 +913,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
 return{V:2,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.20.0";
+const VER="0.21.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -1738,8 +1761,8 @@ async function thRun(){if(thOn||!thL().length)return;thOn=1;
  finally{thOn=0}}
 // layout: the binder fills the height, the notes take the strip on the left; an upright phone gets it turned
 // a computer (mouse, wide window) gets the old layout: the binder fills the window, 8 notes on it
-let DKM=0;
-function bLay(){const dk=matchMedia("(hover:hover) and (pointer:fine)").matches&&innerWidth>=1000&&innerWidth>innerHeight,p=!dk&&innerHeight>innerWidth,w=p?innerHeight:innerWidth,h=p?innerWidth:innerHeight;
+let DKM=0;const isDk=()=>matchMedia("(hover:hover) and (pointer:fine)").matches&&innerWidth>=1000&&innerWidth>innerHeight;
+function bLay(){const dk=isDk(),p=!dk&&innerHeight>innerWidth,w=p?innerHeight:innerWidth,h=p?innerWidth:innerHeight;
  let bh=h,bw=bh*1672/941;if(bw>w*(dk?1:.86)){bw=w*(dk?1:.86);bh=bw*941/1672}if(dk!=DKM){DKM=dk;$("bind").classList.toggle("dkm",dk);if(BV)bDraw()}
  const nw=dk?0:w-bw,st=$("bst").style;st.setProperty("--k",bw/1672);st.setProperty("--bx",dk?(w-bw)/2+"px":"0px");st.setProperty("--W",w+"px");st.setProperty("--H",h+"px");st.setProperty("--bw",bw+"px");st.setProperty("--bh",bh+"px");st.setProperty("--nw",nw+"px");
  st.setProperty("--ns",Math.min(nw*.8,(h-60)/3*.8)+"px");st.transform=p?`translate(${innerWidth}px,0) rotate(90deg)`:"";$("bind").classList.toggle("port",p)}
@@ -1815,7 +1838,7 @@ function bStart(){const I=issues(dCur());if(I.length)return"Your deck isn't read
 // the 8 notes of the computer layout: tap cycles a value or does the action
 const cyc=(a,v)=>a[(a.indexOf(v)+1)%a.length];
 async function dkNote(n){const S=+localStorage.getItem("mm.seats")||4;
- if(n=="start")return bPlay();if(n=="mode")localStorage.setItem("mm.seats",S%4+2);else if(n=="fac")BF.f=cyc(["",...FACT],BF.f);else if(n=="type")BF.t=cyc(["",...TYPES],BF.t);
+ if(n=="start")return bPlay();if(n=="mode")localStorage.setItem("mm.seats",(S-1)%3+2);else if(n=="fac")BF.f=cyc(["",...FACT],BF.f);else if(n=="type")BF.t=cyc(["",...TYPES],BF.t);
  else if(n=="sort")BF.s=cyc(Object.keys(SK),BF.s);else if(n=="dir")BF.d=-BF.d;else if(n=="new")dNew();else if(n=="load")return sheet(SH.deck());
  else if(n=="save"){clearTimeout(dT);await dFlush();const I=issues(dCur());return bToast((FB&&AC.u&&!dCur().pend?"Saved":"Saved on this device")+(I.length?". Not complete yet: "+I.join(", "):""))}bDraw()}
 $("bst").addEventListener("input",e=>{const t=e.target;if(t.id=="dk_name"){dCur().n=t.value.trim()||"New Deck";dChanged();bDraw()}else if(t.id=="dk_q"){BF.q=t.value.trim().toLowerCase();bDraw()}
@@ -1987,7 +2010,9 @@ return{list,back,host,join,leave,start,drop,rejoin,reply,quit,hide,here,show:ope
 // put() answers. Nothing runs while the table is closed or the page is hidden.
 const TBL=(()=>{
 let G=null,cfg=null,BK={},sig=0,me=0,V=1,on=0,tm=0,at=null,war=null,aim=null,pk=null,peek=0,looks=[],lines=[],fl=[],B={},bigAt=0,dg=null,drp=null,pop=null,
- GR={},was=null,pz=[],Q=[],play=0,rn=0,skip=null,held=null,bk={},pb=null,mt={};
+ GR={},was=null,pz=[],Q=[],play=0,rn=0,skip=null,held=null,bk={},pb=null,mt={},
+ // the computer table: DK = on, ST = {r: seats turned, f: you sit on the right}, hv = the card shown while the mouse rests on it
+ DK=0,ST={r:0,f:0},hv=null,hvT=0,stay=0;try{ST=JSON.parse(localStorage.getItem("mm.seat"))||ST}catch(e){}
 const KEY="mm.game",cc=id=>G.S.c[id],K=id=>BK[cc(id).k],nm=p=>p==me?"You":G.S.p[p].n,cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
 const sv=(p,v,o)=>nm(p)+" "+(p==me?v:o||v+"s"),hid=id=>{const c=cc(id);return c.p!=me&&(c.fd||c.z=="hand"||c.z=="prison"||c.z=="deck")},isStory=c=>c.type=="Story"||c.type=="Event";
 const btn=(r,l,f,c,dis)=>`<button data-b="${r}:${B[r].push(f)-1}" class="${c||""}"${dis?" disabled":""}>${l}</button>`;
@@ -2012,17 +2037,18 @@ function start(n){const L=load();me=0;
  G=MME.start(L,cfg);reset();save()}
 function resume(){const g=saved();if(!g)return 0;const L=load();if(g.sig!=sig)return localStorage.removeItem(KEY),0;
  cfg=g.cfg;G=MME.start(L,cfg);for(const[p,x]of g.log)if(!MME.act(G,p,x)){G=null;localStorage.removeItem(KEY);return 0}reset();G.ev=[];return 1}
-function reset(){V=G.S.a!=null&&G.S.a!=me?G.S.a:G.S.p.findIndex((P,i)=>i!=me&&!P.out);if(V<0)V=1;at=war=aim=pk=null;peek=0;looks=[];lines=[];fl=[];was=null;pz=[];Q=[];play=0;rn++;held=null;bk={};pb=null}
+function reset(){V=G.S.a!=null&&G.S.a!=me?G.S.a:G.S.p.findIndex((P,i)=>i!=me&&!P.out);if(V<0)V=1;at=war=aim=pk=null;peek=0;looks=[];lines=[];fl=[];was=null;pz=[];Q=[];play=stay=0;rn++;held=null;bk={};pb=null}
 function open(){if(on)return;on=1;LOADED.then(()=>{if(!on)return;if(ON.here())return ON.show();if(G&&G.on)G=null;if(!G&&!resume()){location.hash="binder";return}thRun();next()})}
 // an online match (ON) hands over what this phone may see: g = {on:1, S, ask, ev, mp, log}
 function net(g,p,cards,deck){if(!on)return;const n=!G||!G.on||G.id!=g.id;if(n){me=p;cfg={pl:g.S.p.map(()=>({deck}))};BK=Object.fromEntries(cards.map(c=>[c.k,c]));BK["?"]={k:"?",name:"a card",type:"?"};thRun()}
  G=g;if(n)reset();news();if(!dg)next()}
 function wait(t){if(on)panel(()=>`<div class="tend"><b>${esc(t)}</b></div><footer>${pb0("Back to the Binder",()=>location.hash="binder","go")}</footer>`)}
-function close(){if(!on)return;on=0;ON.hide();clearTimeout(tm);tm=0;rn++;play=0;Q=[];was=null;skip=null;$("t_sh").className=$("t_big").className=$("t_gh").className="";$("tw").classList.remove("fv");$("tw").querySelectorAll(":scope>.tc,.fxr,.fxo,.tfl").forEach(e=>e.remove())}
+function close(){if(!on)return;on=stay=0;unhov();ON.hide();clearTimeout(tm);tm=0;rn++;play=0;Q=[];was=null;skip=null;$("t_sh").className=$("t_big").className=$("t_gh").className="";$("tw").classList.remove("fv");$("tw").querySelectorAll(":scope>.tc,.fxr,.fxo,.tfl").forEach(e=>e.remove())}
 // pictures this match needs first
 const pics=()=>{const u=new Set(cfg.pl[me].deck);return Object.values(BK).sort((a,b)=>u.has(b.k)-u.has(a.k))};
 // ---- the loop ----
-function next(){clearTimeout(tm);tm=0;if(!on||document.hidden||!G||play)return;
+// (stay: the menu or a pile is open, so the match waits)
+function next(){clearTimeout(tm);tm=0;if(!on||document.hidden||!G||play||stay)return;
  if(Q.length){play=1;const n=rn;return run().then(()=>{if(n==rn){play=0;next()}})}
  if(looks.length){draw();const l=looks[0];return view(l.t,l.ids,()=>{looks.shift();next()},l.k)}
  const a=G.ask;if(!a){draw();return over()}
@@ -2060,10 +2086,10 @@ function star(e,w){if((e.p!=me||!w)&&cc(e.id).k!="?"&&K(e.id).type!="Resource")Q
 // they went (glide). The bigger moments wait in Q and play one after another before the table is redrawn (run).
 const EASE="cubic-bezier(.2,.75,.25,1)",sleep=ms=>new Promise(f=>setTimeout(f,ms)),nap=ms=>new Promise(f=>{const t=setTimeout(()=>{skip=null;f()},ms);skip=()=>{clearTimeout(t);skip=null;f()}});
 const box=e=>{const o=$("tw").getBoundingClientRect(),q=e.getBoundingClientRect();return{x:q.left-o.left+q.width/2,y:q.top-o.top+q.height/2,w:e.offsetWidth,h:e.offsetHeight,e}};
-const tab=p=>p==me?$("t_me").firstChild:$("t_ch").querySelector(`[data-pl="${p}"]`),grpOf=id=>GR[id]||[+id];
+const tab=p=>p==me?$("t_me").firstChild:$("tw").querySelector(DK?`[data-pl="${p}"] .pt`:`[data-pl="${p}"]`),grpOf=id=>GR[id]||[+id];
 const card=id=>$("tw").querySelector(`.trow [data-id="${grpOf(id)[0]}"]`);
 // where a card in zone z of player p is on the screen when it can't be seen itself
-const spot=(p,z)=>/deck|prison|grave/.test(z)?$("tw").querySelector(`[data-s="${p}:${z}"]`)||tab(p):z=="hand"?p==me?$("t_hd"):tab(p):/gone|exile|new/.test(z)?null:p==me||p==V?null:tab(p);
+const spot=(p,z)=>/deck|prison|grave/.test(z)?$("tw").querySelector(`[data-s="${p}:${z}"]`)||tab(p):z=="hand"?p==me?$("t_hd"):tab(p):/gone|exile|new/.test(z)?null:p==me||DK||p==V?null:tab(p);
 function seen(){const m={V};for(const q of["#t_st .tc","#t_op .tc,#t_my .tc,#t_hd .tc"])for(const e of $("tw").querySelectorAll(q)){const b=box(e);for(const id of q[1]=="t"&&q[3]=="s"?[e.dataset.id]:grpOf(e.dataset.id))m[id]=b}return m}
 function ring(e,c){if(!e)return;const b=box(e),d=document.createElement("div");d.className="fxr";d.style.cssText=`left:${b.x}px;top:${b.y}px;border-color:${c};background:${c}44`;$("tw").append(d);
  d.animate([{scale:.4,opacity:1},{scale:2.2,opacity:0}],{duration:420,easing:"ease-out"}).onfinish=()=>d.remove();e.animate([{scale:1},{scale:1.22,offset:.3},{scale:1}],{duration:320})}
@@ -2078,7 +2104,7 @@ function glide(w0,noOf){const S=G.S,now=seen(),z0=pz,done=new Set();pz=S.c.map(c
   else if(z0[id]!=pz[id]){done.add(e);const f=z0[id]&&spot(+z0[id].slice(-1),z0[id].slice(0,-1));if(!f){e.animate([{scale:.2,opacity:0},{scale:1.12,opacity:1,offset:.7},{scale:1}],{duration:340,easing:EASE});continue}
    const dr=/^deck/.test(z0[id])&&cc(id).z=="hand",w=dr?dl++*120:0;fly(box(f),dr?420:380,w,.3);if(dr){const b=document.createElement("img");b.src="art/back.webp";e.append(b);b.animate([{opacity:1},{opacity:1,offset:.55},{opacity:0}],{duration:420,delay:w,fill:"both"}).onfinish=()=>b.remove()}}
   if(done.has(e)&&cc(id).z=="field"&&z0[id]!=pz[id])e.animate([{filter:"brightness(1)"},{filter:"brightness(1.9)",offset:.7},{filter:"brightness(1)"}],{duration:620})}
- let k=0;for(const id in w0){if(id=="V"||now[id]||z0[id]==pz[id]||k>14)continue;const c=cc(id),p=+z0[id].slice(-1);if(p!=me&&w0.V!=V)continue;k++;const h=c.z=="eq"&&now[c.on];h?gone2(w0[id],h):gone(held&&held.id==id?held:w0[id],c.p,c.z)}
+ let k=0;for(const id in w0){if(id=="V"||now[id]||z0[id]==pz[id]||k>14)continue;const c=cc(id),p=+z0[id].slice(-1);if(p!=me&&!DK&&w0.V!=V)continue;k++;const h=c.z=="eq"&&now[c.on];h?gone2(w0[id],h):gone(held&&held.id==id?held:w0[id],c.p,c.z)}
  held=null;return now}
 // an Equipment flies onto its unit
 function gone2(o,t){const g=o.e.cloneNode(true);ghost(g);g.style.cssText=`--w:${o.w}px;left:${o.x-o.w/2}px;top:${o.y-o.h/2}px;width:${o.w}px;height:${o.h}px;z-index:64;pointer-events:none`;$("tw").append(g);g.animate([{translate:"0 0",scale:1},{translate:`${t.x-o.x}px ${t.y-o.y}px`,scale:.4}],{duration:320,easing:EASE}).onfinish=()=>{g.remove();ring(t.e,"#ffd77a")}}
@@ -2114,7 +2140,7 @@ async function blows(L,n){const gap=Math.min(360,2800/L.length),was=new Set();fo
   if(h.p==me)$("t_vg").animate([{opacity:.42},{opacity:0}],{duration:420});await sleep(back?60:Math.max(40,gap-240))}
  await sleep(300)}
 // slow pulsing arrows from every attacking card to what it attacks (its blocker once it has one)
-function arrows(now){const S=G.S,w=S.war||at&&{p:me,q:at.q,at:at.ids},L=[];if(w)for(const a of w.at){const A=now[a];if(!A||cc(a).z!="field"||L.some(l=>l[0]==A))continue;const bs=[...((w.bl||{})[a]||[]),...(bk[a]||[])].map(b=>now[b]).filter(Boolean),f=w.q==me?$("t_mf"):w.q==V?$("t_of"):null;
+function arrows(now){const S=G.S,w=S.war||at&&{p:me,q:at.q,at:at.ids},L=[];if(w)for(const a of w.at){const A=now[a];if(!A||cc(a).z!="field"||L.some(l=>l[0]==A))continue;const bs=[...((w.bl||{})[a]||[]),...(bk[a]||[])].map(b=>now[b]).filter(Boolean),f=DK?null:w.q==me?$("t_mf"):w.q==V?$("t_of"):null;
   if(bs.length)bs.forEach(b=>L.push([A,b]));else{const F=box(f||tab(w.q));L.push([A,f?{x:A.x+(F.x-A.x)*.2,y:F.y}:F])}}
  $("t_ar").innerHTML=L.length?`<defs><linearGradient id="arg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff6a4a"/><stop offset=".45" stop-color="#e02a16"/><stop offset="1" stop-color="#e02a16" stop-opacity="0"/></linearGradient></defs>`+L.map(([a,b],i)=>{const d=Math.max(40,Math.hypot(b.x-a.x,b.y-a.y)-8);
   return`<g transform="translate(${a.x} ${a.y}) rotate(${Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI})"><path fill="url(#arg)" stroke="#2a0502" stroke-opacity=".5" d="M-4 0L-6 ${20-d}L-14 ${20-d}L0 ${-d}L14 ${20-d}L6 ${20-d}L4 0Z" style="animation-delay:${-(performance.now()+i*-130)%2400}ms"/></g>`}).join(""):""}
@@ -2140,7 +2166,7 @@ function tile(ids,css,cls,x){const id=ids[0],c=cc(id),k=c.k,h=hid(id),d=BK[k];le
  const n=x&&x.n||(ids.length>1?"×"+ids.length:"");
  return`<div class="tc${c.ex&&/field|base/.test(c.z)?" ex":""}${c.fd&&!h?" mfd":""} ${cls||""}" data-id="${id}"${x&&x.o!=null?` data-o="${x.o}"`:""}${h?"":` data-k="${esc(k)}"`} style="${css||""}">${i}${s}${n?`<em>${n}</em>`:""}</div>`}
 // a row of cards: they shrink a little first, then overlap, and identical ones share a spot only when that isn't enough
-function row(el,L,lab,cls,b){const W=el.clientWidth,H=el.clientHeight,w0=b?Math.min(48,H-4):(H-24)*5/7,mn=b?w0:Math.min(w0,42),gap=b?6:L.length>5?5:9;let g=L.map(id=>[id]),n,w,st;
+function row(el,L,lab,cls,b){const W=el.clientWidth,H=el.clientHeight,w0=b?Math.min(DK?76:48,H-4):Math.min((H-24)*5/7,190),mn=b?w0:Math.min(w0,DK?64:42),gap=DK?b?10:16:b?6:L.length>5?5:9;let g=L.map(id=>[id]),n,w,st;
  const fit=()=>{n=g.length;w=Math.max(mn,Math.min(w0,(W-gap*(n-1))/n));st=Math.min(w+gap,(W-w)/Math.max(1,n-1))};fit();if(n>1&&st<w*(b?.6:.8)){g=groups(L);fit()}
  for(const ids of g)for(const id of ids)GR[id]=ids;const x0=(W-w-st*(n-1))/2,y=b?(H-w)/2:(H-w*1.4)/2-3;
  el.innerHTML=n?g.map((ids,i)=>(b?chip:unit)(ids,`left:${x0+i*st}px;top:${y}px;z-index:${b?n-i:i}`,w,cls(ids))).join(""):lab?`<small>${lab}</small>`:""}
@@ -2149,25 +2175,37 @@ const mask=a=>{const m=new Set();if(turn(a)){for(const o of a.o)if(o.id!=null&&o
 const mine=()=>{const a=G.ask;return!a?null:a.m?a.m.find((q,i)=>q.p==me&&G.mp[i]==null):a.p==me?a:null};
 const slots=(p,r)=>{const P=G.S.p[p],g=P.grave[P.grave.length-1];return[["Deck",P.deck.length],["Prison",P.prison.length,"prison"],["Grave",P.grave.length,"grave"]].map(([l,n,z])=>`<button class="tslot" data-s="${p}:${l.toLowerCase()}" ${z?`data-z="${p}:${z}"`:""}><i></i><b>${n}</b>${l}</button>`).join("")};
 // each player's General is public: its picture is the player's portrait
-const face=p=>{const c=G.S.c.find(c=>c.o==p&&BK[c.k].type=="General");return`<span class="pt" ${c?`data-k="${esc(c.k)}" data-t>${thumb(c.k,"t")}`:">"}</span>`},boss=L=>L.slice().sort((a,b)=>(K(b).type=="Structure")-(K(a).type=="Structure"));
+// (hp: with the round HP badge on it)
+const face=(p,hp)=>{const c=G.S.c.find(c=>c.o==p&&BK[c.k].type=="General");return`<span class="pt" ${c?`data-k="${esc(c.k)}" data-t>${thumb(c.k,"t")}`:">"}${hp==null?"":`<div class="hp">${Math.max(0,hp)}</div>`}</span>`},boss=L=>L.slice().sort((a,b)=>(K(b).type=="Structure")-(K(a).type=="Structure"));
 const draw=()=>MME.still(G.S,draw1);
 function draw1(){const S=G.S,a=mine(),can=mask(a),M=S.p[me],tn=S.tn?S.a:-1,w0=was!=null&&seen();if(w0)w0.V=was;GR={};
  if(!S.war||S.war.q!=me)bk={};else if(a&&a.t=="blk")for(const k in bk){const w=a.vs.find(w=>w.id==k);bk[k]=bk[k].filter(b=>w&&w.o.includes(b));if(!bk[k].length)delete bk[k]}if(S.p[V].out&&!S.end){const i=S.p.findIndex((P,i)=>i!=me&&!P.out);if(i>=0)V=i}
  if(at){at.ids=at.ids.filter(freeAt);if(!at.ids.length||!wars(a).includes(at.q))at=null}
  B.c=[];B.m=[];
- $("t_ch").innerHTML=S.p.map((P,p)=>p==me?"":`<button class="tpl${p==V?" on":""}${p==tn?" act":""}${P.out?" out":""}" data-pl="${p}">${face(p)}<div><b>${esc(P.n)}</b><span class="hp">${Math.max(0,P.hp)}</span><i><span class="vp">★&#xFE0E;${P.vp}</span><span class="hc"><i class="hci"></i> ${P.hand.length}</span></i></div></button>`).join("");
+ DK=+isDk();const tw=$("tw"),n4=S.p.length==4,R=DK&&n4&&ST.f?" r":"";tw.className=tw.className.replace(/\bdk\b/,"").trim()+(DK?" dk":"");if(!DK)unhov();$("t_my").className="tside"+R+(DK&&!n4?" wide":"")+(DK&&tn==me?" act":"");
+ $("t_my").style.gridArea=!DK?"":!n4?"3/1/4/3":R?"3/2":"3/1";{const e=$("t_me");e.className=DK?"plate":"";if(DK!=(e.parentNode==$("t_my")))DK?$("t_my").append(e):tw.insertBefore(e,$("t_ar"))}
+ $("t_ch").innerHTML=DK?"":S.p.map((P,p)=>p==me?"":`<button class="tpl${p==V?" on":""}${p==tn?" act":""}${P.out?" out":""}" data-pl="${p}">${face(p)}<div><b>${esc(P.n)}</b><span class="hp">${Math.max(0,P.hp)}</span><i><span class="vp">★&#xFE0E;${P.vp}</span><span class="hc"><i class="hci"></i> ${P.hand.length}</span></i></div></button>`).join("");
  opp();$("t_mp").innerHTML=slots(me);
  const cl=g=>[role(g[0]),!role(g[0])&&g.some(id=>can.has(id))?"can":""].join(" ");
  row($("t_mf"),boss([...M.field,...M.imp]),"YOUR FIELD",cl);row($("t_mb"),M.base,a&&a.q=="Your move"&&a.o.some(o=>/res|trib/.test(o.a))?"PUT A CARD HERE":"YOUR BASE",cl,1);
- const bn={};M.bank.forEach(k=>bn[k]=(bn[k]||0)+1);$("t_me").classList.toggle("act",tn==me);
- $("t_me").innerHTML=`${face(me).replace(/<\/span>$/,`<div class="hp">${Math.max(0,M.hp)}</div></span>`)}<div><span class="vp">★&#xFE0E; ${M.vp}<small>/25</small></span><div id="t_bk">${Object.entries(bn).map(([k,n])=>`<span><img src="${coinU(k)}" alt="${esc(k)}">${n}</span>`).join("")}</div>${btn("c","☰",menu,"").replace("<button","<button aria-label=\"Menu\"")}</div>`;
+ const bn={};M.bank.forEach(k=>bn[k]=(bn[k]||0)+1);$("t_me").classList.toggle("act",!DK&&tn==me);
+ const bank=`<div id="t_bk">${Object.entries(bn).map(([k,n])=>`<span><img src="${coinU(k)}" alt="${esc(k)}">${n}</span>`).join("")}</div>`,mn=btn("c","☰",menu,"").replace("<button","<button aria-label=\"Menu\"");
+ $("t_me").innerHTML=DK?plate(me):`${face(me,M.hp)}<div><span class="vp">★&#xFE0E; ${M.vp}<small>/25</small></span>${bank}${mn}</div>`;
+ $("t_ft").innerHTML=DK?bank+`<div>${S.p.length>2?btn("c","⟳ Rotate seats",()=>seat("r"),""):""}${n4?btn("c","⇄ Switch side",()=>seat("f"),""):""}${mn}</div>`:"";
  // hand
- {const el=$("t_hd"),W=el.clientWidth-76,h=el.clientHeight*.93,w=h*5/7,L=M.hand,n=L.length,st=Math.min(w*.86,(W-w)/Math.max(1,n-1)),x0=68+(W-w-st*(n-1))/2,y0=el.clientHeight*.13;
+ {const el=$("t_hd"),W=el.clientWidth-(DK?0:76),h=el.clientHeight*(DK?1.7:.93),w=h*5/7,L=M.hand,n=L.length,st=Math.min(w*.86,(W-w)/Math.max(1,n-1)),x0=(DK?0:68)+(W-w-st*(n-1))/2,y0=el.clientHeight*.13;
   el.innerHTML=L.map((id,i)=>{const o=i-(n-1)/2,r=o*Math.min(3.5,24/n);return tile([id],`left:${x0+i*st}px;top:${y0+Math.abs(o*r)*.35}px;width:${w}px;height:${h}px;z-index:${i};transform:rotate(${r}deg)`,(can.has(id)?"can":"")+(id==pop?" up":""))}).join("");if(pop!=null)lift(pop)}
  mid(a);arrows(glide(w0,noOf));noOf=0;was=V;floats();thRun()}
 let noOf=0;
-function opp(){const P=G.S.p[V],el=$("t_op");
- el.innerHTML=`<div class="tbs"><div class="trow" id="t_ob"></div><div class="tpil">${slots(V)}</div></div><div class="trow${dg&&dg.k=="war"?" hot":""}" id="t_of"></div>`;
+// The computer table shows everyone. You sit in front, the others follow clockwise in turn order; with 4 players each has a corner.
+// Fields face the middle, bases and piles are on the outside, like the owner's old board.
+const plate=p=>{const P=G.S.p[p];return`${face(p,P.hp)}<div><b>${p==me?"You":esc(P.n)}</b><span class="vp">★&#xFE0E; ${P.vp}<small>/25</small></span>${p==me?"":`<span class="hc"><i class="hci"></i> ${P.hand.length}</span>`}</div>`};
+function seat(k){k=="r"?ST.r=(ST.r+1)%(G.S.p.length-1):ST.f^=1;localStorage.setItem("mm.seat",JSON.stringify(ST));draw()}
+function opps(){const S=G.S,n=S.p.length,cl=g=>role(g[0]),at_={2:["1/1/2/3 wide"],3:["1/1","1/2 r"],4:ST.f?["3/1 lo","1/1","1/2 r"]:["1/1","1/2 r","3/2 lo r"]}[n],L=at_.map((a,i)=>[(me+1+(i+ST.r)%(n-1))%n,a.split(" ")]);
+ $("t_op").innerHTML=L.map(([p,[a,...c]])=>`<div class="seat ${c.join(" ")}${S.tn&&S.a==p?" act":""}${S.p[p].out?" out":""}" data-pl="${p}" style="grid-area:${a}"><div class="trow sb"></div><div class="tpil">${slots(p)}</div><div class="trow sf" data-f="${p}"></div><div class="plate">${plate(p)}</div></div>`).join("");
+ L.forEach(([p],i)=>{const e=$("t_op").children[i],P=S.p[p];row(e.querySelector(".sb"),P.base,"",cl,1);row(e.querySelector(".sf"),boss([...P.field,...P.imp]),P.out?"OUT OF THE GAME":"",cl)})}
+function opp(){if(DK)return opps();const P=G.S.p[V],el=$("t_op");
+ el.innerHTML=`<div class="tbs"><div class="trow sb" id="t_ob"></div><div class="tpil">${slots(V)}</div></div><div class="trow sf${dg&&dg.k=="war"?" hot":""}" data-f="${V}" id="t_of"></div>`;
  const cl=g=>role(g[0]);row($("t_ob"),P.base,"",cl,1);row($("t_of"),boss([...P.field,...P.imp]),P.out?"OUT OF THE GAME":"",cl)}
 // Aiming a card: the opponent's field cards grow where they lie (as much as fits), and shrink back after.
 function zoom(back){const el=$("t_of"),T=[...el.querySelectorAll(".tc")];$("t_op").classList.toggle("aim",!back);if(!T.length)return;
@@ -2175,12 +2213,12 @@ function zoom(back){const el=$("t_of"),T=[...el.querySelectorAll(".tc")];$("t_op
  for(const t of T){const o=t.style.transform,z=`translate(${(t.offsetLeft+t.offsetWidth/2-W/2)*(k-1)}px,${-h*(k-1)/2}px) scale(${k}) ${o||(t.classList.contains("ex")?"rotate(9deg)":"")}`;
   if(back){t.style.transition="none";t.style.transform=z;void t.offsetWidth;t.style.transition="";t.style.transform=o}else t.style.transform=z}}
 // the middle: what waits to resolve, what is going on, the big button
-function mid(a){const S=G.S,st=S.st.map(t=>t.id),n=st.length,wn=S.war&&(S.war.q==me?"you":nm(S.war.q)),L=[...lines.slice(-2),...(G.note?[esc(G.note)]:[])],bw=a&&a.t=="blk"?blkN():0;let t,x;
- $("t_st").innerHTML=st.map((id,i)=>{const sd=isStory(K(id));return tile([id],`left:${(sd?17:12)+i*Math.min(14,22/Math.max(1,n-1))}px;top:4px;width:40px;height:56px;transform:${sd?"rotate(90deg)":"none"}`,"")}).join("");
+function mid(a){const S=G.S,st=S.st.map(t=>t.id),n=st.length,wn=S.war&&(S.war.q==me?"you":nm(S.war.q)),L=[...lines.slice(DK?-3:-2),...(G.note?[esc(G.note)]:[])],bw=a&&a.t=="blk"?blkN():0,z=DK?1.45:1;let t,x;
+ $("t_st").innerHTML=st.map((id,i)=>{const sd=isStory(K(id));return tile([id],`left:${(sd?17:12)*z+i*Math.min(DK?60:14,(DK?240:22)/Math.max(1,n-1))}px;top:${4*z}px;width:${40*z}px;height:${56*z}px;transform:${sd?"rotate(90deg)":"none"}`,"")}).join("");
  if(a&&a.t=="blk"){t=nm(S.war.p)+" attacks"+(a.more?"":" for "+a.vs.filter(w=>!w.n&&!(bk[w.id]||[]).length).reduce((s,w)=>s+MME.atk(S,w.id),0));x=pb!=null?"Now tap the attacker.":a.vs.some(w=>w.o.length)?a.more?"You can add more blockers.":"Drag a unit onto an attacker to block. Hold one to see who dies.":"You have nothing that can block. Play a card or let it through."}
  else if(at){t="War on "+nm(at.q);x="Add more units, or declare it."}
  else if(a&&a.q=="Respond?"){t=a.left<3?"It happens when you press Done":"Respond?";x=(S.war&&!n?`${esc(nm(S.war.p))} against ${esc(wn)}. `:L.slice(-1)+" ")+`${a.left} action${a.left==1?"":"s"} left.`}
- else{t=S.war?`${nm(S.war.p)} against ${wn}`:S.a==me?"Your turn":S.a!=null?nm(S.a)+"'s turn":"";x=L.slice(-2).join("<br>")}
+ else{t=S.war?`${nm(S.war.p)} against ${wn}`:S.a==me?"Your turn":S.a!=null?nm(S.a)+"'s turn":"";x=L.slice(DK?-3:-2).join("<br>")}
  $("t_tx").className=S.war||at?"w":"";$("t_tx").innerHTML=`<b>${esc(t)}</b>${x}`;
  const c=G.ask&&!a?(G.ask.m?null:G.ask.p):null,b=(l,f,k,d)=>btn("m",l,f,k,d);
  $("t_bt").innerHTML=pk&&peek?b("Back",()=>{peek=0;askUI(a)},"go"):at?b("✕",()=>{at=null;draw()},"x")+b(`Declare War ${at.ids.length}`,()=>{const i=a.o.findIndex(o=>o.a=="war"&&o.q==at.q);war=at.ids;at=null;put(me,i)},"war")
@@ -2231,8 +2269,8 @@ function ask1(a){const S=G.S,g=pk.g,yn=/^(yes|pay)$/.test(a.o[0]&&a.o[0].a),send
 // ---- the mulligan: double-tap a card to swap it; the new one stays ----
 function mulUI(a){if(!pk||!pk.mul)pk={mul:1,n:0,sel:a.h.find(id=>a.o.some(o=>o.id==id))??a.h[0]};pk.a=a;const S=G.S,sw=new Set(a.o.map(o=>o.id)),nw=new Set(a.nw),n=a.nw.length,P=S.p[me],f=n>pk.n;if(f)pk.sel=a.nw[n-1];
  const cv=$("t_pk").querySelector(".mbig canvas"),k=cc(pk.sel).k,old=cv&&cv.dataset.k==k&&cv;
- panel(()=>`<div class="mtop"><div><h3>Your opening hand</h3><p>${a.o.length>1?"Double-tap a card to swap it. The new card stays.":"Nothing left to swap."} ${sv(S.f,"go","goes")} first.</p></div><div class="mz" data-mz="deck"><b>${P.deck.length-n}</b>Deck</div><div class="mz" data-mz="prison"><b>${P.prison.length+n}</b>Prison</div></div>
- <div class="mbig"><canvas width="${W}" height="${H}" data-k="${esc(k)}"${TH[k]?` style="background-image:url(${TH[k].u})"`:""}></canvas></div><div class="mgr">${a.h.map(id=>{const g=K(id).type=="General";return tile([id],"",(id==pk.sel?"sel ":"")+(g?"gen":nw.has(id)?"nw":"")).replace("<div ",`<div data-m="${id}" `).replace(/<\/div>$/,(g?"<small>General stays</small>":nw.has(id)?"<small>New</small>":id==pk.sel&&sw.has(id)?"<small>Double-tap to swap</small>":"")+"</div>")}).join("")}</div><footer>${pb0("Keep this hand",()=>{pk=null;put(me,a.o.length-1)},"go")}</footer>`,"mul");
+ panel(()=>`<div class="mtop"><div><h3>Your opening hand</h3><p>${a.o.length>1?`Double-${DK?"click":"tap"} a card to swap it. The new card stays.`:"Nothing left to swap."} ${sv(S.f,"go","goes")} first.</p></div><div class="mz" data-mz="deck"><b>${P.deck.length-n}</b>Deck</div><div class="mz" data-mz="prison"><b>${P.prison.length+n}</b>Prison</div></div>
+ <div class="mbig"><canvas width="${W}" height="${H}" data-k="${esc(k)}"${TH[k]?` style="background-image:url(${TH[k].u})"`:""}></canvas></div><div class="mgr">${a.h.map(id=>{const g=K(id).type=="General";return tile([id],"",(id==pk.sel?"sel ":"")+(g?"gen":nw.has(id)?"nw":"")).replace("<div ",`<div data-m="${id}" `).replace(/<\/div>$/,(g?"<small>General stays</small>":nw.has(id)?"<small>New</small>":id==pk.sel&&sw.has(id)?`<small>Double-${DK?"click":"tap"} to swap</small>`:"")+"</div>")}).join("")}</div><footer>${pb0("Keep this hand",()=>{pk=null;put(me,a.o.length-1)},"go")}</footer>`,"mul");
  const c=$("t_pk").querySelector(".mbig canvas");if(old)c.replaceWith(old);else paint(c,k);
  if(f||was==null&&!pk.d){const T=[...$("t_pk").querySelectorAll(f?`[data-m="${pk.sel}"]`:"[data-m]")],d=box($("t_pk").querySelector('[data-mz="deck"]'));T.forEach((e,i)=>{const b=box(e);e.animate([{translate:`${d.x-b.x}px ${d.y-b.y}px`,scale:.4,opacity:0},{opacity:1,offset:.2},{translate:"0 0",scale:1}],{duration:380,delay:f?160:i*70,easing:EASE,fill:"backwards"})})}pk.d=1;pk.n=n}
 function mtap(id){const a=pk&&pk.mul&&pk.a;if(!a)return;const i=a.o.findIndex(o=>o.id==id),n=Date.now(),two=mt.id==id&&n-mt.t<480;mt={id,t:n};if(two){mt={};if(i<0)return note(K(id).type=="General"?"Your General always stays.":"A new card stays.");
@@ -2243,19 +2281,29 @@ const optW=(a,i)=>{try{const ab=K(a.id).abilities.find(b=>JSON.stringify(b).incl
 function step(i,d){const a=pk.a,m=a.t=="split"?a.tot:pk.g[i].length,t=pk.n.reduce((s,n)=>s+(n||0),0),mx=a.t=="split"?a.tot:a.max??a.o.length;if(d>0&&t>=mx)return;pk.n[i]=Math.min(m,Math.max(0,(pk.n[i]||0)+d));askUI(a)}
 // tapping a choice: one-card questions move the mark, the others add and take away
 function tap(i){const a=pk.a,mx=a.t=="pick"?1:a.max??a.o.length;if(a.t=="split")return step(i,1);if(pk.n[i])pk.n[i]=pk.n[i]<pk.g[i].length&&mx>1&&pk.n.reduce((s,n)=>s+(n||0),0)<mx?pk.n[i]+1:0;else{if(mx==1)pk.n=[];else if(pk.n.reduce((s,n)=>s+(n||0),0)>=mx)return;pk.n[i]=1}askUI(a)}
-function view(t,ids,f,ks){panel(()=>head(t,ids.length?"":"Empty.")+`<div class="tgr">${MME.still(G.S,()=>(ks||ids.length<13?ids.map(id=>[id]):groups(ids)).map((g,i)=>{const k=ks?ks[i]:cc(g[0]).k;return`<div class="tc" data-k="${esc(k)}" data-v="${g[0]}">${thumb(k)}${g.length>1?`<em>×${g.length}</em>`:""}</div>`}).join(""))}</div><footer>${pb0("Close",f||(()=>{panel();next()}),"go")}</footer>`)}
-function menu(){clearTimeout(tm);panel(()=>head("Menu","")+`<div class="tgr">${pb0("Leave for now (you can come back to this match from the Binder)",()=>location.hash="binder","topt")}${G.on?pb0("Leave this match for good (the computer takes over for you)",()=>sure("Leave this match? You can't come back to it.",quit,"Leave"),"topt"):pb0("End this match",()=>sure("End this match? You can't come back to it.",quit),"topt")}</div><footer>${pb0("Back to the match",()=>next(),"go")}</footer>`)}
+function view(t,ids,f,ks){if(!f)stay=1;panel(()=>head(t,ids.length?"":"Empty.")+`<div class="tgr">${MME.still(G.S,()=>(ks||ids.length<13?ids.map(id=>[id]):groups(ids)).map((g,i)=>{const k=ks?ks[i]:cc(g[0]).k;return`<div class="tc" data-k="${esc(k)}" data-v="${g[0]}">${thumb(k)}${g.length>1?`<em>×${g.length}</em>`:""}</div>`}).join(""))}</div><footer>${pb0("Close",f||(()=>{stay=0;panel();next()}),"go")}</footer>`)}
+function menu(){stay=1;clearTimeout(tm);panel(()=>head("Menu","")+`<div class="tgr">${pb0("Leave for now (you can come back to this match from the Binder)",()=>location.hash="binder","topt")}${G.on?pb0("Leave this match for good (the computer takes over for you)",()=>sure("Leave this match? You can't come back to it.",quit,"Leave"),"topt"):pb0("End this match",()=>sure("End this match? You can't come back to it.",quit),"topt")}</div><footer>${pb0("Back to the match",()=>{stay=0;next()},"go")}</footer>`)}
 const sure=(t,f,y)=>ask(t,{y:y||"End it",red:1,f});
 function quit(){G.on?ON.quit():localStorage.removeItem(KEY);G=null;location.hash="binder"}
 function over(){if(!G.on)localStorage.removeItem(KEY);const w=G.S.end.w,P=G.S.p[w];panel(()=>`<div class="tend"><b>${w==me?"You win!":w<0?"Nobody wins":esc(P.n)+" wins"}</b>${P&&P.vp>=25?"25 victory points. ":""}The match took ${G.S.rd} round${G.S.rd==1?"":"s"}.</div><footer>${pb0("Back to the Binder",quit,"")}${G.on?"":pb0("Play again",()=>{start(cfg.pl.length);next()},"go")}</footer>`)}
 // ---- a card shown big, with what you can do with it ----
-function big(id,k,bt,pv){const c=id!=null?cc(id):null,d=BK[k],bx=$("t_big"),old=bx.className&&bx.dataset.k==k&&bx.firstChild;let inf="";B.b=[];if(!pv)bigAt=Date.now();bx.dataset.k=k;
- if(c&&c.z=="field"){const S=G.S,a=MME.atk(S,id),f=MME.def(S,id),r=MME.arm(S,id),kw=["FLANK","RUSH","RANGED","FLYING","CLEAVE","GUARD","PIERCE","LEECH","NITO","INFANTRY","CAVALRY"].filter(w=>MME.kws(S,id,w).length&&!(d.keywords||[]).some(x=>x.toUpperCase().startsWith(w)));
-  inf=[d.type=="Structure"?"":"ATK "+a,`DEF ${f-(c.dmg||0)}${c.dmg?" of "+f:""}`,r?"Armor "+r:"",c.ex?"Exhausted":"",...kw.map(w=>w[0]+w.slice(1).toLowerCase()),...Object.entries(c.ct||{}).map(([a,b])=>`${b} ${a}`)].filter(Boolean).map(esc).join(" · ")+((c.eq||[]).length?`<div class="row">${c.eq.map(e=>tile([e],"","")).join("")}</div>`:"")}
+const stats=id=>{const c=id!=null?cc(id):null,S=G.S;if(!c||c.z!="field")return"";const d=BK[c.k],a=MME.atk(S,id),f=MME.def(S,id),r=MME.arm(S,id),kw=["FLANK","RUSH","RANGED","FLYING","CLEAVE","GUARD","PIERCE","LEECH","NITO","INFANTRY","CAVALRY"].filter(w=>MME.kws(S,id,w).length&&!(d.keywords||[]).some(x=>x.toUpperCase().startsWith(w)));
+  return[d.type=="Structure"?"":"ATK "+a,`DEF ${f-(c.dmg||0)}${c.dmg?" of "+f:""}`,r?"Armor "+r:"",c.ex?"Exhausted":"",...kw.map(w=>w[0]+w.slice(1).toLowerCase()),...Object.entries(c.ct||{}).map(([a,b])=>`${b} ${a}`)].filter(Boolean).map(esc).join(" · ")+((c.eq||[]).length?`<div class="row">${c.eq.map(e=>tile([e],"","")).join("")}</div>`:"")};
+function big(id,k,bt,pv){const bx=$("t_big"),old=bx.className&&bx.dataset.k==k&&bx.firstChild,inf=stats(id);B.b=[];if(!pv)bigAt=Date.now();bx.dataset.k=k;unhov();
  $("t_big").innerHTML=`<canvas width="${W}" height="${H}"${TH[k]?` style="background-image:url(${TH[k].u})"`:""}></canvas>${inf?`<div class="inf">${inf}</div>`:""}${bt&&bt.note?`<div class="inf">${esc(bt.note)}</div>`:""}${bt?`<div class="bts">${bt.map(b=>btn("b",esc(b.l),()=>{shutBig();b.f()})).join("")}</div>`:""}`;
  bx.className=pv?"on pv":"on";if(old)bx.firstChild.replaceWith(old);else paint(bx.firstChild,k)}
 async function paint(cv,k){const d=BK[k],[a,o,m]=await Promise.all([artImg(d),oldImg(d),maskOf(d,0)]);if(cv.isConnected)paintCard(cv.getContext("2d"),d,a,o,m,bMode(d),0)}
 const shutBig=()=>{$("t_big").className=""};
+// a mouse resting on a card shows it big beside it, without covering the table; a card in your hand comes up at once
+function unhov(){clearTimeout(hvT);if(hv){hv=null;$("t_hv").className=""}if(DK&&pop!=null&&!dg)lift(null)}
+function hover(id,k,e,h){const key=id+k;if(hv&&hv.key==key)return;clearTimeout(hvT);const go=()=>{const x=$("t_hv"),o=$("tw").getBoundingClientRect(),q=e.getBoundingClientRect();hv={key};
+  x.innerHTML=`<canvas width="${W}" height="${H}"${TH[k]?` style="background-image:url(${TH[k].u})"`:""}></canvas>${(i=>i?`<div class="inf">${i}</div>`:"")(MME.still(G.S,()=>stats(id)))}`;x.className="on";const w=x.offsetWidth,t=x.offsetHeight,cx=q.left-o.left+q.width/2;
+  x.style.left=(h?Math.max(6,Math.min(o.width-w-6,cx-w/2)):q.right-o.left+14+w<o.width?q.right-o.left+14:Math.max(6,q.left-o.left-14-w))+"px";x.style.top=(h?o.height-t-8:Math.max(8,Math.min(o.height-t-8,q.top-o.top+q.height/2-t/2)))+"px";paint(x.firstChild,k)};
+ h||hv?go():hvT=setTimeout(go,260)}
+// what you can do with your card by dragging it, in words
+function tips(id){const c=cc(id),a=mine();if(c.p!=me)return"";const g=c.z=="field"||c.z=="base"?grpOf(id):[id],o=acts(g),h=x=>o.some(q=>q.a==x),L=[];if(h("play"))L.push(foeAim(c.k)?"Drag it onto its target to play it.":"Drag it onto the table to play it.");if(h("res"))L.push("Drag it to your base.");if(h("trib"))L.push("Drag it to your base to place it face down.");
+ if(h("flip"))L.push("Drag it to your field to flip it.");if(o.some(uses))L.push("Drag it to the middle to use it.");if(at&&at.ids.includes(id))L.push("Drag it back to your field to call it off.");else if(wars(a).length&&freeAt(id))L.push("Drag it onto a player to attack them.");if(a&&a.t=="blk"&&a.vs.some(w=>w.o.includes(id)))L.push("Drag it onto an attacker to block.");return L.join(" ")||o.note||""}
+const uses=o=>o.a&&!/^(play|res|trib|flip)$/.test(o.a);
 const foeAim=k=>/"base":"(CHOSEN_(UNIT|ENEMY_UNIT|GENERAL|ENEMY_GENERAL|PLAYERS_UNITS))"/.test(JSON.stringify((BK[k].abilities||[]).filter(a=>/^(PLAY|DEPLOY|PLAY_OR_FLIP|FLIPPED)$/.test(a.trigger))));
 const freeAt=id=>cc(id).z=="field"&&cc(id).p==me&&MME.canAtk(G.S,id),wars=a=>a&&a.q=="Your move"?a.o.filter(o=>o.a=="war").map(o=>o.q):[];
 function join(q,ids){at=at&&at.q==q?{q,ids:[...new Set([...at.ids,...ids])]}:{q,ids:[...ids]};V=q;draw()}
@@ -2263,31 +2311,34 @@ function why(id){const a=mine(),t=K(id).type,S=G.S;if(!a||!a.o)return S.a==me?""
  if(t=="Trap")return"Place it face down in your base. You can activate it later, when its moment comes.";if(t=="Resource")return"You already placed a card in your base this turn.";if(!MME.pays(S,me,id))return"You can't pay for this yet.";return"You can't play this right now."}
 function acts(ids){const id=ids[0],a=mine(),c=cc(id),o=[],go=i=>()=>put(me,i);if(c.p!=me||!turn(a))return c.p==me&&c.z=="hand"?Object.assign([],{note:why(id)}):[];
  const use=ids.find(i=>a.o.some(x=>x.id==i))??id;
- a.o.forEach((x,i)=>{if(x.id!=use)return;const t=K(id).type,l={play:t=="Equipment"||t=="Item"?"Equip":"Play",res:"Put in your base",trib:"Place face down",flip:"Flip face up",tap:"Use for resources now"}[x.a]||(()=>{const b=K(id).abilities[x.i];ABX=[];ABX.a=b;const w=whenWords(b);ABX=[];ABX.a=b;return w.replace(/^Any time$/,"Use")+": "+(listWords(b.sequence)||"")})();o.push({l,f:go(i)})});
+ a.o.forEach((x,i)=>{if(x.id!=use)return;const t=K(id).type,l={play:t=="Equipment"||t=="Item"?"Equip":"Play",res:"Put in your base",trib:"Place face down",flip:"Flip face up",tap:"Use for resources now"}[x.a]||(()=>{const b=K(id).abilities[x.i];ABX=[];ABX.a=b;const w=whenWords(b);ABX=[];ABX.a=b;return w.replace(/^Any time$/,"Use")+": "+(listWords(b.sequence)||"")})();o.push({l,a:x.a,f:go(i)})});
  if(at&&at.ids.includes(id))o.push({l:"Don't attack",f:()=>{at.ids=at.ids.filter(i=>!ids.includes(i));if(!at.ids.length)at=null;draw()}});
  else{const r=ids.filter(freeAt);if(r.length)for(const q of wars(a)){const t="Attack "+G.S.p[q].n;o.push({l:t+(r.length>1?" with 1":""),f:()=>join(q,[r[0]])});if(r.length>1)o.push({l:t+" with all "+r.length,f:()=>join(q,r)})}}
  if(a.t=="blk"&&c.z=="field"){if(Object.values(bk).some(l=>l.includes(id)))o.push({l:"Don't block",f:()=>{unblock(id);draw()}});if(a.vs.some(w=>w.o.includes(id)))o.push({l:"Block an attacker",f:()=>{pb=id;V=G.S.war.p;draw()}})}
  if(c.z=="hand"&&!o.some(x=>x.l=="Play"||x.l=="Equip"||x.l=="Put in your base"))o.note=why(id);return o}
 // ---- touch: tap = big card with its buttons, hold = big card while you hold, drag = do it ----
 // In your hand the card under your thumb grows; slide sideways to go through the cards, drag up to take one out.
-function lift(id){pop=id;const W=$("tw").clientWidth;$("t_hd").querySelectorAll(".tc").forEach(t=>{const u=+t.dataset.id===id;if(u){const x=t.offsetLeft+t.offsetWidth/2,w=t.offsetWidth*.75+4;t.style.setProperty("--dx",Math.max(w,Math.min(W-w,x))-x+"px")}t.classList.toggle("up",u)})}
+function lift(id){pop=id;const W=$("tw").clientWidth;$("t_hd").querySelectorAll(".tc").forEach(t=>{const u=+t.dataset.id===id;if(u&&!DK){const x=t.offsetLeft+t.offsetWidth/2,w=t.offsetWidth*.75+4;t.style.setProperty("--dx",Math.max(w,Math.min(W-w,x))-x+"px")}t.classList.toggle("up",u)})}
 const under=x=>{const r=$("t_hd").getBoundingClientRect().left;let b=null;for(const t of $("t_hd").querySelectorAll(".tc"))if(b==null||t.offsetLeft+r<=x)b=t;return b};
-function drag(P,e){const id=P.id,c=cc(id),a=mine();if(c.p!=me||!turn(a)||P.o!=null||P.m)return;const os=a.o.filter(o=>o.id==id),W=wars(a);let k;
- if(c.z=="hand")k="hand";else if(c.z=="field"&&W.length&&freeAt(id))k="war";else if(c.z=="field"&&a.t=="blk"&&a.vs.some(w=>w.o.includes(id)))k="blk";else if(c.z=="base"&&os.some(o=>o.a=="flip"))k="flip";else return;
- if(k=="war"&&!W.includes(V))V=W[0];if(k=="blk"&&V!=G.S.war.p){V=G.S.war.p;draw()}const ids=k=="war"?grpOf(id).filter(freeAt):[id];dg={k,id,ids,os,W,big:k=="blk"||k=="hand"&&foeAim(c.k)&&os.some(o=>o.a=="play")};drp=null;
- const t=$("t_gh"),w=k=="hand"?88:78;t.innerHTML=(/war|blk/.test(k)?unit(ids,"position:relative",w,""):tile(ids,`position:relative;width:${w}px;height:${w*1.4}px`,"")).replace(/ ex/,"");t.className="on";
- $("t_mf").classList.toggle("hot",k=="flip"||k=="hand"&&os.some(o=>o.a=="play"));$("t_mb").classList.toggle("hot",k=="hand"&&os.some(o=>/res|trib/.test(o.a)));if(dg.big)zoom();$("t_of").classList.toggle("hot",k=="war");moveD(e)}
+function drag(P,e){const id=P.id,c=cc(id),a=mine();if(c.p!=me||!turn(a)||P.o!=null||P.m)return;const os=a.o.filter(o=>o.id==id),W=wars(a),us=DK&&c.z!="hand"?acts(grpOf(id)).filter(uses):[];let k;
+ if(c.z=="hand")k="hand";else if(c.z=="field"&&W.length&&freeAt(id))k="war";else if(c.z=="field"&&a.t=="blk"&&a.vs.some(w=>w.o.includes(id)))k="blk";else if(c.z=="base"&&os.some(o=>o.a=="flip"))k="flip";else if(us.length)k="use";else return;unhov();
+ if(k=="war"&&!W.includes(V))V=W[0];if(k=="blk"&&V!=G.S.war.p){V=G.S.war.p;draw()}const ids=k=="war"?grpOf(id).filter(freeAt):[id];dg={k,id,ids,os,W,us,big:!DK&&(k=="blk"||k=="hand"&&foeAim(c.k)&&os.some(o=>o.a=="play"))};drp=null;
+ const t=$("t_gh"),w=(k=="hand"?88:78)*(DK?1.5:1);t.innerHTML=(/war|blk/.test(k)?unit(ids,"position:relative",w,""):tile(ids,`position:relative;width:${w}px;height:${w*1.4}px`,"")).replace(/ ex/,"");t.className="on";
+ $("t_mf").classList.toggle("hot",k=="flip"||k=="hand"&&os.some(o=>o.a=="play"));$("t_mb").classList.toggle("hot",k=="hand"&&os.some(o=>/res|trib/.test(o.a)));$("t_mid").classList.toggle("hot",us.length>0);if(dg.big)zoom();$("t_op").querySelectorAll(".sf").forEach(f=>f.classList.toggle("hot",k=="war"&&(!DK||W.includes(+f.dataset.f))));moveD(e)}
 function moveD(e){const t=$("t_gh"),w=t.firstChild.offsetWidth;t.style.transform=`translate(${e.clientX-w/2}px,${e.clientY-w*1.4-6}px)`;
  const el=document.elementFromPoint(e.clientX,e.clientY),pl=el&&el.closest("[data-pl]"),tc=el&&el.closest("#t_op .tc,#t_mf .tc");
- if(pl&&dg.k!="blk"&&(dg.big||dg.k=="war")&&+pl.dataset.pl!=V&&!G.S.p[+pl.dataset.pl].out){V=+pl.dataset.pl;MME.still(G.S,opp);if(dg.big)zoom();$("t_ch").querySelectorAll("[data-pl]").forEach(b=>b.classList.toggle("on",+b.dataset.pl==V))}
- const n=dg.k=="hand"&&tc&&!tc.closest("#t_ob")||dg.k=="blk"&&tc&&tc.closest("#t_of")&&grpOf(tc.dataset.id).some(i=>mine().vs.some(w=>w.id==i&&w.o.includes(dg.id)))?+tc.dataset.id:null;if(n!=drp){drp=n;$("tw").querySelectorAll(".tc.sel").forEach(x=>x.classList.remove("sel"));if(n!=null)tc.classList.add("sel");t.style.opacity=n!=null?.7:""}}
+ if(DK){if(dg.k=="war")$("t_op").querySelectorAll(".seat").forEach(x=>x.classList.toggle("on",x==pl&&dg.W.includes(+pl.dataset.pl)))}
+ else if(pl&&dg.k!="blk"&&(dg.big||dg.k=="war")&&+pl.dataset.pl!=V&&!G.S.p[+pl.dataset.pl].out){V=+pl.dataset.pl;MME.still(G.S,opp);if(dg.big)zoom();$("t_ch").querySelectorAll("[data-pl]").forEach(b=>b.classList.toggle("on",+b.dataset.pl==V))}
+ const n=dg.k=="hand"&&tc&&!tc.closest(".sb")||dg.k=="blk"&&tc&&tc.closest("#t_op .sf")&&grpOf(tc.dataset.id).some(i=>mine().vs.some(w=>w.id==i&&w.o.includes(dg.id)))?+tc.dataset.id:null;if(n!=drp){drp=n;$("tw").querySelectorAll(".tc.sel").forEach(x=>x.classList.remove("sel"));if(n!=null)tc.classList.add("sel");t.style.opacity=n!=null?.7:""}}
 function drop(e){const d=dg;noOf=d.big;try{drop1(e)}finally{if(d.big)zoom(1)}}
-function drop1(e){const d=dg,el=document.elementFromPoint(e.clientX,e.clientY),on=q=>el&&el.closest(q),t=drp;held={...box($("t_gh").firstChild),id:d.id};dg=null;drp=null;$("t_mf").classList.remove("hot");$("t_mb").classList.remove("hot");
+function drop1(e){const d=dg,el=document.elementFromPoint(e.clientX,e.clientY),on=q=>el&&el.closest(q),t=drp;held={...box($("t_gh").firstChild),id:d.id};dg=null;drp=null;$("t_mid").classList.remove("hot");$("t_mf").classList.remove("hot");$("t_mb").classList.remove("hot");
  const a=mine(),go=o=>{const h=$("t_hd").querySelector(`[data-id="${d.id}"]`);if(h)h.style.opacity=0;put(me,a.o.indexOf(o))};
  if(d.k=="blk"){if(e.type!="pointercancel"){if(t==null)unblock(d.id);else block(t,d.id)}return draw()}
  if(e.type!="pointercancel"&&!on("#t_hd")){
-  if(d.k=="war"){if(on("#t_op")||on("[data-pl]")){if(d.W.includes(V))return join(V,d.ids);note("You already had a War with "+G.S.p[V].n+" this turn.")}}
-  else if(d.k=="flip"){if(!on("#t_mb"))return go(d.os.find(o=>o.a=="flip"))}
+  if(d.us.length&&on("#t_mid")){if(d.us.length==1)return d.us[0].f();draw();return big(d.id,cc(d.id).k,d.us)}
+  if(d.k=="war"){const pl=on("[data-pl]"),q=DK?pl&&+pl.dataset.pl:V;if(q!=null&&(pl||on("#t_op"))){if(d.W.includes(q))return join(q,d.ids);if(!G.S.p[q].out)note("You already had a War with "+G.S.p[q].n+" this turn.")}
+   else if(at&&on("#t_mf")){at.ids=at.ids.filter(i=>!d.ids.includes(i));if(!at.ids.length)at=null}}
+  else if(d.k=="use");else if(d.k=="flip"){if(!on("#t_mb"))return go(d.os.find(o=>o.a=="flip"))}
   else{const f=x=>d.os.find(o=>o.a==x),base=on("#t_mb"),o=base?f("res")||f("trib"):f("play")||f("res");if(o){aim=o.a=="play"?t:null;return go(o)}note(base&&a.q=="Your move"?K(d.id).type=="General"?"A General can't go in your base.":isStory(K(d.id))?"Stories can't go in your base.":"You already placed a card in your base this turn.":why(d.id))}}
  draw()}
 function note(t){const e=$("t_no");e.textContent=t;e.classList.remove("on");void e.offsetWidth;e.classList.add("on")}
@@ -2295,21 +2346,29 @@ function note(t){const e=$("t_no");e.textContent=t;e.classList.remove("on");void
  // the big view opens after a short rest on a card and closes as soon as the finger moves on
  const rest=()=>{clearTimeout(P.t);P.hx=P.lx;P.hy=P.ly;if(P.k)P.t=setTimeout(()=>{if(P&&!dg){if(!P.h&&P.v==null&&P.o==null&&fightOn(P.id))return P.fv=1;P.pv=1;big(P.v!=null?null:P.id,P.k,null,1)}},P.h?HOLD*2:HOLD)};
  const slide=t=>{if(!t||+t.dataset.id===pop)return;P.id=+t.dataset.id;P.k=t.dataset.k;lift(P.id)};
- T.addEventListener("pointerdown",e=>{if(skip&&!e.target.closest("#t_ch,#t_pk,#t_big"))skip();if(P||!G||e.target.closest("button")||e.target.closest("#t_big"))return;const h=!!e.target.closest("#t_hd"),t=h?under(e.clientX):e.target.closest(".tc");P={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,by:e.clientY,h:h&&!!t,at:Date.now(),op:!!e.target.closest("#t_op"),pid:e.pointerId};
+ T.addEventListener("pointerdown",e=>{if(skip&&!e.target.closest("#t_ch,#t_pk,#t_big"))skip();if(P||!G||e.target.closest("button")||e.target.closest("#t_big"))return;unhov();const h=!!e.target.closest("#t_hd"),t=h?under(e.clientX):e.target.closest(".tc");P={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,by:e.clientY,h:h&&!!t,at:Date.now(),op:!!e.target.closest("#t_op"),pid:e.pointerId};
   if(t){P.v=t.dataset.v;P.id=+(t.dataset.v??t.dataset.id);P.k=t.dataset.k;P.o=t.dataset.o;P.m=t.dataset.m;if(h)lift(P.id);if(P.m==null)rest()}});
- addEventListener("pointermove",e=>{if(!P||e.pointerId!=P.pid)return;if(dg)return moveD(e);const x=e.clientX,y=e.clientY,dx=x-P.x,dy=y-P.y;
+ addEventListener("pointermove",e=>{if(!P&&DK&&on&&G&&e.pointerType=="mouse"){const el=e.target.closest?e.target:null,k=el&&el.closest("#tw [data-k]"),mu=k&&k.closest(".mgr"),h=el&&el.closest("#t_hd");if(!k||$("t_big").className||k.closest(".mbig"))return unhov();
+   if(mu){const i=+k.dataset.m;if(pk&&pk.mul&&pk.sel!=i){pk.sel=i;mulUI(pk.a)}return}
+   if(h){const t=under(e.clientX);if(t&&+t.dataset.id!==pop)lift(+t.dataset.id);return t&&hover(+t.dataset.id,t.dataset.k,t,1)}
+   if(pop!=null)unhov();const c=k.classList.contains("tc")&&k;return hover(c?+(c.dataset.v??c.dataset.id):null,k.dataset.k,k)}
+  if(!P||e.pointerId!=P.pid)return;if(dg)return moveD(e);const x=e.clientX,y=e.clientY,dx=x-P.x,dy=y-P.y;
   if(Math.abs(x-P.lx)>Math.abs(y-P.ly))P.by=y;P.lx=x;P.ly=y;if(P.off)return;if(Math.hypot(dx,dy)>9)P.mv=1;
   if(P.id!=null&&Math.hypot(x-P.hx,y-P.hy)>8){if(P.pv){P.pv=0;shutBig()}if(P.fv){P.fv=0;fightOff()}P.h?rest():clearTimeout(P.t)}
+  if(P.h&&DK){if(P.mv&&!P.tr){P.tr=1;clearTimeout(P.t);drag(P,e);if(dg)lift(null)}return}
   if(P.h){if(P.by-y>36){clearTimeout(P.t);drag(P,e);if(dg)lift(null)}else slide(under(x));return}
   if(P.mv){if(P.id!=null&&P.v==null&&!P.op&&!P.tr){P.tr=1;drag(P,e)}
-   if(!dg&&P.op&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){P.off=1;const S=G.S.p,n=S.length;let i=V;do i=(i+(dx<0?1:n-1))%n;while(i==me||S[i].out&&i!=V);if(i!=V){V=i;draw()}}}});
+   if(!dg&&!DK&&P.op&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){P.off=1;const S=G.S.p,n=S.length;let i=V;do i=(i+(dx<0?1:n-1))%n;while(i==me||S[i].out&&i!=V);if(i!=V){V=i;draw()}}}});
  addEventListener("pointerup",e=>{if(!P||e.pointerId!=P.pid)return;if(dg){end();return drop(e)}const p=end();if(p.mv||p.id==null||(p.pv||p.fv)&&Date.now()-p.at>380)return;
-  if(p.m!=null)return mtap(p.id);if(p.v!=null)return big(null,p.k,[]);if(p.o!=null)return tap(+p.o);if(pb!=null&&p.op){const b=pb;pb=null;if(!block(p.id,b))note("That unit can't block this one.");return draw()}if(!p.k)return;const g=cc(p.id).z=="stack"||cc(p.id).z=="eq"?[p.id]:grpOf(p.id);big(p.id,p.k,acts(g))});
+  if(p.m!=null)return mtap(p.id);if(p.v!=null)return big(null,p.k,[]);if(p.o!=null)return tap(+p.o);if(pb!=null&&p.op){const b=pb;pb=null;if(!block(p.id,b))note("That unit can't block this one.");return draw()}if(!p.k)return;const g=cc(p.id).z=="stack"||cc(p.id).z=="eq"?[p.id]:grpOf(p.id);big(p.id,p.k,DK?Object.assign([],{note:tips(p.id)}):acts(g))});
  addEventListener("pointercancel",e=>{if(!P||e.pointerId!=P.pid)return;end();if(dg)drop(e)});
  T.addEventListener("contextmenu",e=>e.preventDefault());
  T.addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(b&&!(b.closest("#t_big")&&Date.now()-bigAt<380)){const[r,i]=b.dataset.b.split(":"),f=(B[r]||[])[i];if(f)f();return}
   if(e.target.closest("#t_big")&&Date.now()-bigAt<380)return;if(e.target.closest("#t_big"))return e.target.closest(".tc")?big(+e.target.closest(".tc").dataset.id,e.target.closest(".tc").dataset.k,[]):shutBig();
-  const p=e.target.closest("[data-pl]");if(p){V=+p.dataset.pl;return draw()}const z=e.target.closest("[data-z]");if(z){const[q,w]=z.dataset.z.split(":");if(w=="prison"&&q!=me)return;view((q==me?"Your ":G.S.p[q].n+"'s ")+cap(w),G.S.p[q][w].slice().reverse())}});
+  const p=!DK&&e.target.closest("[data-pl]");if(p){V=+p.dataset.pl;return draw()}const z=e.target.closest("[data-z]");if(z){const[q,w]=z.dataset.z.split(":");if(w=="prison"&&q!=me)return;view((q==me?"Your ":G.S.p[q].n+"'s ")+cap(w),G.S.p[q][w].slice().reverse())}});
+ // Space = the round button, Esc = close the card or call off the attack
+ addEventListener("keydown",e=>{if(!DK||!on||!G||e.repeat||dg||$("t_pk").className||$("dlg").className||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const sp=e.code=="Space",x=e.key=="Escape";if(!sp&&!x)return;e.preventDefault();if($("t_big").className)return shutBig();const b=$("t_bt").querySelector(sp?"button:not(.x):not(:disabled)":".x");if(b)b.click()});
+ T.addEventListener("pointerleave",()=>{if(!P)unhov()});
  addEventListener("resize",()=>{if(on&&G&&!dg)draw()});document.addEventListener("visibilitychange",()=>{if(on)next()})}
 return{open,close,start,saved,pics,put,net,wait,load,think,busy:()=>!!play,sig:()=>sig,deckL,cDeck,cName,on:()=>on&&G,G:()=>G}})();
 
