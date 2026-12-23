@@ -591,7 +591,7 @@ const isPlain=v=>typeof v!="object"||v==null;
 const AIM=/^(CHOSEN_(UNIT|ALLY_UNIT|ENEMY_UNIT|GENERAL|ENEMY_GENERAL|PLAYER|PLAYERS_UNITS)|ENEMY_PLAYER)$/,TR={play:/^(PLAY|PLAY_OR_FLIP|DEPLOY)$/,flip:/^(FLIPPED|PLAY_OR_FLIP)$/};
 function* aim(S,p,id,k){const o={},A=cd(S,id).ab;for(let i=0;i<A.length;i++){const a=A[i],x=ctx(id,p);if(!TR[k].test(a.trigger)||(a.trigger_details||{}).who!="SELF"||sync(cond(S,x,a.conditions))===false)continue;
  for(let j=0;j<a.sequence.length;j++){const s=a.sequence[j],b=(s.target||{}).base;if(s.type!="action"||s.may||!AIM.test(b))continue;
-  (o[i]=o[i]||{})[j]=/_PLAYER$/.test(b)?{q:(yield*pt(S,x,s.target))[0]}:b=="CHOSEN_PLAYERS_UNITS"?{q:(yield*askP(S,x,from(S,p)))[0]}:{ids:yield*tg(S,x,s)}}}return o}
+  (o[i]=o[i]||{})[j]=/_PLAYER$/.test(b)?{q:(yield*pt(S,x,s.target))[0]}:b=="CHOSEN_PLAYERS_UNITS"?{q:(yield*askP(S,x,from(S,p)))[0]}:{ids:yield*tg(S,x,s),q:x.sp}}}return o}
 const aimed=(S,x,s)=>x.pre&&x.pre[cd(S,x.s).ab[x.ai].sequence.indexOf(s)];
 const preX=(x,pre,ai)=>{if(pre&&pre[ai]){x.pre=pre[ai];x.ai=ai}return x};
 // Announcing pays every cost and puts the card or ability on the stack.
@@ -659,10 +659,10 @@ function* pickC(S,x,s,t){let L=cands(S,x,s,t);if(t.each){const n={};L=L.filter(i
  const n=t.any||t.each?L.length:t.n||1,o=L.map(id=>({id}));if(t.each||L.length<=n&&!t.any&&!t.upto)return L;
  if(n==1&&!t.any&&!t.upto)return[L[yield{p:x.p,t:"pick",q:"Choose a card",id:x.s,s,o}]];
  return!L.length?[]:(yield{p:x.p,t:"multi",q:"Choose cards",id:x.s,s,min:t.any||t.upto?0:n,max:n,o}).map(i=>L[i])}
-function* tg(S,x,s){const t=s.target||{base:"SELF"},a=aimed(S,x,s);if(a&&a.ids){const L=cands(S,x,s,t);return a.ids.filter(id=>L.includes(id))}if(a){x.sp=a.q;return pool(S,x,t)}
+function* tg(S,x,s){const t=s.target||{base:"SELF"},a=aimed(S,x,s);if(a&&a.ids){const L=cands(S,x,s,t);x.sp=a.q;return a.ids.filter(id=>L.includes(id))}if(a){x.sp=a.q;return pool(S,x,t)}
  if(t.base=="CHOSEN_PLAYERS_UNITS")yield*askP(S,x,from(S,x.p));if(!CNT.test(t.base))return yield*look(S,x,t,()=>pool(S,x,t));
  const R=/^RAND/.test(t.base)?shuf(S,cands(S,x,s,t)).slice(0,t.any?1e9:t.n||1):hz(t)?yield*own(S,x.p,()=>pickC(S,x,s,t),l=>OPN.test(s.action)||s.action=="MOVE_CARD"&&s.params.zone=="FIELD"?l:[]):yield*pickC(S,x,s,t);
- for(const id of R)if(S.c[id].z=="field")ev(S,"TARGETED",{id,p:S.c[id].p,src:x.s});return R}
+ for(const id of R)if(S.c[id].z=="field")ev(S,"TARGETED",{id,p:x.sp=S.c[id].p,src:x.s});return R}
 function* cond(S,x,g){if(!g||!g.children||!g.children.length)return true;const or=g.op=="OR";for(const c of g.children){const r=c.type=="group"?yield*cond(S,x,c):yield*leaf(S,x,c);if(!!r==or)return or}return!or}
 function* leaf(S,x,l){const q=/^(RES|DRAWN|ZONE)$/.test(l.left)?(yield*pt(S,x,l.target))[0]:0,P=S.p[q];let v;if(!P)return false;
  switch(l.left){case"IS":return yield*look(S,x,l.target,()=>{const L=pool(S,x,l.target);return L.length>0&&L.every(id=>ff(S,x,id,l.f))});
@@ -917,7 +917,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
 return{V:2,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.27.0";
+const VER="0.27.1";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
