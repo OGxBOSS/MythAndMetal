@@ -1,30 +1,5 @@
 // Rule-by-rule checks with arranged tables (node tests/rules.js).
-const MME=require("./load.js");
-const cards=MME.cards.concat([
- {name:"T Inf",type:"Unit",subtype:"Human",cost:["GENERIC"],atk:2,def:1,keywords:["INFANTRY"]},
- {name:"T Cav",type:"Unit",subtype:"Human",cost:["GENERIC"],atk:2,def:1,keywords:["CAVALRY"]},
- {name:"T Leech",type:"Unit",subtype:"Beast",cost:["GENERIC"],atk:3,def:9,keywords:["LEECH"]},
- {name:"T Wall",type:"Unit",subtype:"Beast",cost:["GENERIC"],atk:0,def:20}]);
-const slug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,"_");
-let fails=0;const eq=(a,b,m)=>{const A=JSON.stringify(a),B=JSON.stringify(b);if(A!=B){fails++;console.log("FAIL",m,"got",A,"want",B)}else console.log("ok  ",m)};
-const filler=Array(30).fill("deadly_ninja");
-// A two-player game past the mulligan, both players' cards from `extra` moved where asked.
-function mk(d0,d1){d1=d0=[...d0,...(d1||[])];const G=MME.start(cards,{seed:7,pl:[{n:"A",deck:["hizu_the_feudal_lord",...d0,...filler]},{n:"B",deck:["cougar_the_speed_demon",...d1,...filler]}]});
- MME.act(G,0,[]);MME.act(G,1,[]);return G}
-const S_=G=>G.S;
-function to(G,p,k,z,o={}){const S=G.S,P=S.p[p];for(const zz of["deck","hand","prison","grave"]){const i=P[zz].findIndex(id=>S.c[id].k==k&&S.c[id].z==zz);if(i<0)continue;const id=P[zz][i];P[zz].splice(i,1);S.c[id].z=z;S.c[id].p=p;
-  if(z=="field"){P.field.push(id);S.c[id].arm=MME._arm?0:(cards.find(c=>slug(c.name)==k).armor|0)}else P[z].push(id);Object.assign(S.c[id],o);return id}throw Error("no "+k)}
-// Run the active player's move whose fields match.
-function mv(G,f){const a=G.ask;const i=a.o.findIndex(o=>Object.keys(f).every(k=>o[k]==f[k]));if(i<0)throw Error("move missing "+JSON.stringify(f)+" in "+JSON.stringify(a.o));return MME.act(G,a.p,i)}
-const has=(G,f)=>G.ask.o.some(o=>Object.keys(f).every(k=>o[k]==f[k]));
-const ids=(G,a)=>a.o.map(o=>o.id);
-function war(G,q,at,blocks,split){mv(G,{a:"war",q});const A=G.ask;MME.act(G,A.p,at.map(id=>ids(G,A).indexOf(id)));
- while(G.ask&&G.ask.q=="Block this attacker?"){const b=blocks[G.ask.id]||[];MME.act(G,G.ask.p,b.map(id=>ids(G,G.ask).indexOf(id)))}
- if(G.ask&&G.ask.t=="split")MME.act(G,G.ask.p,split)}
-const act=G=>G.S.a;
-// Make it player p's turn, main step.
-function myTurn(G,p){while(G.S.a!=p||G.ask.q!="Your move"){if(G.ask.q=="Your move")mv(G,{a:"end"});else MME.act(G,G.ask.p,G.ask.t=="multi"?[]:0)}}
-
+const{MME,eq,mk,to,mv,has,war,myTurn,fight,go,done}=require("./table.js");
 {// Payment: Glass never takes Tribute.
  const G=mk(["farm","propaganda","ono_shogun_of_death"],[]);const S=G.S,p=0;
  const [x,y]=[0,1].map(()=>to(G,p,"deadly_ninja","base",{fd:1}));to(G,p,"farm","base");to(G,p,"propaganda","hand");to(G,p,"ono_shogun_of_death","hand");
@@ -34,8 +9,6 @@ function myTurn(G,p){while(G.S.a!=p||G.ask.q!="Your move"){if(G.ask.q=="Your mov
  const G=mk(["farm","farm"],["farm","farm"]);const S=G.S,p=S.a;const f=S.p[p].hand.filter(id=>S.c[id].k=="farm");
  if(f.length<2){to(G,p,"farm","hand");to(G,p,"farm","hand")}const ff=S.p[p].hand.filter(id=>S.c[id].k=="farm");
  mv(G,{a:"res",id:ff[0]});mv(G,{a:"res",id:ff[1]});eq([!!S.c[ff[0]].ex,!!S.c[ff[1]].ex],[false,true],"first player's 2nd base card exhausted");eq(has(G,{a:"res"}),false,"no 3rd base card on turn 1");}
-function fight(d0,d1){return mk(d0,d1)}
-const go=G=>myTurn(G,0);
 {// Ranged: no hit back from a plain blocker; returns to hand.
  const G=fight([],[]);const S=G.S;const y=to(G,0,"deadly_ninja","field");S.c[y].k="yari";S.c[y].arm=0;const n=to(G,1,"deadly_ninja","field");
  go(G);war(G,1,[y],{[y]:[n]});eq(S.c[n].z,"grave","Yari kills the blocker");eq(S.c[y].z,"hand","Ranged returns to hand");eq(S.c[y].dmg,undefined,"no hit back on Ranged");}
@@ -72,4 +45,4 @@ const go=G=>myTurn(G,0);
  myTurn(G,q);eq([P.deck.length,P.prison.length],[pn-1,0],"Prison shuffled in as the deck");
  for(const id of P.deck.slice()){P.deck.splice(P.deck.indexOf(id),1);P.grave.push(id);S.c[id].z="grave"}myTurn(G,1-q);
  while(G.ask&&!S.end)MME.act(G,G.ask.p,G.ask.q=="Your move"?G.ask.o.length-1:G.ask.t=="multi"?[]:0);eq([S.end&&S.end.w,P.why],[1-q,"deck"],"empty deck and Prison loses");}
-console.log(fails?fails+" FAILED":"all passed");process.exitCode=fails?1:0;
+done();

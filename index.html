@@ -259,187 +259,426 @@ body.binder #bind{display:block}
 /*MME{*/
 // Myth & Metal rules engine. Plain JSON state, its own random numbers, every choice is an ask.
 const MME=(()=>{
-const MAT=["FOOD","STEEL","COIN","JADE","GOLD"],HP0=50,VPW=25,GVP=4,PRI=5,HAND=7,ZL=["deck","hand","grave","prison","exile","base","field","imp"];
-let D={};
+const HP0=50,VPW=25,GVP=4,PRI=5,HAND=7,ACTS=3,LOOP=1000,FMAX=40,ZL=["deck","hand","grave","prison","exile","base","field","imp","stack"];
+let D={},BN={};
 const rnd=S=>{let t=S.r=(S.r+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const shuf=(S,a)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd(S)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const num=v=>Math.round(+v)||0;
-const slug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,"_");
+const num=v=>Math.round(+v)||0,low=s=>String(s).trim().toLowerCase();
+const slug=n=>low(n).replace(/[^a-z0-9]+/g,"_");
+const UK=s=>String(s).trim().toUpperCase().replace("Ō","O"),RK=s=>/^(GENERIC|TRIBUTE)$/.test(s=UK(s))?"T":s;
+const story=t=>t=="Story"||t=="Event",isE=t=>t=="Equipment"||t=="Item";
 // One card's data, read once.
 function norm(c){
- const kw={};for(const s of c.keywords||[]){const[a,b]=String(s).split(":"),K=a.toUpperCase().replace("Ō","O");kw[K]=b==null||b===""?1:isNaN(+b)?b:+b}
- const sub=String(c.subtype||"").split(/\s*,\s*/).filter(Boolean);let t=c.type;
- if(t=="Token")t=sub.some(s=>/equipment|weapon|item/i.test(s))?"Equipment":"Unit";
- return{k:c.k||slug(c.name),n:c.name,t,sub,tok:!!(c.tok||c.type=="Token"),cost:(c.cost||[]).map(s=>String(s).toUpperCase()),
-  atk:num(c.atk),def:num(t=="Structure"?c.structure_def:c.def),arm:num(c.armor),wb:num(c.weapon_atk_bonus),eb:num(c.equip_def_bonus),kw,
-  prod:(c.produces||[]).map(s=>String(s).toUpperCase()),ab:c.abilities||[]};
+ const kw={};for(const s of c.keywords||[]){const[a,b]=String(s).split(":");(kw[UK(a)]=kw[UK(a)]||[]).push(b==null||b===""?1:isNaN(+b)?b.trim():+b)}
+ const s=c.subtype||"",ab=c.abilities||[],us=ab.find(a=>a.trigger=="USE"&&a.trigger_details.ex);
+ const t=c.type!="Token"?c.type:/Equipment|Weapon/.test(s)?"Equipment":/Item/.test(s)?"Item":c.atk!=null?"Unit":"Story";
+ let prod=(c.produces||[]).map(RK);if(t=="Resource"&&!prod.length&&us)prod=us.sequence.filter(x=>x.action=="GAIN_RESOURCE").flatMap(x=>Array(num(x.params.amount)).fill(RK(x.params.resource_kind)));
+ return{k:c.k||slug(c.name),n:c.name,t,sub:s.split(",").map(low).filter(Boolean),fac:c.faction,tok:!!(c.tok||c.type=="Token"),cost:(c.cost||[]).map(UK),
+  atk:num(c.atk),def:num(t=="Structure"?c.structure_def:c.def),arm:num(c.armor),wb:num(c.weapon_atk_bonus),eb:num(c.equip_def_bonus),kw,prod,ab,
+  al:ab.filter(a=>a.trigger=="ALWAYS"),ex:t=="Resource"&&us?us.sequence.filter(x=>x.action!="GAIN_RESOURCE"):[]};
 }
 const cd=(S,id)=>D[S.c[id].k];
-const ev=(S,t,o)=>S.ev.push(Object.assign({t},o));
+// Every event goes to the screens; the ones in capitals can set off abilities.
+const ev=(S,t,o)=>{const e=Object.assign({t},o);S.ev.push(e);if(t<"a")S.q.push(e);return e};
 const alive=S=>S.p.map((P,i)=>i).filter(i=>!S.p[i].out);
-const foes=(S,p)=>alive(S).filter(i=>i!=p);
-const isU=(S,id)=>{const t=cd(S,id).t;return t=="Unit"||t=="General"};
-// Keywords, attack and defence, counting equipment.
-const kwv=(S,id,K)=>{const c=S.c[id];if(c.fd)return;let v=cd(S,id).kw[K];if(v==null&&c.gk)v=c.gk[K];return v};
+// Everyone still in, starting from player p.
+const from=(S,p)=>alive(S).sort((a,b)=>(a-p+S.p.length)%S.p.length-(b-p+S.p.length)%S.p.length);
+const foes=(S,p)=>from(S,p).filter(i=>i!=p);
+const isU=(S,id)=>/^(Unit|General|Vehicle)$/.test(cd(S,id).t);
+const units=(S,p)=>S.p[p].field.filter(id=>isU(S,id));
 const eqs=(S,id)=>S.c[id].eq||[];
-const atk=(S,id)=>{const c=S.c[id];return Math.max(0,cd(S,id).atk+(c.ma||0)+eqs(S,id).reduce((s,e)=>s+cd(S,e).wb,0))};
-const def=(S,id)=>{const c=S.c[id];return cd(S,id).def+(c.md||0)+eqs(S,id).reduce((s,e)=>s+cd(S,e).eb,0)};
-// Moving cards between zones. Leaving the table clears everything it had there.
-function take(S,id){const c=S.c[id];if(c.z=="eq"){const u=S.c[c.on];u.eq=u.eq.filter(e=>e!=id)}else{const L=S.p[c.p][c.z];L.splice(L.indexOf(id),1)}
- if(c.z=="field"||c.z=="eq"||c.z=="base"){for(const e of c.eq||[])toZone(S,e,"grave");for(const f of["fd","ex","dmg","arm","eq","on","ma","md","gk","im"])delete c[f]}}
+// Everything of p's that is face up on the table: field, equipment, Resources.
+const tab=(S,p)=>S.p[p].field.flatMap(id=>[id,...eqs(S,id)]).concat(S.p[p].base.filter(id=>!S.c[id].fd));
+const onT=(S,id)=>{const c=S.c[id];return c.z=="field"||c.z=="eq"||c.z=="base"&&!c.fd};
+const sync=g=>{const r=g.next();return r.done?r.value:undefined};
+// ---- lasting effects: S.fx, plus "while on the field" abilities worked out live ----
+let AD=0;
+function effs(S){const o=S.fx.length?S.fx.filter(f=>f.on):[];if(AD)return o;AD=1;
+ const go=(id,p)=>{for(const a of D[S.c[id].k].al){const x=ctx(id,p);x.x=S.c[id].x||0;if(sync(cond(S,x,a.conditions)))lay(S,x,a.sequence,o)}};
+ try{S.p.forEach((P,p)=>{if(P.out)return;for(const id of P.field){go(id,p);const q=S.c[id].eq;if(q)for(const e of q)go(e,p)}for(const id of P.base)if(!S.c[id].fd)go(id,p)})}finally{AD=0}return o}
+function lay(S,x,l,o){for(const s of l)if(s.type=="if")lay(S,x,sync(cond(S,x,s.condition))?s.then:s.else||[],o);
+ else if(s.type=="action"){const pl=/_P$/.test(s.action)?sync(pt(S,x,s.target)):null,ids=pl||CNT.test(s.target&&s.target.base)?null:pool(S,x,s.target||{base:"SELF"});if(pl||ids)o.push(Object.assign(sync(mk(S,x,s)),{live:1,ids,pl}))}}
+function* mk(S,x,s){const p=s.params||{},f={a:s.action};switch(s.action){
+ case"MODIFY_STAT":f.A=yield*val(S,x,p.atk_amount);f.D=yield*val(S,x,p.def_amount);f.R=yield*val(S,x,p.armor_amount);break;
+ case"SET_STAT":f.w=p.stat;f.n=yield*val(S,x,p.amount);break;case"COST":f.n=yield*val(S,x,p.amount);break;
+ case"GRANT_KEYWORD":case"REMOVE_KEYWORD":f.w=UK(p.keyword);f.v=p.kv==null||p.kv===""?1:isNaN(+p.kv)?p.kv:+p.kv;break;
+ default:f.w=p.able||p.unable||p.pable||p.punable}return f}
+const has=(S,id,a,w)=>effs(S).some(f=>f.a==a&&f.ids&&f.ids.includes(id)&&f.w==w);
+const hasP=(S,p,a,w)=>effs(S).some(f=>f.a==a&&f.pl&&f.pl.includes(p)&&f.w==w);
+function kws(S,id,k){if(S.c[id].fd)return[];const A=effs(S);if(!A.length)return cd(S,id).kw[k]||[];const E=A.filter(f=>f.w==k&&f.ids&&f.ids.includes(id));
+ return E.some(f=>f.a=="REMOVE_KEYWORD")?[]:(cd(S,id).kw[k]||[]).concat(E.filter(f=>f.a=="GRANT_KEYWORD").map(f=>f.v))}
+const kwv=(S,id,k)=>kws(S,id,k)[0];
+function stat(S,id,w,E=effs(S)){const d=cd(S,id),q=eqs(S,id),a=w=="ATK";let v=a?d.atk:d.def,m=0;
+ for(const e of q)m+=a?cd(S,e).wb:cd(S,e).eb;
+ for(const f of E)if(f.ids){if(f.a=="SET_STAT"&&f.w==w&&f.ids.includes(id))v=f.n;else if(f.a=="MODIFY_STAT")for(const i of f.ids)if(i==id||q.includes(i))m+=a?f.A:f.D}
+ return v+m}
+const atk=(S,id)=>Math.max(0,stat(S,id,"ATK")),def=(S,id,E)=>stat(S,id,"DEF",E);
+const liveArm=(S,id)=>Math.max(0,effs(S).reduce((s,f)=>s+(f.live&&f.a=="MODIFY_STAT"&&f.ids.includes(id)?f.R:0),0)-(S.c[id].au||0));
+const arm=(S,id)=>(S.c[id].arm||0)+liveArm(S,id);
+// How long an added effect lasts.
+function addFx(S,x,s,o){const d=s.params.duration,f=Object.assign(o,{p:x.p,d,on:1});if(d=="THEIR_NEXT_TURN"){f.on=0;f.tp=f.pl?f.pl[0]:S.c[f.ids[0]].p}if(d=="FOR_N_TURNS")f.left=num(s.params.turns)||1;S.fx.push(f)}
+function expire(S,gone){S.fx=S.fx.filter(f=>{if(!gone(f))return true;
+ for(const id of f.ids||[]){const c=S.c[id];if(f.R)c.arm=Math.max(0,(c.arm||0)-f.R);if(f.from&&c.z=="field"&&!S.p[f.from[id]].out)control(S,id,f.from[id])}return false});S.ls=S.ls.filter(l=>!gone(l))}
+function control(S,id,p){const c=S.c[id],F=S.p[c.p].field;F.splice(F.indexOf(id),1);put(S,id,p,"field");for(const e of eqs(S,id))S.c[e].p=p}
+// ---- moving cards between zones. Leaving a zone clears everything the card had there. ----
+const TF=["fd","ex","dmg","arm","au","eq","on","im","by","tt","ar","at","ct","un"];
+function take(S,id){const c=S.c[id];if(c.z=="eq"){const u=S.c[c.on];u.eq=u.eq.filter(e=>e!=id);ev(S,"UNEQUIP",{id,p:c.p})}else if(ZL.includes(c.z)){const L=S.p[c.p][c.z];L.splice(L.indexOf(id),1)}
+ for(const e of c.eq||[])toZone(S,e,"grave");for(const f of TF)delete c[f];
+ S.fx=S.fx.filter(f=>{if(!f.ids||!f.ids.includes(id))return true;f.ids=f.ids.filter(i=>i!=id);return f.ids.length})}
 function put(S,id,p,z,top){const c=S.c[id];c.p=p;c.z=z;if(z=="field"&&cd(S,id).t=="Structure"){const F=S.p[p].field;let i=0;while(i<F.length&&cd(S,F[i]).t=="Structure")i++;F.splice(i,0,id)}else S.p[p][z][top?"unshift":"push"](id)}
-// Cards going to hand, deck, grave, prison or exile go to their owner's. Tokens off the table stop existing.
-function toZone(S,id,z,p){take(S,id);const c=S.c[id];if(D[c.k].tok){c.z="gone";c.p=c.o;return}put(S,id,p==null?c.o:p,z)}
-function draw(S,p){const P=S.p[p];
- if(!P.deck.length){const own=P.prison.filter(id=>S.c[id].o==p);for(const id of own){take(S,id);put(S,id,p,"deck")}shuf(S,P.deck);if(own.length)ev(S,"refill",{p})}
- if(!P.deck.length){if(!P.out){P.out=1;P.why="deck";ev(S,"out",{p,why:"deck"})}return}
- const id=P.deck[0];take(S,id);put(S,id,p,"hand");ev(S,"draw",{p,id})}
-// Paying. A slot is a material, GLASS (any material, never Tribute) or GENERIC (anything). T is Tribute, JEWEL any material.
-const isM=k=>k!="T"&&k!="GENERIC"&&k!="GLASS"&&k!="X";
-const rank=(s,k)=>k=="T"?(s=="GENERIC"?0:-1):k=="JEWEL"?2:!isM(k)?-1:s=="GENERIC"||s=="GLASS"?1:k==s?0:-1;
+const isTok=(S,id)=>S.c[id].tok||cd(S,id).tok;
+// Cards go to their owner's zone unless p says otherwise. Tokens that leave the table stop existing.
+function toZone(S,id,z,p,top){const c=S.c[id],was=c.z,e={id,p:c.p,eq:eqs(S,id)};if(was=="gone")return;take(S,id);
+ if(isTok(S,id)&&/field|base|eq|stack/.test(was)){c.z="gone";c.p=c.o}else put(S,id,p==null?c.o:p,z,top);
+ if(was=="field"){ev(S,"LEAVE_FIELD",e);if(z=="hand")ev(S,"RETURNED_TO_HAND",e)}if(z=="grave")ev(S,"SENT_TO_GRAVE",e)}
+function make(S,k,p){const id=S.c.length;S.c.push({k,o:p,p,z:"new",tok:1});return id}
+function shufD(S,p){shuf(S,S.p[p].deck);ev(S,"DECK_SHUFFLED",{p})}
+function draw(S,p){const P=S.p[p];if(hasP(S,p,"UNABLE_P","DRAW"))return;
+ if(!P.deck.length){ev(S,"DECK_EMPTY",{p});for(const id of P.prison.filter(id=>S.c[id].o==p)){take(S,id);put(S,id,p,"deck")}shufD(S,p)}
+ if(!P.deck.length){if(!P.out){P.out=1;P.why="deck"}return}
+ const id=P.deck[0];take(S,id);put(S,id,p,"hand");P.dn=(P.dn||0)+1;ev(S,"CARD_DRAWN",{p,id,dn:P.dn});return id}
+const exh=(S,id)=>{const c=S.c[id];if(!c.ex){c.ex=1;ev(S,"BECOMES_EXHAUSTED",{id,p:c.p})}};
+const rdy=(S,id)=>{const c=S.c[id];if(c.ex){delete c.ex;ev(S,"BECOMES_READY",{id,p:c.p});return 1}};
+// ---- paying. A slot is a material, GLASS (any material, never Tribute) or GENERIC (anything). T is Tribute, JEWEL any material, SAC a banked sacrifice. ----
+const rank=(s,k)=>k=="SAC"?-1:k=="T"?(s=="GENERIC"?0:-1):k=="JEWEL"?2:s=="GENERIC"||s=="GLASS"?1:k==s?0:-1;
 const sord=s=>s=="GENERIC"?2:s=="GLASS"?1:0;
 function mm(sl,ks){const of=ks.map(()=>-1);let n=0;
  const tr=(s,seen)=>{for(let j=0;j<ks.length;j++){if(seen[j]||rank(sl[s],ks[j])<0)continue;seen[j]=1;if(of[j]<0||tr(of[j],seen)){of[j]=s;return 1}}return 0};
  for(let s=0;s<sl.length;s++)n+=tr(s,{});return n}
-function sup(S,p){const P=S.p[p],u=[];P.bank.forEach((k,b)=>u.push({b,k}));
- for(const id of P.base){const c=S.c[id];if(c.ex)continue;if(c.fd)u.push({c:id,k:"T"});else{const pr=cd(S,id).prod;(pr.length?pr:["T"]).forEach(k=>u.push({c:id,k}))}}return u}
-function plan(S,p,cost){const sl=cost.slice().sort((a,b)=>sord(a)-sord(b)),u=sup(S,p);
- if(!sl.length)return{c:[],b:[],l:[]};if(mm(sl,u.map(x=>x.k))<sl.length)return null;
+const gives=(S,id)=>{const l=S.c[id].fd?[]:cd(S,id).prod;return l.length?l:["T"]};
+function plan(S,p,cost){const P=S.p[p],sl=cost.slice().sort((a,b)=>sord(a)-sord(b)),u=[];
+ if(!sl.length)return{c:[],b:[]};
+ P.bank.forEach((k,b)=>u.push({b,k}));for(const id of P.base)if(!S.c[id].ex)for(const k of gives(S,id))u.push({c:id,k});
+ if(mm(sl,u.map(x=>x.k))<sl.length)return null;
  const used={},tap={};
  for(let i=0;i<sl.length;i++){const s=sl[i],rest=sl.slice(i+1),cand=[];
   u.forEach((x,j)=>{if(used[j])return;const r=rank(s,x.k);if(r<0)return;let sc=r*100;
    if(x.c!=null&&!tap[x.c]){const ks=u.filter(y=>y.c==x.c).map(y=>y.k),m=mm([s,...rest],ks);sc+=1000+(ks.length-m)*30-m*5}cand.push([sc,j])});
-  cand.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let pk=-1;
-  for(const[,j]of cand){if(mm(rest,u.filter((y,k)=>k!=j&&!used[k]).map(y=>y.k))==rest.length){pk=j;break}}
+  cand.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const[,pk]=cand.find(([,j])=>mm(rest,u.filter((y,k)=>k!=j&&!used[k]).map(y=>y.k))==rest.length);
   used[pk]=1;if(u[pk].c!=null)tap[u[pk].c]=1}
- return{c:Object.keys(tap).map(Number),b:u.map((x,j)=>used[j]&&x.b!=null?x.b:-1).filter(b=>b>=0),l:u.filter((x,j)=>x.c!=null&&tap[x.c]&&!used[j]).map(x=>x.k)}}
-function pay(S,p,pl){const P=S.p[p];for(const id of pl.c)S.c[id].ex=1;P.bank=P.bank.filter((k,i)=>!pl.b.includes(i)).concat(pl.l)}
-const costOf=(S,id,x)=>cd(S,id).cost.flatMap(s=>s=="X"?Array(x).fill("GENERIC"):[s]);
-const maxX=(S,p,id)=>{let x=0;while(x<30&&plan(S,p,costOf(S,id,x+1)))x++;return x};
-// Damage. Guard takes hits meant for its type; armor goes first; Leech heals by what it dealt.
-function hit(S,id,n,src){if(n<=0||S.c[id].z!="field")return 0;const c=S.c[id],p=c.p,ty=cd(S,id).sub;
- const g=S.p[p].field.find(g=>g!=id&&isU(S,g)&&ty.includes(kwv(S,g,"GUARD")));if(g!=null){ev(S,"guard",{id:g,for:id});return hit2(S,g,n,src)}return hit2(S,id,n,src)}
-function hit2(S,id,n,src){const c=S.c[id],a=Math.min(c.arm||0,n);c.arm=(c.arm||0)-a;c.dmg=(c.dmg||0)+n-a;if(src!=null)c.by=S.c[src].p;ev(S,"hit",{id,n,src});leech(S,src,n);return n}
-function hitP(S,p,n,src){if(n<=0)return;S.p[p].hp-=n;ev(S,"hitp",{p,n,src});leech(S,src,n)}
-function leech(S,src,n){if(src==null||!kwv(S,src,"LEECH"))return;const P=S.p[S.c[src].p];P.hp+=n;ev(S,"heal",{p:S.c[src].p,n,src})}
-const dead=(S,id)=>{const c=S.c[id];return c.z=="field"&&(def(S,id)<=0||(c.dmg||0)>=def(S,id))};
-// A defeated General goes back to its owner's hand and its killer scores.
-function sweep(S){let n=0;for(const P of S.p)for(const id of P.field.slice())if(dead(S,id)){n++;const c=S.c[id],by=c.by,gen=cd(S,id).t=="General",o=c.o,cp=c.p;
- ev(S,"die",{id,p:cp});toZone(S,id,gen?"hand":"grave");delete c.by;if(gen&&by!=null&&by!=cp&&!S.p[by].out){S.p[by].vp+=GVP;ev(S,"vp",{p:by,n:GVP})}}return n}
-function outP(S,p,why){const P=S.p[p];if(P.done)return;P.out=1;P.done=1;P.why=P.why||why;ev(S,"out",{p,why:P.why});
- for(const z of["field","base","imp"])for(const id of P[z].slice())toZone(S,id,"grave")}
+ return{c:Object.keys(tap).map(Number),b:u.filter((x,j)=>used[j]&&x.b!=null).map(x=>x.b)}}
+// Using a resource puts what it gives in the Bank. A trap may answer right then and negate it.
+function* useRes(S,p,id){const g=gives(S,id),steps=S.c[id].fd?[]:cd(S,id).ex;exh(S,id);S.c[id].tt=S.tn;const e=ev(S,"RESOURCE_SPENT",{p,id});S.q.pop();yield*onEv(S,e);
+ if(e.neg)return;S.p[p].bank.push(...g);if(steps.length&&S.c[id].z=="base")yield*run(S,ctx(id,p),steps)}
+// Pays a cost, or returns null if it no longer can (a negated resource gives nothing).
+function* pay(S,p,cost){const P=S.p[p];for(;;){const pl=plan(S,p,cost);if(!pl)return null;
+ if(!pl.c.length){const u=pl.b.map(i=>P.bank[i]);P.bank=P.bank.filter((k,i)=>!pl.b.includes(i));return u}
+ for(const id of pl.c)if(S.c[id].z=="base"&&!S.c[id].ex)yield*useRes(S,p,id)}}
+function costOf(S,id,x){let c=cd(S,id).cost.flatMap(s=>s=="X"?Array(x||0).fill("GENERIC"):[s]);
+ for(const f of effs(S))if(f.ids&&f.ids.includes(id)){if(f.a=="FREE")return[];if(f.a=="COST"){c.sort((a,b)=>sord(b)-sord(a));c=c.slice(f.n)}}return c}
+const maxN=(S,p,f)=>{let x=0;while(x<40&&plan(S,p,f(x+1)))x++;return x};
+// ---- damage. Guard takes hits meant for its type; armor goes first; Leech heals by what it dealt. ----
+function hit(S,id,n,src,p,fight){const c=S.c[id];if(n<=0||c.z!="field")return;
+ const g=S.p[c.p].field.find(g=>g!=id&&isU(S,g)&&kws(S,g,"GUARD").some(v=>cd(S,id).sub.includes(low(v))));if(g!=null)ev(S,"guard",{id:g,for:id});
+ const h=g??id,t=S.c[h],la=Math.min(liveArm(S,h),n),a=Math.min(t.arm||0,n-la);if(la)t.au=(t.au||0)+la;t.arm=(t.arm||0)-a;t.dmg=(t.dmg||0)+n-la-a;t.by={p,src,f:fight?1:0};
+ ev(S,"DAMAGED",{id:h,p:t.p,src,n});if(fight)ev(S,"TAKES_COMBAT_DAMAGE",{id:h,p:t.p,src});dealt(S,src,p,n,fight)}
+function hitP(S,q,n,src,p,fight){if(n<=0)return;S.p[q].hp-=n;ev(S,"hitp",{p:q,n,src});dealt(S,src,p,n,fight)}
+function dealt(S,src,p,n,fight){ev(S,"DEALT_DAMAGE",{id:src,p,n});if(fight)ev(S,"DEALS_COMBAT_DAMAGE",{id:src,p,n});if(onT(S,src)&&kws(S,src,"LEECH").length){S.p[p].hp+=n;ev(S,"heal",{p,n,src})}}
+const dead=(S,id,E)=>{if(S.c[id].z!="field")return false;const d=def(S,id,E);return d<=0||(S.c[id].dmg||0)>=d};
+// A General that dies goes back to its owner's hand, and whoever beat it scores.
+function kill(S,id,how,by){const c=S.c[id],cp=c.p,g=cd(S,id).t=="General",b=by&&by.p,tp=b!=null&&b!=cp?b:S.a!=cp?S.a:foes(S,cp)[0],e={id,p:cp,tp,eq:eqs(S,id)};
+ toZone(S,id,g?"hand":"grave");ev(S,how,e);if(by&&by.f){const W=S.war;ev(S,"KILLS",{id:by.src,p:b,v:id,a:W&&(W.at.includes(by.src)?by.src:id)})}
+ if(g&&how!="SACRIFICED"&&b!=null&&b!=cp&&!S.p[b].out){S.p[b].vp+=GVP;ev(S,"vp",{p:b,n:GVP})}}
+function sweep(S){const o=[],E=effs(S);for(const P of S.p)for(const id of P.field)if(dead(S,id,E))o.push(id);for(const id of o)kill(S,id,"DEFEATED",S.c[id].by);return o}
 function checkEnd(S){if(S.end)return;
- for(let i=0;i<S.p.length;i++){const P=S.p[i];if(!P.out&&P.hp<=0)P.out=1,P.why="hp";if(P.out)outP(S,i,"hp")}
- const w=S.p.findIndex(P=>!P.out&&P.vp>=VPW),a=alive(S);
- if(w>=0||a.length<=1){S.end={w:w>=0?w:a.length?a[0]:-1};ev(S,"end",S.end)}}
-function* settle(S){for(let g=0;g<40&&sweep(S);g++);checkEnd(S)}
-// Asking. pick: one option. multi: a set (min, max; no1 = never exactly one). split: amounts summing to tot.
-function ok(a,x){if(a.t=="pick")return Number.isInteger(x)&&x>=0&&x<a.o.length;
- if(a.t=="multi"){if(!Array.isArray(x)||new Set(x).size!=x.length||x.some(i=>!Number.isInteger(i)||i<0||i>=a.o.length))return false;return x.length>=(a.min||0)&&x.length<=(a.max??a.o.length)&&!(a.no1&&x.length==1)}
- if(a.t=="split")return Array.isArray(x)&&x.length==a.o.length&&x.every(n=>Number.isInteger(n)&&n>=0)&&x.reduce((s,n)=>s+n,0)==a.tot;return false}
-// Setting up.
+ S.p.forEach((P,i)=>{if(!P.out&&P.hp<=0){P.out=1;P.why="hp"}if(P.out&&!P.done){P.done=1;ev(S,"out",{p:i,why:P.why});for(const z of["field","base","imp"])for(const id of P[z].slice())toZone(S,id,"grave")}});
+ const w=S.p.findIndex(P=>!P.out&&P.vp>=VPW),a=alive(S);if(w>=0||a.length<=1){S.end={w:w>=0?w:a.length?a[0]:-1};ev(S,"end",S.end)}}
+// Deaths, the end check, then every ability that something set off, one at a time. Two cards setting each other off forever are stopped after LOOP steps (S.n).
+function* settle(S){for(;;){sweep(S);checkEnd(S);if(S.n>LOOP)S.q=[];if(S.end||!S.q.length){S.n=0;return}yield*onEv(S,S.q.shift())}}
+// ---- what sets abilities off ----
+const ALI={PLAY_OR_FLIP:["PLAY","FLIPPED"],DEF_OR_DES:["DEFEATED","DESTROYED"]},TT=/^(TURN_START|UPKEEP|END_OF_TURN)$/,PT=/^(WAR_DECLARED|CARD_DRAWN|CARD_DISCARDED|CARD_SEARCHED|DECK_SHUFFLED|DECK_EMPTY|RESOURCE_GAINED|RESOURCE_SPENT|TRIBUTE_PLACED)$/;
+const ctx=(s,p,e)=>({s,p,e:e||{},v:{},n:{},res:[],dr:[],tk:[],ds:[]});
+function match(S,s,p,a,e){const T=a.trigger,d=a.trigger_details||{};
+ if(T=="USE")return d.dep&&e.t=="DEPLOY"&&e.id==s;if(T!=e.t&&!(ALI[T]&&ALI[T].includes(e.t)))return false;
+ const side=w=>w=="YOU"||w=="MY"||w=="ALLY"||w=="MY_CARD"?e.p==p:w=="OPP"||w=="ENEMY"?e.p!=p:true;
+ if(T=="GAME_START")return e.id==s;if(TT.test(T))return side(d.whose);if(PT.test(T))return side(d.who)&&!(T=="WAR_DECLARED"&&d.on=="YOU"&&e.q!=p);
+ if(d.keyword&&UK(d.keyword)!=e.w)return false;if(d.who=="SELF")return e.id==s;if(d.who=="EQUIPPED")return S.c[s].on==e.id||(e.eq||[]).includes(s);
+ return side(d.who)&&(/CARD$/.test(d.who)||isU(S,e.id))&&(d.filters||[]).every(f=>ff(S,ctx(s,p,e),e.id,f))}
+function limOk(S,id,a){const l=a.limit||{},m=(S.c[id].lm||{})[cd(S,id).ab.indexOf(a)];return!m||l.type=="ONCE_PER_TURN"?!m||m.t!=S.tn:l.type=="ONCE_PER_ROUND"?m.r!=S.rd:l.type=="ONCE_PER_GAME"?false:l.type=="N_TIMES"?m.n<(l.n||1):true}
+function limUse(S,id,a){if(!a.limit||a.limit.type=="NONE")return;const c=S.c[id],i=cd(S,id).ab.indexOf(a),m=(c.lm=c.lm||{})[i];c.lm[i]={t:S.tn,r:S.rd,n:(m?m.n:0)+1}}
+function* onEv(S,e){const L=[];
+ for(const p of from(S,S.a)){for(const s of tab(S,p))for(const a of cd(S,s).ab)if(match(S,s,p,a,e))L.push({s,p,a,on:1});
+  for(const l of S.ls)if(l.p==p&&match(S,l.s,p,l,e))L.push({s:l.s,p,l})}
+ // A card that just left (or was discarded, revealed…) still gets its own abilities, and so does what it had equipped.
+ for(const s of new Set([e.id,...(e.eq||[])]))if(s!=null&&!onT(S,s)&&S.c[s].z!="stack"&&!(e.t=="PLAY"&&story(cd(S,s).t)))for(const a of cd(S,s).ab)if(!S.p[e.p].out&&match(S,s,e.p,a,e)&&!L.some(h=>h.s==s&&h.a==a))L.push({s,p:e.p,a});
+ for(const h of L){if(S.end)return;const x=ctx(h.s,h.p,e);if(h.l){yield*run(S,x,h.l.do);continue}
+  if(h.on&&!onT(S,h.s)&&h.s!=e.id||!limOk(S,h.s,h.a)||!(yield*cond(S,x,h.a.conditions)))continue;limUse(S,h.s,h.a);ev(S,"ability",{id:h.s,p:h.p});yield*run(S,x,h.a.sequence)}
+ // Traps: any player whose Activate condition just happened may flip it and pay its cost.
+ for(const p of from(S,S.a))for(const id of S.p[p].base.slice()){const c=S.c[id],d=cd(S,id);if(d.t!="Trap"||S.end||c.z!="base"||c.tt==S.tn)continue;
+  const i=d.ab.findIndex(a=>match(S,id,p,a,e));if(i<0||sync(cond(S,ctx(id,p,e),d.ab[i].conditions))===false||!feas(S,ctx(id,p,e),d.ab[i].sequence[0]))continue;
+  const co=costOf(S,id),ex=c.ex;c.ex=1;const can=plan(S,p,co);if(!ex)delete c.ex;if(!can)continue;
+  if((yield{p,t:"pick",q:"Activate this Trap?",id,e,o:[{a:"yes"},{a:"no"}]})||!(yield*cond(S,ctx(id,p,e),d.ab[i].conditions)))continue;
+  take(S,id);put(S,id,p,"stack");if(!(yield*pay(S,p,co))){toZone(S,id,"grave");continue}
+  ev(S,"trap",{p,id});const b=S.st.length,W=S.war,r=W&&p==W.p?W.q:W&&p==W.q?W.p:p!=S.a?S.a:null;S.st.push({k:"trap",p,id,i,e});if(r!=null)yield*exch(S,r,p);yield*unwind(S,b)}}
+// ---- answering. Up to 3 actions, then the other player may answer that with up to 3, until one passes. Then the stack resolves, last one first. ----
+function* exch(S,a,b){let any=0;for(;;){let n=0;
+ while(n<ACTS&&!S.end){const o=acts(S,a);if(!o.length)break;const i=yield{p:a,t:"pick",q:"Respond?",left:ACTS-n,o:[...o,{a:"pass"}]};if(i==o.length)break;yield*announce(S,a,o[i]);n++;yield*settle(S)}
+ if(!n)return any;any=1;[a,b]=[b,a]}}
+function* unwind(S,b){while(S.st.length>b&&!S.end){const it=S.st.pop();if(it.neg)toZone(S,it.id,"grave");else yield*resolve(S,it);yield*settle(S)}}
+// ---- what a player can play, flip or use right now ----
+function acts(S,p){const P=S.p[p],o=[];if(P.out)return o;const us=units(S,p),fit=t=>t!="Trap"&&t!="Resource"&&!(isE(t)&&!us.length)&&!(story(t)&&hasP(S,p,"UNABLE_P","PLAY_STORY"));
+ for(const id of P.hand)if(fit(cd(S,id).t)&&plan(S,p,costOf(S,id))&&extra(S,id).every(a=>feas(S,ctx(id,p),a.sequence[0])))o.push({a:"play",id});
+ for(const id of P.base){const c=S.c[id],t=cd(S,id).t;if(c.fd&&c.tt!=S.tn&&t!="Trap"&&!(isE(t)&&!us.length))o.push({a:"flip",id})}
+ for(const id of tab(S,p))if(cd(S,id).t!="Resource")cd(S,id).ab.forEach((a,i)=>{if(a.trigger=="USE"&&canUse(S,p,id,a))o.push({a:"use",id,i})});
+ return o}
+const extra=(S,id)=>cd(S,id).ab.filter(a=>a.trigger=="EXTRA_COST");
+function canUse(S,p,id,a){const d=a.trigger_details||{},x=ctx(id,p),s=a.sequence[0];
+ return!(d.ex&&S.c[id].ex)&&limOk(S,id,a)&&S.p[p].hand.length>=num(d.disc)&&!!plan(S,p,Array(num(d.trib)).fill("GENERIC"))&&sync(cond(S,x,a.conditions))!==false&&feas(S,x,s)}
+// Could this step do anything? (Its target exists, its cost can be paid.)
+function feas(S,x,s){if(!s)return true;
+ if(s.type=="choose")return s.mode!="UNUSED"||(S.c[x.s].un||[]).length<s.options.length;if(s.type!="action")return true;
+ const t=s.target||{};if(s.action=="PAY")return!isPlain(s.params.amount)||!!plan(S,x.p,Array(num(s.params.amount)).fill(s.params.resource_kind));
+ if(s.action=="SACRIFICE"&&!t.filters&&S.p[x.p].bank.includes("SAC"))return true;
+ return!/^(CHOSEN_(?!PLAYER)|RANDOM_|HIGHEST_|LOWEST_)/.test(t.base)||t.upto||t.any||cands(S,x,s,t).length>0}
+const isPlain=v=>typeof v!="object"||v==null;
+// Announcing pays every cost and puts the card or ability on the stack.
+function* announce(S,p,m){const id=m.id,d=cd(S,id),c=S.c[id];
+ if(m.a=="use"){const a=d.ab[m.i],t=a.trigger_details||{};if(!(yield*cond(S,ctx(id,p),a.conditions)))return 0;if(num(t.trib)&&!(yield*pay(S,p,Array(num(t.trib)).fill("GENERIC"))))return 0;
+  if(t.ex)exh(S,id);limUse(S,id,a);if(num(t.disc))yield*discard(S,p,num(t.disc));if(t.sac&&onT(S,id))kill(S,id,"SACRIFICED",{p});ev(S,"use",{p,id});S.st.push({k:"use",p,id,i:m.i});return 1}
+ if(m.a=="flip"){take(S,id);put(S,id,p,"stack");S.st.push({k:"flip",p,id});return 1}
+ let X=0;if(d.cost.includes("X")){const m=maxN(S,p,n=>costOf(S,id,n));if(m)X=yield{p,t:"pick",q:"Choose X",id,o:Array.from({length:m+1},(_,x)=>({x}))}}
+ const co=costOf(S,id,X);take(S,id);put(S,id,p,"stack");const u=yield*pay(S,p,co);if(!u){take(S,id);put(S,id,p,"hand");return 0}
+ for(const a of extra(S,id))yield*run(S,ctx(id,p),a.sequence);c.x=X;c.pk=u;S.st.push({k:"play",p,id});return 1}
+function* resolve(S,it){const{p,id}=it,d=cd(S,id),c=S.c[id];
+ if(it.k=="use")return yield*run(S,ctx(id,p),d.ab[it.i].sequence,1);
+ if(it.k=="trap"){yield*run(S,ctx(id,p,it.e),d.ab[it.i].sequence);if(c.z=="stack")toZone(S,id,"grave");return}
+ const pl=it.k=="play",e={id,p};
+ if(story(d.t)){ev(S,"PLAY",e);if(d.kw.IMPENDING){take(S,id);put(S,id,p,"imp");c.im=num(d.kw.IMPENDING[0]);return}
+  for(const a of d.ab)if(/^(PLAY|PLAY_OR_FLIP|DEPLOY)$/.test(a.trigger)&&(a.trigger_details||{}).who=="SELF"){const x=ctx(id,p,e);if(yield*cond(S,x,a.conditions))yield*run(S,x,a.sequence)}
+  yield*excavate(S,p,id);if(c.z=="stack")toZone(S,id,"grave");return}
+ if(!(yield*arrive(S,p,id,!pl)))return toZone(S,id,"grave");ev(S,pl?"PLAY":"FLIPPED",e);if(pl){ev(S,"DEPLOY",e);yield*excavate(S,p,id)}}
+// Excavate N: look at the top N, put one on top, shuffle the rest in.
+function* excavate(S,p,id){const n=num(kwv(S,id,"EXCAVATE")),P=S.p[p],L=P.deck.slice(0,n);if(!L.length)return;
+ const c=L[yield{p,t:"pick",q:"Pick a card for the top of your deck",id,o:L.map(id=>({id}))}];shufD(S,p);P.deck.splice(P.deck.indexOf(c),1);P.deck.unshift(c)}
+// A card reaching the table: units exhausted (unless Rush, or Ambush after a flip), Structures ready. False if it can't stay there.
+function* arrive(S,p,id,fl){const d=cd(S,id),c=S.c[id];
+ if(isE(d.t)){const us=units(S,p);if(!us.length)return false;attach(S,id,us[us.length<2?0:yield{p,t:"pick",q:"Attach to which unit?",id,o:us.map(id=>({id}))}]);return true}
+ if(story(d.t)||d.t=="Trap")return false;take(S,id);
+ if(d.t=="Resource"){put(S,id,p,"base");c.ex=1;return true}
+ put(S,id,p,"field");c.arm=d.arm;c.ar=S.tn;if(d.t!="Structure"){if(!kws(S,id,fl?"AMBUSH":"RUSH").length)c.ex=1;else if(fl)ev(S,"AMBUSH",{id,p})}ev(S,"ENTER_FIELD",{id,p});return true}
+function attach(S,id,on){take(S,id);const c=S.c[id],u=S.c[on];c.p=u.p;c.z="eq";c.on=on;(u.eq=u.eq||[]).push(id);ev(S,"EQUIP",{id,p:c.p,on})}
+// ---- numbers, players, cards and conditions ----
+const cmp=(o,a,b)=>o==">="?a>=b:o=="<="?a<=b:o==">"?a>b:o=="<"?a<b:o=="!="?a!=b:a==b;
+const st=(S,id,w)=>(w=UK(w),w=="ARMOR"?arm(S,id):w=="ATK"?atk(S,id):def(S,id));
+function* val(S,x,v){if(isPlain(v))return num(v);if(v.v=="VAR")return x.n[v.name]||0;if(v.v=="COUNT")return pool(S,x,v.t).length;if(v.v=="STAT"){const l=pool(S,x,v.t);return l.length?st(S,l[0],v.s):0}
+ if(x.x==null){const c=S.c[x.s];x.x=cd(S,x.s).cost.includes("X")?c.x||0:yield{p:x.p,t:"pick",q:"Choose X",id:x.s,o:Array.from({length:(x.mx??10)+1},(_,x)=>({x}))}}return x.x}
+const tpOf=x=>x.e.tp??x.e.p??x.p;
+function* askP(S,x,l){x.sp=l[l.length<2?0:yield{p:x.p,t:"pick",q:"Choose a player",id:x.s,o:l.map(p=>({p}))}];return x.sp==null?[]:[x.sp]}
+function* pt(S,x,t){switch(t&&t.base){case"CHOSEN_PLAYER":return yield*askP(S,x,from(S,x.p));case"ENEMY_PLAYER":return yield*askP(S,x,foes(S,x.p));case"EACH_PLAYER":return from(S,x.p);case"EACH_ENEMY":return foes(S,x.p);
+ case"TRIGGER_PLAYER":return[tpOf(x)];case"DEFENDING_PLAYER":return S.war?[S.war.q]:[];case"SAME_PLAYER":return[x.sp??x.p]}return[x.p]}
+function ff(S,x,id,f){const c=S.c[id],d=cd(S,id),v=f.value,no=f.op=="!="||f.op=="!~";let r;
+ switch(f.field){case"ATK":case"DEF":case"ARMOR":return cmp(f.op,st(S,id,f.field),num(v));case"COST":return cmp(f.op,d.cost.filter(s=>s!="X").length,num(v));
+  case"SUBTYPE":r=d.sub.includes(low(v));break;case"TYPE":r=d.t==v;break;case"FACTION":r=d.fac==v;break;case"KEYWORD":r=kws(S,id,UK(v)).length>0;break;case"TOKEN":r=isTok(S,id);break;case"GENERAL":r=d.t=="General";break;
+  case"DAMAGED":r=c.dmg>0;break;case"EXHAUSTED":r=!!c.ex;break;case"FACEDOWN":r=!!c.fd;break;case"THIS":r=id==x.s;break;
+  case"NAME":r=/~/.test(f.op)?low(d.n).includes(low(v)):low(d.n)==low(v);break;
+  case"CONTROLLER":r=v=="YOU"?c.p==x.p:v=="OPP"?c.p!=x.p:c.p==(v=="TRIGGER_PLAYER"?tpOf(x):x.sp)}
+ return no?!r:!!r}
+const CNT=/^(CHOSEN_(?!PLAYERS)|RANDOM_)/;
+// The cards a target can mean, before anyone chooses.
+function pool(S,x,t){const b=t.base,p=x.p,P=S.p[p],W=S.war,e=x.e,fs=t.filters||[],on=c=>c==null?[]:[c],en=()=>foes(S,p).flatMap(q=>units(S,q)),all=()=>from(S,p).flatMap(q=>units(S,q)),gen=l=>l.filter(id=>cd(S,id).t=="General");let L;
+ if(String(b).startsWith("VAR:"))L=x.v[b.slice(4)]||[];else switch(b){
+  case"TRIGGER_SOURCE":L=on(e.id);break;case"EACH":L=on(x.ea);break;case"EQUIPPED":L=on(S.c[x.s].on);break;
+  case"ATTACKER":L=e.a!=null?[e.a]:!W?[]:W.at.filter(a=>(W.bl[a]||[]).includes(x.s)).slice(0,1);if(!L.length&&W)L=W.at.slice();break;
+  case"BLOCKER":case"ATTACK_TARGET":L=e.b!=null?[e.b]:W?(W.bl[x.s]||Object.values(W.bl).flat()).slice():[];break;
+  case"CHOSEN_UNIT":case"ALL_UNITS":L=all();break;case"CHOSEN_ALLY_UNIT":case"RANDOM_ALLY_UNIT":case"ALL_ALLY_UNITS":L=units(S,p);break;
+  case"CHOSEN_ENEMY_UNIT":case"RANDOM_ENEMY_UNIT":case"ALL_ENEMY_UNITS":L=en();break;case"CHOSEN_GENERAL":L=gen(all());break;case"CHOSEN_ENEMY_GENERAL":L=gen(en());break;
+  case"CHOSEN_HAND":case"ALL_MY_HAND":L=P.hand.slice();break;case"CHOSEN_GRAVE":case"ALL_MY_GRAVE":L=P.grave.slice();break;case"CHOSEN_ANY_GRAVE":L=S.p.flatMap(Q=>Q.grave);break;case"CHOSEN_ANY_PRISON":L=S.p.flatMap(Q=>Q.prison).filter(id=>S.c[id].o==p);break;
+  case"CHOSEN_PLAYERS_UNITS":L=x.sp==null?[]:units(S,x.sp);break;case"ALL_MY_FIELD":L=P.field.slice();if(fs.some(f=>f.field=="FACEDOWN"))L.push(...P.base);break;
+  case"DECK":case"ALL_MY_DECK":L=P.deck.slice();break;case"ALL_MY_HAND_DECK":L=P.hand.concat(P.deck);break;
+  case"LAST_RESULT":L=x.res.slice();break;case"LAST_DRAW":L=x.dr.slice();break;case"LAST_CREATED_TOKEN":L=x.tk.slice();break;case"LAST_DESTROYED_UNIT":L=x.ds.slice();break;
+  default:{const m=/^(HIGH|LOW)EST_(ATK|DEF)_(ENEMY|ALLY)$/.exec(b);if(!m){L=on(x.s);break}L=(m[3]=="ALLY"?units(S,p):en()).filter(id=>fs.every(f=>ff(S,x,id,f)));const g=m[1]=="HIGH"?-1:1,E=effs(S);L=L.map(id=>[g*Math.max(m[2]=="ATK"?0:-1e9,stat(S,id,m[2],E)),id]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,1).map(x=>x[1])}}
+ return L.filter(id=>fs.every(f=>ff(S,x,id,f)))}
+// What may be chosen for a step: no protected units, and only cards the step works on.
+function cands(S,x,s,t){return pool(S,x,t).filter(id=>{const c=S.c[id];if(c.z=="field"&&c.p!=x.p&&has(S,id,"UNABLE","TARGETED"))return false;
+ return s.action=="HEAL"?c.dmg>0:s.action=="SUMMON"?isU(S,id)&&(s.params.free=="1"||!!plan(S,x.p,costOf(S,id))):true})}
+function* tg(S,x,s){const t=s.target||{base:"SELF"};
+ if(t.base=="CHOSEN_PLAYERS_UNITS")yield*askP(S,x,from(S,x.p));if(!CNT.test(t.base))return pool(S,x,t);
+ let L=cands(S,x,s,t),R;if(t.each){const n={};L=L.filter(id=>!n[S.c[id].k]&&(n[S.c[id].k]=1))}
+ const n=t.any||t.each?L.length:t.n||1,o=L.map(id=>({id}));
+ if(/^RAND/.test(t.base))R=shuf(S,L).slice(0,n);else if(t.each||L.length<=n&&!t.any&&!t.upto)R=L;
+ else if(n==1&&!t.any&&!t.upto)R=[L[yield{p:x.p,t:"pick",q:"Choose a card",id:x.s,s,o}]];
+ else R=!L.length?[]:(yield{p:x.p,t:"multi",q:"Choose cards",id:x.s,s,min:t.any||t.upto?0:n,max:n,o}).map(i=>L[i]);
+ for(const id of R)if(S.c[id].z=="field")ev(S,"TARGETED",{id,p:S.c[id].p,src:x.s});return R}
+function* cond(S,x,g){if(!g||!g.children||!g.children.length)return true;const or=g.op=="OR";for(const c of g.children){const r=c.type=="group"?yield*cond(S,x,c):yield*leaf(S,x,c);if(!!r==or)return or}return!or}
+function* leaf(S,x,l){const q=/^(RES|DRAWN|ZONE)$/.test(l.left)?(yield*pt(S,x,l.target))[0]:0,P=S.p[q];let v;if(!P)return false;
+ switch(l.left){case"IS":{const L=pool(S,x,l.target);return L.length>0&&L.every(id=>ff(S,x,id,l.f))}
+  case"TURN":return l.whose=="OPP"?S.a!=x.p:S.a==x.p;case"WAR":return(!!S.war&&(S.war.p==x.p||S.war.q==x.p))!=!!l.neg;case"DID":return!!x.did;
+  case"AGREE":{const w=l.target.base=="CHOSEN_PLAYER"?yield*askP(S,x,foes(S,x.p)):yield*pt(S,x,l.target);if(w[0]==null)return false;return(yield{p:w[0],t:"pick",q:"Do you agree?",id:x.s,o:[{a:"yes"},{a:"no"}]})==0}
+  case"STAT":{const L=pool(S,x,l.target);if(!L.length)return false;v=st(S,L[0],l.stat);break}
+  case"COUNT":v=pool(S,x,l.target).length;break;case"NAMES":v=new Set(pool(S,x,l.target).map(id=>S.c[id].k)).size;break;case"VAR":v=x.n[l.name]||0;break;
+  case"ZONE":v=P[low(l.zone||"HAND")].length;break;case"RES":v=P.base.filter(id=>!S.c[id].ex).length;break;case"DRAWN":v=x.e.t=="CARD_DRAWN"&&x.e.p==q?x.e.dn:P.dn||0}
+ return cmp(l.operator,v,yield*val(S,x,l.right))}
+// ---- running an ability, step by step ----
+function* run(S,x,l,use){for(let i=0;i<(l||[]).length;i++){const s=l[i];if(S.end||++S.n>LOOP)return;
+ switch(s.type){
+ case"action":if((s.may||use&&!i)&&!feas(S,x,s)){x.did=0;if(use&&!i)return;break}
+  if(s.may&&(yield{p:x.p,t:"pick",q:"Do you want to?",id:x.s,s,o:[{a:"yes"},{a:"no"}]})){x.did=0;break}
+  x.did=yield*act1(S,x,s);if(s.save_as)x.v[s.save_as]=x.res.slice();break;
+ case"if":yield*run(S,x,(yield*cond(S,x,s.condition))?s.then:s.else);break;
+ case"set_variable":x.n[s.name]=yield*val(S,x,s.value);break;
+ case"listen":S.ls.push({p:x.p,s:x.s,d:s.duration,trigger:s.trigger,trigger_details:s.trigger_details,do:s.do});break;
+ case"choose":{const c=S.c[x.s],all=s.options.map((_,i)=>i).filter(i=>s.mode!="UNUSED"||!(c.un||[]).includes(i));if(!all.length)break;const o=all.map(i=>({i}));let k;
+  if(s.mode=="UP_TO_N"||s.mode=="ANY_NUMBER")k=(yield{p:x.p,t:"multi",q:"Choose",id:x.s,s,min:0,max:s.mode=="UP_TO_N"?Math.min(s.n||1,o.length):o.length,o}).sort((a,b)=>a-b);else k=[all.length<2?0:yield{p:x.p,t:"pick",q:"Choose one",id:x.s,s,o}];
+  if(s.mode=="UNUSED")c.un=(c.un||[]).concat(all[k[0]]);for(const j of k)yield*run(S,x,s.options[all[j]]);break}
+ case"repeat":if(s.mode=="FOR_EACH"){const o=x.ea;for(const id of yield*tg(S,x,s)){x.ea=id;yield*run(S,x,s.do)}x.ea=o}
+  else{const n=s.mode=="COUNT"?Math.min(20,yield*val(S,x,s.count)):20;for(let k=0;k<n;k++){if(s.mode!="COUNT"&&!!(yield*cond(S,x,s.condition))==(s.mode=="UNTIL"))break;yield*run(S,x,s.do)}}}}}
+function* discard(S,p,n,rand){const P=S.p[p];n=Math.min(n,P.hand.length);if(n<=0)return[];const h=P.hand.slice();
+ const R=rand?shuf(S,h).slice(0,n):n==h.length?h:(yield{p,t:"multi",q:"Discard",min:n,max:n,o:h.map(id=>({id}))}).map(i=>h[i]);
+ for(const id of R){toZone(S,id,"grave");ev(S,"DISCARDED",{id,p});ev(S,"CARD_DISCARDED",{p,id})}return R}
+// Puts a card where an ability says. "That player" is the one chosen before, or the one who set it off.
+function* place(S,x,id,z){const o=S.c[id].o;switch(z){case"FIELD":return yield*arrive(S,x.p,id);case"HAND":toZone(S,id,"hand");break;case"PRISON":toZone(S,id,"prison",x.p);break;case"PRISON_THAT":toZone(S,id,"prison",x.sp??tpOf(x));break;
+ case"DECK_TOP":toZone(S,id,"deck",null,1);break;case"DECK_BOTTOM":toZone(S,id,"deck");break;case"DECK":case"DECK_SHUFFLE":toZone(S,id,"deck");shufD(S,o);break;default:toZone(S,id,"grave")}return true}
+// One action. Returns whether it did anything ("if you did").
+function* act1(S,x,s){const a=s.action,p=s.params||{},me=x.p,b=(s.target||{}).base,isP=/^(YOU|CHOSEN_PLAYER|ENEMY_PLAYER|EACH_PLAYER|EACH_ENEMY|TRIGGER_PLAYER|DEFENDING_PLAYER|SAME_PLAYER)$/.test(b);
+ if(a=="END_TURN"){S.et=1;return 1}if(a=="NEGATE")return yield*negate(S,x,p.what);
+ if(a=="SEARCH_DECK"){const L=pool(S,x,{base:"DECK",filters:s.target&&s.target.filters}),n=yield*val(S,x,p.amount);x.res=!L.length?[]:(yield{p:me,t:"multi",q:"Search your deck",id:x.s,s,min:0,max:Math.min(n,L.length),o:L.map(id=>({id}))}).map(i=>L[i]);
+  for(const id of x.res)if(!(yield*place(S,x,id,p.zone)))toZone(S,id,"grave");ev(S,"CARD_SEARCHED",{p:me});shufD(S,me);return x.res.length}
+ if(isP){const Q=yield*pt(S,x,s.target);let did=0;if(/_P$/.test(a)){if(Q.length)addFx(S,x,s,Object.assign(yield*mk(S,x,s),{pl:Q}));return Q.length}
+  if(a=="DRAW_CARD")x.dr=[];if(a=="CREATE_TOKEN")x.tk=[];x.res=[];x.mx=a=="PAY"?maxN(S,Q[0]??me,n=>Array(n).fill(p.resource_kind)):/DISCARD/.test(a)&&Q[0]!=null?S.p[Q[0]].hand.length:undefined;const n="amount"in p?yield*val(S,x,p.amount):0;
+  for(const q of Q){const P=S.p[q];if(!P||P.out)continue;const top=P.deck.slice(0,n);switch(a){
+   case"DRAW_CARD":for(let i=0;i<n;i++){const id=draw(S,q);if(id!=null)x.dr.push(id)}x.res=x.dr.slice();did+=x.dr.length;break;
+   case"DISCARD_CARD":case"DISCARD_RANDOM":{const R=yield*discard(S,q,n,a=="DISCARD_RANDOM");x.res.push(...R);did+=R.length;break}
+   case"LOOK_AT_TOP_N":case"SPY":ev(S,"look",{p:me,q,ids:top});x.res.push(...top);did=1;break;
+   case"REVEAL_TOP_CARD":for(const id of top)ev(S,"REVEALED",{id,p:q});x.res.push(...top);did+=top.length;break;
+   case"MILL":for(const id of top)toZone(S,id,"grave");x.res.push(...top);did+=top.length;break;
+   case"SHUFFLE_DECK":shufD(S,q);did=1;break;
+   case"DIG":{if(!top.length)break;const k=Math.min(num(p.keep),top.length),R=k==top.length?top:(yield{p:me,t:"multi",q:"Keep",id:x.s,s,min:k,max:k,o:top.map(id=>({id}))}).map(i=>top[i]);
+    for(const id of R)if(!(yield*place(S,x,id,p.zone)))toZone(S,id,"grave");for(const id of top)if(!R.includes(id)){if(p.rest=="TOP")continue;if(p.rest=="SACRIFICE"){toZone(S,id,"grave");ev(S,"SACRIFICED",{id,p:q})}else toZone(S,id,p.rest=="BOTTOM"?"deck":"grave")}x.res=R;did=1;break}
+   case"PAY":{const u=yield*pay(S,q,Array(n).fill(p.resource_kind));did+=u?1:0;break}
+   case"REFUND":{const u=(S.c[x.s].pk||[]);P.bank.push(...u);if(u.length)ev(S,"RESOURCE_GAINED",{p:q,n:u.length});did+=u.length;break}
+   case"GAIN_RESOURCE":P.bank.push(...Array(n).fill(RK(p.resource_kind)));ev(S,"RESOURCE_GAINED",{p:q,n});did+=n;break;
+   case"LOSE_RESOURCE":for(let i=0;i<n;i++){const j=P.bank.findIndex(k=>k!="SAC"&&(p.resource_kind=="GENERIC"||k==RK(p.resource_kind)));if(j<0)break;P.bank.splice(j,1);did++}break;
+   case"GAIN_VICTORY_POINT":P.vp+=n;ev(S,"vp",{p:q,n});did+=n;break;case"LOSE_VICTORY_POINT":P.vp=Math.max(0,P.vp-n);ev(S,"vp",{p:q,n:-n});did+=n;break;
+   case"CREATE_TOKEN":{const k=BN[low(p.token_name)];if(!k)break;for(let i=0;i<Math.min(n,20);i++){const L=p.location||"FIELD";if(L=="FIELD"&&P.field.length>=FMAX)break;const id=make(S,k,L=="PRISON_THAT"?x.sp??tpOf(x):q),y=Object.assign({},x,{p:q});if(!(yield*place(S,y,id,L))){S.c[id].z="gone";break}
+     if(L=="FIELD")for(const w of String(p.granted_keywords||"").split(",").map(UK).filter(Boolean)){S.fx.push({a:"GRANT_KEYWORD",ids:[id],w,v:1,p:me,d:"PERMANENT",on:1});if(w=="RUSH")delete S.c[id].ex}
+     x.tk.push(id);did++}x.res=x.tk.slice()}}}return did}
+ if(a=="SACRIFICE"&&!(s.target||{}).filters&&S.p[me].bank.includes("SAC")){S.p[me].bank.splice(S.p[me].bank.indexOf("SAC"),1);return 1}
+ const L=yield*tg(S,x,s);x.res=L;if(!L.length)return 0;let did=0;
+ if("duration"in p&&a!="TAKE_CONTROL"){const f=Object.assign(yield*mk(S,x,s),{ids:L.slice()});if(a=="SET_STAT"&&f.w=="ARMOR"){for(const id of L)S.c[id].arm=f.n;return 1}
+  if(f.R)for(const id of L)S.c[id].arm=Math.max(0,(S.c[id].arm||0)+f.R);addFx(S,x,s,f);if(/KEYWORD/.test(a))for(const id of L){ev(S,a=="GRANT_KEYWORD"?"GAINS_KEYWORD":"LOSES_KEYWORD",{id,p:S.c[id].p,w:f.w});if(a=="GRANT_KEYWORD"&&f.w=="RUSH"&&S.c[id].ar==S.tn&&S.c[id].at!=S.tn)delete S.c[id].ex}return L.length}
+ const n="amount"in p?yield*val(S,x,p.amount):0;if(a=="DESTROY"||a=="DEAL_DAMAGE")x.ds=[];
+ for(const id of L){const c=S.c[id];switch(a){
+  case"DEAL_DAMAGE":if(c.z=="field"&&n>0){hit(S,id,n,x.s,me);did++}break;
+  case"HEAL":if(c.dmg>0){c.dmg=Math.max(0,c.dmg-n);ev(S,"HEALED",{id,p:c.p,n});did++}break;
+  case"DESTROY":if(onT(S,id)||c.z=="base"){kill(S,id,"DESTROYED",{p:me});x.ds.push(id);did++}break;
+  case"SACRIFICE":{if(c.z=="gone")break;const f=p.sfor=="YOU"?me:c.p;if(onT(S,id)){kill(S,id,"SACRIFICED",{p:f});S.q[S.q.length-1].p=f}else{toZone(S,id,"grave");ev(S,"SACRIFICED",{id,p:f})}if(p.sfor=="YOU"&&c.o!=me)S.p[me].bank.push("SAC");did++;break}
+  case"FLIP":if(c.fd&&cd(S,id).t!="Trap"){const q=c.p;if(yield*arrive(S,q,id,1)){ev(S,"FLIPPED",{id,p:q});did++}}break;
+  case"SEND_TO_GRAVE":toZone(S,id,"grave");did++;break;case"REMOVE":toZone(S,id,"exile");did++;break;
+  case"MOVE_CARD":if(c.z!="gone"&&(yield*place(S,x,id,p.zone)))did++;break;
+  case"SUMMON":{const free=p.free=="1",co=costOf(S,id);if(!isU(S,id)||!free&&!(yield*pay(S,me,co)))break;yield*arrive(S,me,id);if(!free){ev(S,"PLAY",{id,p:me});ev(S,"DEPLOY",{id,p:me})}did++;break}
+  case"EXHAUST":if(!c.ex){exh(S,id);did++}break;case"READY":if(rdy(S,id))did++;break;
+  case"ATTACK_AGAIN":if(S.war&&S.war.at.includes(id))S.war.ag[id]=1;else delete c.ex;did++;break;
+  case"TAKE_CONTROL":if(c.z=="field"&&c.p!=me){const q=c.p;control(S,id,me);if(p.duration!="PERMANENT")addFx(S,x,s,{a,ids:[id],from:{[id]:q}});did++}break;
+  case"ADD_COUNTER":(c.ct=c.ct||{})[p.counter_name]=(c.ct[p.counter_name]||0)+n;did++;break;case"REMOVE_COUNTER":if(c.ct&&c.ct[p.counter_name]>0){c.ct[p.counter_name]=Math.max(0,c.ct[p.counter_name]-n);did++}break;
+  case"EQUIP_TOKEN":{const k=BN[low(p.token_name)];if(k&&c.z=="field"){attach(S,make(S,k,me),id);did++}break}
+  case"UNEQUIP":for(const e of eqs(S,id).slice()){toZone(S,e,"grave");did++}}}
+ if(a=="DEAL_DAMAGE")x.ds=sweep(S);return did}
+// Negate an attack, a block, a hit or a Story of an opponent.
+function* negate(S,x,w){const W=S.war,e=x.e,o=[],en=p=>p!=x.p;
+ if(w=="TRIGGER"){if(e.t=="ATTACK_DECLARED"&&W)W.na[e.id]=1;else if(e.t=="BLOCK_DECLARED"&&W)W.bl[e.a]=W.bl[e.a].filter(b=>b!=e.b);else if(e.t!="RESOURCE_SPENT")return 0;e.neg=1;return 1}
+ if(W){const A=e.t=="BLOCK_DECLARED"&&e.b==x.s?[e.a]:W.at;for(const a of A)if(S.c[a].z=="field"&&!W.na[a]){if(/^(ATTACK|ANY)$/.test(w)&&en(W.p))o.push({a:"attack",id:a});
+   if(/BLOCK|ANY/.test(w)&&en(W.q))for(const b of W.bl[a]||[])o.push({a:"block",id:b,at:a});if(/^HIT/.test(w))for(const h of en(W.p)?[a]:W.bl[a]||[])if(!W.nh[h])o.push({a:"hit",id:h})}}
+ if(/STORY|ANY/.test(w))S.st.forEach((t,i)=>{if(en(t.p)&&!t.neg&&t.k=="play"&&story(cd(S,t.id).t))o.push({a:"story",id:t.id,i})});
+ if(!o.length)return 0;const m=o[o.length<2?0:yield{p:x.p,t:"pick",q:"Negate what?",id:x.s,o}];
+ if(m.a=="attack")W.na[m.id]=1;else if(m.a=="block")W.bl[m.at]=W.bl[m.at].filter(b=>b!=m.id);else if(m.a=="hit")W.nh[m.id]=1;else S.st[m.i].neg=1;ev(S,"negate",{p:x.p,w:m.a,id:m.id});return 1}
+// ---- choosing. pick: one option. multi: a set (min, max; no1 = never exactly one). split: amounts summing to tot. ----
+function ok(a,x){if(a.t=="pick")return Number.isInteger(x)&&x>=0&&x<a.o.length;if(!Array.isArray(x)||x.some(n=>!Number.isInteger(n)||n<0))return false;
+ return a.t=="split"?x.length==a.o.length&&x.reduce((s,n)=>s+n,0)==a.tot:new Set(x).size==x.length&&x.every(i=>i<a.o.length)&&x.length>=(a.min||0)&&x.length<=(a.max??a.o.length)&&!(a.no1&&x.length==1)}
+// ---- the match ----
 function* game(S){
  const gens=S.p.map((P,p)=>{const g=P.deck.find(id=>cd(S,id).t=="General");if(g!=null){take(S,g);put(S,g,p,"hand")}shuf(S,P.deck);return g});
- const gc=p=>gens[p]==null?-1:cd(S,gens[p]).cost.length;let tied=alive(S),sc=gc;
- for(let g=0;tied.length>1&&g<60;g++){const best=Math.max(...tied.map(sc));tied=tied.filter(p=>sc(p)==best);if(tied.length<2)break;
-  const rv={};for(const p of tied){const id=S.p[p].deck[0];if(id==null){rv[p]=-1;continue}take(S,id);put(S,id,p,"prison");rv[p]=cd(S,id).cost.length;ev(S,"reveal",{p,id})}sc=p=>rv[p]}
+ let tied=alive(S),sc=p=>gens[p]==null?-1:cd(S,gens[p]).cost.length;
+ for(let g=0;g<60;g++){const best=Math.max(...tied.map(sc));tied=tied.filter(p=>sc(p)==best);if(tied.length<2)break;
+  const rv={};for(const p of tied){const id=S.p[p].deck[0];if(id==null){rv[p]=-1;continue}toZone(S,id,"prison");rv[p]=cd(S,id).cost.length;ev(S,"reveal",{p,id})}sc=p=>rv[p]}
  S.f=S.a=tied[0];ev(S,"first",{p:S.f});
- for(const P of S.p){for(let i=0;i<PRI&&P.deck.length;i++){const id=P.deck[0];take(S,id);put(S,id,S.p.indexOf(P),"prison")}}
- S.p.forEach((P,p)=>{for(let i=0;i<HAND;i++)draw(S,p)});
+ S.p.forEach((P,p)=>{for(let i=0;i<PRI&&P.deck.length;i++)toZone(S,P.deck[0],"prison");for(let i=0;i<HAND;i++)draw(S,p)});
  const asks=S.p.map((P,p)=>({p,t:"multi",q:"Pick cards to swap",o:P.hand.filter(id=>cd(S,id).t!="General").map(id=>({id}))}));
  const ans=yield{m:asks};
- asks.forEach((a,p)=>{for(const i of ans[p]){const id=a.o[i].id,P=S.p[p],h=P.hand.indexOf(id);if(!P.deck.length)break;take(S,id);put(S,id,p,"prison");const n=P.deck[0];take(S,n);S.c[n].p=p;S.c[n].z="hand";P.hand.splice(h,0,n);ev(S,"swap",{p,id,n})}});
- S.rd=1;
- while(!S.end){yield*turn(S);if(S.end)break;const n=S.p.length;let a=S.a;do a=(a+1)%n;while(S.p[a].out);if((a-S.f+n)%n<=(S.a-S.f+n)%n)S.rd++;S.a=a}
+ asks.forEach((a,p)=>{const P=S.p[p];for(const i of ans[p]){if(!P.deck.length)break;const id=a.o[i].id,h=P.hand.indexOf(id);toZone(S,id,"prison");const n=P.deck[0];take(S,n);put(S,n,p,"hand");P.hand.splice(h,0,P.hand.pop());ev(S,"swap",{p,id,n})}});
+ S.q=[];S.rd=1;
+ S.p.forEach((P,p)=>{for(const id of[...P.hand,...P.deck])if(cd(S,id).ab.some(a=>a.trigger=="GAME_START"))S.q.push({t:"GAME_START",id,p})});yield*settle(S);
+ while(!S.end){yield*turn(S);if(S.end)break;const n=S.p.length;let a=S.a;do a=(a+1)%n;while(S.p[a].out);
+  if((a-S.f+n)%n<=(S.a-S.f+n)%n){S.rd++;expire(S,f=>f.d=="UNTIL_END_OF_ROUND")}S.a=a}
 }
-function* turn(S){const p=S.a,P=S.p[p];P.pl=0;P.wr={};ev(S,"turn",{p,rd:S.rd});
- for(const id of P.base.concat(P.field))delete S.c[id].ex;
+function* turn(S){const p=S.a,P=S.p[p];P.pl=0;P.wr={};S.tn++;S.et=0;for(const Q of S.p)Q.dn=0;
+ expire(S,f=>f.d=="UNTIL_START_OF_MY_NEXT_TURN"&&f.p==p);for(const f of S.fx)if(f.tp==p)f.on=1;
+ for(const id of S.p[p].base)delete S.c[id].ex;for(const id of tab(S,p))rdy(S,id);ev(S,"TURN_START",{p,rd:S.rd});yield*settle(S);
  // Upkeep: pay or the card goes to the grave.
- for(const id of P.field.slice()){const n=kwv(S,id,"UPKEEP");if(!n||S.c[id].z!="field")continue;const pl=plan(S,p,Array(n).fill("GENERIC"));
-  let k=1;if(pl)k=yield{p,t:"pick",q:"Upkeep",id,o:[{a:"pay",n},{a:"let"}]};if(k==0)pay(S,p,pl);else{ev(S,"upkeep",{id});toZone(S,id,"grave")}}
- // Impending cards count down on their owner's turns, then shuffle the deck.
- for(const id of P.imp.slice()){const c=S.c[id];if(--c.im>0)continue;ev(S,"impend",{id});toZone(S,id,"grave");shuf(S,P.deck)}
+ ev(S,"UPKEEP",{p});yield*settle(S);
+ for(const id of P.field.slice()){if(S.end||P.out)return;const n=S.c[id].z=="field"&&num(kwv(S,id,"UPKEEP"));if(!n)continue;const co=Array(n).fill("GENERIC");
+  if(!plan(S,p,co)||(yield{p,t:"pick",q:"Pay the Upkeep?",id,o:[{a:"pay",n},{a:"let"}]})||!(yield*pay(S,p,co)))toZone(S,id,"grave")}
+ // Impending cards count down on their owner's turns, take effect, then shuffle the deck.
+ for(const id of P.imp.slice()){const c=S.c[id];if(S.end||P.out)return;if(--c.im>0)continue;ev(S,"impend",{p,id});
+  for(const a of cd(S,id).ab)if(a.trigger=="IMPENDING"){const x=ctx(id,p);if(yield*cond(S,x,a.conditions))yield*run(S,x,a.sequence)}if(c.z=="imp")toZone(S,id,"grave");shufD(S,p);yield*settle(S)}
  yield*settle(S);if(S.end||P.out)return;
  draw(S,p);yield*settle(S);
- while(!S.end&&!P.out){const o=moves(S,p),i=yield{p,t:"pick",q:"Your move",o};const x=o[i];if(x.a=="end")break;yield*doMove(S,p,x);yield*settle(S)}
- if(S.end)return;ev(S,"endturn",{p});yield*settle(S);
+ while(!S.end&&!P.out&&!S.et){const o=moves(S,p),x=o[yield{p,t:"pick",q:"Your move",o}];if(x.a=="end")break;yield*doMove(S,p,x);yield*settle(S)}
+ if(S.end)return;ev(S,"END_OF_TURN",{p});yield*settle(S);
  for(const Q of S.p){Q.bank=[];for(const id of Q.field){delete S.c[id].dmg;delete S.c[id].by}}
-}
-const maxPl=S=>S.rd==1?2:1;
-const story=t=>t=="Story"||t=="Event";
-function moves(S,p){const P=S.p[p],o=[],us=P.field.filter(id=>isU(S,id));
- if(P.pl<maxPl(S))for(const id of P.hand){const d=cd(S,id);if(d.t=="Resource"&&plan(S,p,d.cost))o.push({a:"res",id});if(!story(d.t)&&d.t!="General")o.push({a:"trib",id})}
- for(const id of P.hand){const d=cd(S,id);if(d.t=="Resource"||d.t=="Equipment"&&!us.length)continue;if(plan(S,p,costOf(S,id,0)))o.push({a:"play",id})}
- for(const id of P.base){const c=S.c[id],t=cd(S,id).t;if(c.fd&&!c.ex&&t!="Trap"&&!(t=="Equipment"&&!us.length))o.push({a:"flip",id})}
+ expire(S,f=>f.d=="UNTIL_END_OF_TURN"||f.d=="THEIR_NEXT_TURN"&&f.on&&f.tp==p||f.d=="FOR_N_TURNS"&&--f.left<=0)}
+function moves(S,p){const P=S.p[p],o=[];
+ if(P.pl<(S.rd==1?2:1)&&!hasP(S,p,"UNABLE_P","PLAY_RES"))for(const id of P.hand){const t=cd(S,id).t;if(t=="Resource"&&plan(S,p,costOf(S,id)))o.push({a:"res",id});if(!story(t)&&t!="General")o.push({a:"trib",id})}
+ o.push(...acts(S,p));
  for(const id of P.base)if(!S.c[id].ex)o.push({a:"tap",id});
- for(const q of foes(S,p))if(!P.wr[q]&&us.some(id=>!S.c[id].ex))o.push({a:"war",q});
+ if(!hasP(S,p,"UNABLE_P","WAR")&&!hasP(S,p,"UNABLE_P","ATTACK")&&units(S,p).some(id=>canAtk(S,id)))for(const q of foes(S,p))if(!P.wr[q])o.push({a:"war",q});
  o.push({a:"end"});return o}
-const enterEx=(S,p)=>S.rd==1&&p==S.f&&S.p[p].pl==1;
-function* doMove(S,p,x){const P=S.p[p],id=x.id;
- if(x.a=="res"||x.a=="trib"){const ex=enterEx(S,p);if(x.a=="res")pay(S,p,plan(S,p,cd(S,id).cost));take(S,id);put(S,id,p,"base");const c=S.c[id];if(x.a=="trib")c.fd=1;if(ex)c.ex=1;P.pl++;ev(S,x.a,{p,id});return}
- if(x.a=="tap"){const c=S.c[id];c.ex=1;const pr=c.fd?["T"]:cd(S,id).prod;P.bank.push(...(pr.length?pr:["T"]));ev(S,"tap",{p,id});return}
- if(x.a=="war")return yield*war(S,p,x.q);
- const d=cd(S,id);let on=null;
- if(d.t=="Equipment"){const us=P.field.filter(u=>isU(S,u));on=us[yield{p,t:"pick",q:"Attach to which unit?",id,o:us.map(id=>({id}))}]}
- if(x.a=="flip"){ev(S,"flip",{p,id});enter(S,p,id,on,1);return}
- let X=0;if(d.cost.includes("X")){const m=maxX(S,p,id);X=m?yield{p,t:"pick",q:"Choose X",id,o:Array.from({length:m+1},(_,i)=>({x:i}))}:0}
- pay(S,p,plan(S,p,costOf(S,id,X)));S.c[id].x=X;ev(S,"play",{p,id,x:X});enter(S,p,id,on,0)}
-// A card arriving on the table, from the hand (paid) or flipped (free).
-function enter(S,p,id,on,fl){const d=cd(S,id),c=S.c[id];
- if(story(d.t)){if(!d.kw.IMPENDING)return toZone(S,id,"grave");take(S,id);put(S,id,p,"imp");c.im=num(d.kw.IMPENDING);return}
- take(S,id);
- if(d.t=="Equipment"){c.p=p;c.z="eq";c.on=on;(S.c[on].eq=S.c[on].eq||[]).push(id);return}
- if(d.t=="Resource"){put(S,id,p,"base");c.ex=1;return}
- put(S,id,p,"field");c.arm=d.arm;if(d.t!="Structure"&&!(fl?kwv(S,id,"AMBUSH"):kwv(S,id,"RUSH")))c.ex=1}
-// War.
-const canBlock=(S,id)=>isU(S,id)&&!S.c[id].ex;
-const fs=(S,id,vs)=>!!kwv(S,id,"FLANK")||vs!=null&&!!kwv(S,id,"INFANTRY")&&!!kwv(S,vs,"CAVALRY");
-function* war(S,p,q){const P=S.p[p];P.wr[q]=1;
- const ready=P.field.filter(id=>isU(S,id)&&!S.c[id].ex);
- const at=(yield{p,t:"multi",q:"Pick your attackers",min:1,o:ready.map(id=>({id}))}).map(i=>ready[i]);
- for(const id of at)S.c[id].ex=1;ev(S,"war",{p,q,at});draw(S,q);yield*settle(S);if(S.end)return;
- const cap={},bl={};
- for(const a of at){if(S.c[a].z!="field"||S.c[a].p!=p)continue;
-  const el=S.p[q].field.filter(id=>canBlock(S,id)&&(cap[id]||0)<(kwv(S,id,"NITO")?2:1));
-  if(!el.length){bl[a]=[];continue}
-  bl[a]=(yield{p:q,t:"multi",q:"Block this attacker?",id:a,o:el.map(id=>({id}))}).map(i=>el[i]);for(const b of bl[a])cap[b]=(cap[b]||0)+1}
- ev(S,"blocks",{bl});yield*settle(S);if(S.end)return;
- for(const a of at){if(S.c[a].z!="field"||S.c[a].p!=p)continue;const B=(bl[a]||[]).filter(b=>S.c[b].z=="field"&&S.c[b].p==q);
-  if(!B.length){hitP(S,q,atk(S,a),a)}else{
-   let sp=[atk(S,a)];if(B.length>1)sp=yield{p,t:"split",q:"Split your damage",id:a,tot:atk(S,a),o:B.map(id=>({id}))};
-   const pi=kwv(S,a,"PIERCE");if(pi)hitP(S,q,num(pi),a);
-   const back=b=>!kwv(S,a,"RANGED")||kwv(S,b,"RANGED")||kwv(S,b,"CAVALRY");
-   for(const ph of[1,0]){const up=id=>S.c[id].z=="field"&&!dead(S,id);if(!up(a))break;const aGo=fs(S,a)==!!ph,hits=[];
-    if(aGo)B.forEach((b,i)=>hits.push([a,b,sp[i]]));
-    for(const b of B)if(fs(S,b,a)==!!ph&&back(b)&&up(b))hits.push([b,a,atk(S,b)]);
-    for(const[s,t,n]of hits)hit(S,t,n,s)}}
-  if(S.c[a].z=="field"&&!dead(S,a)&&kwv(S,a,"RANGED")){ev(S,"ranged",{id:a});toZone(S,a,"hand")}
-  yield*settle(S);if(S.end)return}
-}
-// Driver. G.ask is the open question (or {m:[...]} when several players answer at once).
-function run(G,x){const r=G.it.next(x);G.ev.push(...G.S.ev);G.S.ev=[];G.ask=r.done?null:r.value}
-function start(cards,cfg){D={};for(const c of cards){const d=norm(c);D[d.k]=d}
- const S={r:cfg.seed>>>0,c:[],ev:[],p:cfg.pl.map(q=>({n:q.n,hp:HP0,vp:0,bank:[],pl:0,wr:{},...Object.fromEntries(ZL.map(z=>[z,[]]))}))};
- cfg.pl.forEach((q,p)=>{for(const k of q.deck){if(!D[k])continue;const id=S.c.length;S.c.push({k,o:p,p,z:"deck"});S.p[p].deck.push(id)}});
- const G={S,it:game(S),ev:[],log:[],cfg,mp:{}};run(G);return G}
+function* doMove(S,p,x){const P=S.p[p],id=x.id,c=S.c[id];
+ if(x.a=="res"||x.a=="trib"){const late=S.rd==1&&p==S.f&&P.pl==1;if(x.a=="res"&&!(yield*pay(S,p,costOf(S,id))))return;take(S,id);put(S,id,p,"base");P.pl++;
+  if(late){c.ex=1;c.tt=S.tn}if(x.a=="trib"){c.fd=1;ev(S,"TRIBUTE_PLACED",{p,id})}else ev(S,"PLAY",{p,id});return}
+ if(x.a=="tap")return yield*useRes(S,p,id);if(x.a=="war")return yield*war(S,p,x.q);
+ // A card with Provoke lets each opponent answer, in turn order.
+ if(yield*announce(S,p,x)){if(x.a!="use"&&kws(S,id,"PROVOKE").length)for(const q of foes(S,p))yield*exch(S,q,p);yield*unwind(S,0)}}
+// ---- War ----
+const canAtk=(S,id)=>{const c=S.c[id];return(!c.ex||c.ar==S.tn&&c.at!=S.tn&&has(S,id,"ABLE","ATTACK_NOW"))&&!has(S,id,"UNABLE","ATTACK")};
+const canBlk=(S,id,a)=>(isU(S,id)||cd(S,id).t=="Structure"&&hasP(S,S.c[id].p,"ABLE_P","STRUCT_BLOCK"))&&(!S.c[id].ex||has(S,id,"ABLE","BLOCK_EXHAUSTED"))&&!has(S,id,"UNABLE","BLOCK")&&(!kws(S,a,"FLYING").length||kws(S,id,"FLYING").length>0||kws(S,id,"RANGED").length>0);
+const first=(S,id,vs)=>kws(S,id,"FLANK").length>0||kws(S,id,"INFANTRY").length>0&&vs!=null&&kws(S,vs,"CAVALRY").length>0;
+// Both players in the War may answer each other. The first may open; if they pass, the other may.
+function* window2(S,a,b){if(!(yield*exch(S,a,b)))yield*exch(S,b,a);yield*unwind(S,0)}
+function* war(S,p,q){const P=S.p[p],Q=S.p[q];P.wr[q]=1;const rd=units(S,p).filter(id=>canAtk(S,id));
+ let at=(yield{p,t:"multi",q:"Pick your attackers",min:1,o:rd.map(id=>({id}))}).map(i=>rd[i]);const all=new Set(at),W=S.war={p,q},over=()=>S.end||P.out||Q.out,inW=(id,w)=>S.c[id].z=="field"&&S.c[id].p==w;
+ for(let r=0;at.length&&!over();r++){Object.assign(W,{at,bl:{},na:{},nh:{},ag:{}});
+  for(const a of at){exh(S,a);S.c[a].at=S.tn}if(!r)ev(S,"WAR_DECLARED",{p,q});for(const a of at)ev(S,"ATTACK_DECLARED",{id:a,p,q,a});
+  if(!r)draw(S,q);yield*settle(S);if(!over())yield*window2(S,q,p);if(over())break;
+  const cap={};
+  for(const a of at){W.bl[a]=[];if(!inW(a,p)||W.na[a])continue;const no1=kws(S,a,"CLEAVE").length>0,el=Q.field.filter(id=>canBlk(S,id,a)&&(cap[id]||0)<(kws(S,id,"NITO").length||has(S,id,"ABLE","BLOCK_TWO")?2:1));if(el.length<(no1?2:1))continue;
+   W.bl[a]=(yield{p:q,t:"multi",q:"Block this attacker?",id:a,no1,o:el.map(id=>({id}))}).map(i=>el[i]);for(const b of W.bl[a])cap[b]=(cap[b]||0)+1}
+  for(const a of at)for(const b of W.bl[a])ev(S,"BLOCK_DECLARED",{id:b,p:q,q:p,a,b});yield*settle(S);if(!over())yield*window2(S,p,q);
+  for(const a of at){if(over())break;if(!inW(a,p)||W.na[a])continue;const B=W.bl[a].filter(b=>inW(b,q)),hit1=id=>W.nh[id]?0:atk(S,id);
+   if(!B.length)hitP(S,q,hit1(a),a,p,1);
+   else{const n=hit1(a),sp=B.length<2||!n?[n]:yield{p,t:"split",q:"Split your damage",id:a,tot:n,o:B.map(id=>({id}))},pi=num(kwv(S,a,"PIERCE"));if(n&&pi)hitP(S,q,pi,a,p,1);
+    const back=b=>!kws(S,a,"RANGED").length||kws(S,b,"RANGED").length||kws(S,b,"CAVALRY").length;
+    for(const ph of[true,false]){const h=[],up=id=>!dead(S,id);if(!up(a))break;if(first(S,a)==ph)B.forEach((b,i)=>h.push([a,b,sp[i]||0,p]));
+     for(const b of B)if(first(S,b,a)==ph&&back(b)&&up(b))h.push([b,a,hit1(b),q]);for(const[s,t,n,w]of h)hit(S,t,n,s,w,1)}
+    const down=sweep(S),fell=id=>down.includes(id);for(const id of[a,...B]){const f={id,p:id==a?p:q,a};if(fell(id))ev(S,"LOSES_COMBAT",f);else{ev(S,"SURVIVES_COMBAT",f);if(id==a?B.some(fell):fell(a))ev(S,"WINS_COMBAT",f)}}}
+   yield*settle(S)}
+  at=at.filter(a=>W.ag[a]&&inW(a,p))}
+ // Ranged units go back to hand after attacking.
+ for(const a of all)if(inW(a,p)&&kws(S,a,"RANGED").length)toZone(S,a,"hand");S.war=null}
+// ---- driver: G.ask is the open question (or {m:[...]} when several players answer at once) ----
+function go(G,x){const r=G.it.next(x);G.ev.push(...G.S.ev);G.S.ev=[];G.ask=r.done?null:r.value}
+function start(cards,cfg){D={};BN={};for(const c of cards){const d=norm(c);D[d.k]=d;BN[low(d.n)]=d.k}
+ const S={r:cfg.seed>>>0,tn:0,n:0,c:[],ev:[],q:[],st:[],fx:[],ls:[],war:null,p:cfg.pl.map(q=>({n:q.n,hp:HP0,vp:0,bank:[],pl:0,wr:{},...Object.fromEntries(ZL.map(z=>[z,[]]))}))};
+ cfg.pl.forEach((q,p)=>{for(const k of q.deck){if(!D[k])continue;S.p[p].deck.push(S.c.length);S.c.push({k,o:p,p,z:"deck"})}});
+ const G={S,it:game(S),ev:[],log:[],mp:{}};go(G);return G}
 function act(G,p,x){const a=G.ask;if(!a)return false;
  if(a.m){const i=a.m.findIndex(q=>q.p==p);if(i<0||G.mp[i]!=null||!ok(a.m[i],x))return false;G.mp[i]=x;G.log.push([p,x]);
-  if(a.m.every((q,j)=>G.mp[j]!=null)){const ans=a.m.map((q,j)=>G.mp[j]);G.mp={};run(G,ans)}return true}
- if(a.p!=p||!ok(a,x))return false;G.log.push([p,x]);run(G,x);return true}
+  if(a.m.every((q,j)=>G.mp[j]!=null)){const ans=a.m.map((q,j)=>G.mp[j]);G.mp={};go(G,ans)}return true}
+ if(a.p!=p||!ok(a,x))return false;G.log.push([p,x]);go(G,x);return true}
 function hash(S){const s=JSON.stringify(S);let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
-return{start,act,hash};
+return{start,act,hash,atk,def,arm,kws};
 })();
 /*}MME*/
 {
-const VER="0.14.0";
+const VER="0.15.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
 const RNUM={Stone:6,Steel:3,Gold:2,Gem:1};
 const FACT=["Neutral","Yamato","Imperium","Order","Egyptica","Americas"];
 const SUBS=["Legend","Human","Samurai","Ninja","Ronin","Spy","Mercenary","Thief","Tyrant","Knight","Calvary","Beast","Spirit","Kami","Yokai","Fae","Faery","Dragon","Material","Weapon","Intervention"];
-const KEYW=["RUSH","GUARD","FLANK","RANGED","INFANTRY","CAVALRY","PIERCE","DEPLOY","WAR","WAGER","DEFEATED","AMBUSH","LEECH","EXCAVATE","IMPENDING","UPKEEP","HEAL","Nitō"];
-const KVAL={GUARD:"Human",PIERCE:"1",IMPENDING:"3",UPKEEP:"1",HEAL:"1"};
+const KEYW=["RUSH","GUARD","FLANK","RANGED","INFANTRY","CAVALRY","FLYING","PIERCE","CLEAVE","PROVOKE","DEPLOY","WAR","WAGER","DEFEATED","AMBUSH","LEECH","EXCAVATE","IMPENDING","UPKEEP","HEAL","Nitō"];
+const KVAL={GUARD:"Human",PIERCE:"1",IMPENDING:"3",UPKEEP:"1",HEAL:"1",EXCAVATE:"3"};
 // supply kinds: coin colour, rim, letter
 const KIND={GENERIC:["#efe6d2","#3a2e22",""],FOOD:["#b3241c","#e0b45a","F"],STEEL:["#7f8c99","#d6dde3","S"],COIN:["#b07a22","#f0cf7a","C"],JADE:["#23804f","#9fe0b8","J"],GOLD:["#e2b437","#fff0b0","G"],GLASS:["#ffffff","#e9f4ff",""],WATER:["#3768bd","#b8d4ff","W"],X:["#6b4b9a","#d8c4ff","X"],JEWEL:["#9a3fd0","#efc8ff","✦"]};
 const BANC={red:"#9b1b1b",green:"#1f6b45",black:"#1f1d22",grey:"#55504a",purple:"#5a2a7a",gold:"#a87a1c",none:""};
@@ -450,11 +689,11 @@ const FBAN={Neutral:"black",Yamato:"red",Americas:"green",Order:"grey",Imperium:
 const banOf=c=>c.tok?"black":c.ban||FBAN[c.faction]||"black";
 const STATS={Unit:[["atk","ATK"],["def","DEF"],["armor","Armor"]],General:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Vehicle:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Equipment:[["weapon_atk_bonus","ATK bonus"],["equip_def_bonus","DEF bonus"]],Structure:[["structure_def","Structure DEF"]]};
 // #codes in text. w = word in keyword style (c colour over art, d colour on the scroll), u = underlined word, i = icon
-const SYM={rush:{w:"Rush",c:"#ff2a1f",d:"#b3120c"},swift:{w:"Flank",c:"#ffd21a",d:"#a87a00"},flank:{w:"Flank",c:"#ffd21a",d:"#a87a00"},ranged:{w:"Ranged",c:"#5fd84a",d:"#2c7a1e"},deploy:{w:"Deploy",c:"#55a8ff",d:"#1d5c9c"},war:{w:"War",c:"#ff4a3a",d:"#a01d14"},wager:{w:"Wager",c:"#f0c050",d:"#7a5a12"},upkeep:{w:"Upkeep",c:"#c89aff",d:"#6a4b8c"},heal:{w:"Heal",c:"#4fe07a",d:"#1f7d43"},ambush:{w:"Ambush",c:"#b8a0ff",d:"#4b3b6e"},defeated:{w:"Defeated",c:"#ff8a7a",d:"#6b1d1d"},impending:{w:"Impending",c:"#ffa040",d:"#7a3b10"},pierce:{w:"Pierce",c:"#ff7a4a",d:"#7a2c18"},nito:{w:"Nitō",c:"#ff3d8f",d:"#b0145a"},guardhuman:{w:"Guard Human",c:"#7cc4ff",d:"#2c5a7a"},guardsamurai:{w:"Guard Samurai",c:"#7cc4ff",d:"#2c5a7a"},guard:{w:"Guard",c:"#7cc4ff",d:"#2c5a7a"},spy:{w:"Spy",u:1},find:{w:"Find",u:1},cleave:{w:"Cleave",c:"#ff7a4a",d:"#7a2c18"},provoke:{w:"Provoke",c:"#ff4a3a",d:"#a01d14"},infantry:{w:"Infantry",c:"#e8d08a",d:"#5a4a2a"},cavalry:{w:"Cavalry",c:"#e8d08a",d:"#5a4a2a"},leech:{w:"Leech",c:"#ff5a8a",d:"#6b1d3b"},excavate:{w:"Excavate",c:"#f0d070",d:"#6b5a2a"},defendwith:{w:"Defend with",u:1},structureUse:{w:"Structure. Use",u:1},
+const SYM={rush:{w:"Rush",c:"#ff2a1f",d:"#b3120c"},swift:{w:"Flank",c:"#ffd21a",d:"#a87a00"},flank:{w:"Flank",c:"#ffd21a",d:"#a87a00"},ranged:{w:"Ranged",c:"#5fd84a",d:"#2c7a1e"},deploy:{w:"Deploy",c:"#55a8ff",d:"#1d5c9c"},war:{w:"War",c:"#ff4a3a",d:"#a01d14"},wager:{w:"Wager",c:"#f0c050",d:"#7a5a12"},upkeep:{w:"Upkeep",c:"#c89aff",d:"#6a4b8c"},heal:{w:"Heal",c:"#4fe07a",d:"#1f7d43"},ambush:{w:"Ambush",c:"#b8a0ff",d:"#4b3b6e"},defeated:{w:"Defeated",c:"#ff8a7a",d:"#6b1d1d"},impending:{w:"Impending",c:"#ffa040",d:"#7a3b10"},pierce:{w:"Pierce",c:"#ff7a4a",d:"#7a2c18"},nito:{w:"Nitō",c:"#ff3d8f",d:"#b0145a"},guardhuman:{w:"Guard Human",c:"#7cc4ff",d:"#2c5a7a"},guardsamurai:{w:"Guard Samurai",c:"#7cc4ff",d:"#2c5a7a"},guard:{w:"Guard",c:"#7cc4ff",d:"#2c5a7a"},spy:{w:"Spy",u:1},find:{w:"Find",u:1},flying:{w:"Flying",c:"#8fdcff",d:"#1f6b8c"},cleave:{w:"Cleave",c:"#ff7a4a",d:"#7a2c18"},provoke:{w:"Provoke",c:"#ff4a3a",d:"#a01d14"},infantry:{w:"Infantry",c:"#e8d08a",d:"#5a4a2a"},cavalry:{w:"Cavalry",c:"#e8d08a",d:"#5a4a2a"},leech:{w:"Leech",c:"#ff5a8a",d:"#6b1d3b"},excavate:{w:"Excavate",c:"#f0d070",d:"#6b5a2a"},defendwith:{w:"Defend with",u:1},structureUse:{w:"Structure. Use",u:1},
  draw:{i:"draw"},defend:{i:"defend"},exhausted:{i:"exhausted"},grave:{i:"grave"},sacrifice:{i:"sacrifice"},tribute:{i:"tribute"},food:{i:"FOOD"},steel:{i:"STEEL"},coin:{i:"COIN"},jade:{i:"JADE"},gold:{i:"GOLD"},glass:{i:"GLASS"},water:{i:"WATER"},jewel:{i:"JEWEL"}};
 // words underlined on their own in rules text; a card can turn single ones off (c.nou: "word#n")
 const ULW=/\b(take control|activate|act|attack|atk|awaken|consume|create|deal|deck|defends?|destroy(?:ed)?|discard|dmg|draws?|equip|exhausted|flip|gains?|general|grave|heal|hp|imprison|kami|negate|ninja|pay|prison|res|resources?|sacrifice|send|shuffle|spy|story|summon|target(?:'s|’s)?|units?|use|vehicles?)\b/gi;
-const INS=["↵","#rush","#swift","#ranged","#deploy","#war","#upkeep","#heal","#ambush","#defeated","#impending","#pierce","#nito","#draw","#find","#spy","#defend","#exhausted","#grave","#sacrifice","#tribute","#food","#jade","#glass","#steel","#coin","#gold","#jewel","[Word]"];
+const INS=["↵","#rush","#swift","#ranged","#deploy","#war","#upkeep","#heal","#ambush","#defeated","#impending","#pierce","#flying","#cleave","#provoke","#nito","#draw","#find","#spy","#defend","#exhausted","#grave","#sacrifice","#tribute","#food","#jade","#glass","#steel","#coin","#gold","#jewel","[Word]"];
 // Template pictures: every name in tpl/list.json is loaded from tpl/<name>.webp and drawn instead of the stand-in drawn in code.
 const TPL={};
 
@@ -980,7 +1219,7 @@ const ACT=[["Cards",[["DRAW_CARD","Draw cards","{p} draw[s] {n} card(s)",{amount
   ["EXHAUST","Exhaust","Exhaust {t}",{},"CHOSEN_ENEMY_UNIT"],["READY","Ready","Ready {t}",{},"SELF"],["TAKE_CONTROL","Take control","Take control of {t}{dur}",{duration:"UNTIL_END_OF_TURN"},"CHOSEN_ENEMY_UNIT"],
   ["COST","Make cards cost less","{t} cost[s] {n} less{dur}",{amount:1,duration:"UNTIL_END_OF_TURN"},"CHOSEN_HAND"],["FREE","Make cards free","{t} cost[s] nothing{dur}",{duration:"UNTIL_END_OF_TURN"},"CHOSEN_HAND"],
   ["ADD_COUNTER","Put counters on a card","Put {n} {cn} counter(s) on {t}",{amount:1,counter_name:""},"SELF"],["REMOVE_COUNTER","Remove counters","Remove {n} {cn} counter(s) from {t}",{amount:1,counter_name:""},"SELF"]]],
- ["Create & equip",[["CREATE_TOKEN","Create tokens","Create {n} {tok} token(s){for}{zt}{es}{kws}",{amount:1,token_name:"",location:"FIELD",enter_state:"READY",granted_keywords:""},"YOU"],["EQUIP_TOKEN","Equip a card to a unit","Equip {tok} to {t}",{token_name:""},"CHOSEN_ALLY_UNIT"],["UNEQUIP","Remove equipment","Remove all equipment from {t}",{},"CHOSEN_ENEMY_UNIT"]]],
+ ["Create & equip",[["CREATE_TOKEN","Create tokens","Create {n} {tok} token(s){for}{zt}{kws}",{amount:1,token_name:"",location:"FIELD",granted_keywords:""},"YOU"],["EQUIP_TOKEN","Equip a card to a unit","Equip {tok} to {t}",{token_name:""},"CHOSEN_ALLY_UNIT"],["UNEQUIP","Remove equipment","Remove all equipment from {t}",{},"CHOSEN_ENEMY_UNIT"]]],
  ["Players",[["PAY","Pay a cost","{p} pay[s] {n} {rk}",{amount:1,resource_kind:"GENERIC"},"YOU"],["REFUND","Get back what was paid","{p} gain[s] the resources and Tribute paid for this card",{},"YOU"],["GAIN_RESOURCE","Gain resources","{p} gain[s] {n} {rk}",{amount:1,resource_kind:"GENERIC"},"YOU"],["LOSE_RESOURCE","Lose resources","{p} lose[s] {n} {rk}",{amount:1,resource_kind:"GENERIC"},"ENEMY_PLAYER"],["GAIN_VICTORY_POINT","Gain victory points","{p} gain[s] {n} victory point(s)",{amount:1},"YOU"],["LOSE_VICTORY_POINT","Lose victory points","{p} lose[s] {n} victory point(s)",{amount:1},"ENEMY_PLAYER"],["END_TURN","End the turn","End the turn",{},""]]]];
 const ACTI={};ACT.forEach(([g,l])=>l.forEach(([k,n,t,d,b])=>ACTI[k]={n,t,d,b}));
 const FF=[["SUBTYPE","subtype"],["TYPE","type"],["FACTION","faction"],["KEYWORD","keyword"],["TOKEN","token"],["GENERAL","General"],["DAMAGED","damaged"],["EXHAUSTED","exhausted"],["ATK","ATK"],["DEF","DEF"],["ARMOR","Armor"],["COST","cost"],["NAME","name"],["CONTROLLER","controller"],["THIS","this card itself"],["FACEDOWN","face down"]],FNUM=["ATK","DEF","ARMOR","COST"],NMOPS=[["=","is"],["!=","is not"],["~","contains"],["!~","doesn't contain"]],CTRL=[["YOU","you"],["OPP","an opponent"],["TRIGGER_PLAYER","that player"],["SAME_PLAYER","the same player as before"]];
@@ -1046,7 +1285,6 @@ function fill(s,ed){const A=ACTI[s.action],p=s.params;if(!A)return esc(String(s.
    case"rk":return ed?aS(p,"resource_kind",kindOpts):tc(p.resource_kind=="GENERIC"?"Tribute":p.resource_kind);
    case"for":{const h=T("p");return ed?" for "+h:subj.you?"":" for "+h}
    case"zt":{const z=ZN.CREATE_TOKEN;return ed?" "+aS(p,"location",z):p.location&&p.location!="FIELD"?" "+z.find(x=>x[0]==p.location)[1]:""}
-   case"es":return ed?" "+aS(p,"enter_state",[["READY","ready"],["EXHAUSTED","exhausted"]]):p.enter_state=="EXHAUSTED"?" exhausted":"";
    case"kws":{const l=(p.granted_keywords||"").split(",").map(x=>x.trim()).filter(Boolean);
     return ed?" with "+l.map((k,i)=>`<span class="kc">${esc(tc(k))}${btn("kwdel",p,"✕",i)}</span>`).join(" ")+`<select class="as" data-o="${R(p)}" data-x="kwadd"><option value="">+ keyword</option>${opt(KEYW.filter(k=>!l.includes(k)).map(k=>[k,tc(k)]))}</select>`:l.length?" with "+l.map(tc).join(" and "):""}}
   return m})}

@@ -10,22 +10,24 @@ function deck(){const gens=cards.filter(c=>c.type=="General"),pool=cards.filter(
  const d=[slug(pick(gens).name)],n={};const add=c=>{const k=slug(c.name);if((n[k]||0)>=LIM[c.rarity])return 0;n[k]=(n[k]||0)+1;d.push(k);return 1};
  const res=pool.filter(c=>c.type=="Resource");let g=0;while(d.length<16&&g++<500)add(pick(res));
  g=0;while(d.length<50&&g++<5000)add(pick(pool));while(d.length<50)d.push(slug(pick(pool).name));return d}
-const W={play:6,res:8,trib:3,flip:2,war:4,tap:.1,end:1};
+const W={play:6,res:8,trib:3,flip:2,war:4,use:3,tap:.1,end:1,pass:3};
 function bot(a){
- if(a.t=="pick"){if(a.q=="Your move"){const w=a.o.map(o=>W[o.a]);let r=R()*w.reduce((s,x)=>s+x,0);for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return a.o.length-1}return Math.floor(R()*a.o.length)}
+ if(a.t=="pick"){if(a.q=="Your move"||a.q=="Respond?"){const w=a.o.map(o=>W[o.a]);let r=R()*w.reduce((s,x)=>s+x,0);for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return a.o.length-1}return Math.floor(R()*a.o.length)}
  if(a.t=="multi"){const pr=a.q=="Pick cards to swap"?.15:a.q=="Pick your attackers"?.7:.45;let x=a.o.map((o,i)=>i).filter(()=>R()<pr);
-  if(x.length>(a.max??99))x=x.slice(0,a.max);if(x.length<(a.min||0))x=[0];if(a.no1&&x.length==1)x=[];return x}
+  if(x.length>(a.max??99))x=x.slice(0,a.max);for(let i=0;x.length<(a.min||0);i++)if(!x.includes(i))x.push(i);if(a.no1&&x.length==1)x=[];return x}
  if(a.t=="split"){const x=a.o.map(()=>0);for(let i=0;i<a.tot;i++)x[Math.floor(R()*x.length)]++;return x}}
 function check(G){const S=G.S,seen=new Map();
- S.p.forEach((P,p)=>{for(const z of["deck","hand","grave","prison","exile","base","field","imp"])for(const id of P[z]){if(seen.has(id))throw Error("card twice "+id);seen.set(id,1);const c=S.c[id];if(c.z!=z||c.p!=p)throw Error("zone mismatch "+id+" "+c.z+"/"+z)}
+ S.p.forEach((P,p)=>{for(const z of["deck","hand","grave","prison","exile","base","field","imp","stack"])for(const id of P[z]){if(seen.has(id))throw Error("card twice "+id);seen.set(id,1);const c=S.c[id];if(c.z!=z||c.p!=p)throw Error("zone mismatch "+id+" "+c.z+"/"+z)}
   for(const id of P.field)for(const e of S.c[id].eq||[]){if(seen.has(e))throw Error("eq twice");seen.set(e,1);if(S.c[e].z!="eq"||S.c[e].on!=id)throw Error("eq link")}});
- S.c.forEach((c,id)=>{if(!seen.has(id)&&c.z!="gone")throw Error("lost card "+id+" "+c.z)})}
+ S.c.forEach((c,id)=>{if(!seen.has(id)&&c.z!="gone"&&!(c.z=="new"&&/^Attach/.test(G.ask&&G.ask.q)))throw Error("lost card "+id+" "+c.z)})}
 function play(cfg,acts){const G=MME.start(cards,cfg);let n=0;
  while(G.ask&&n<20000){const a=G.ask;let p,x;
   if(a.m){const i=a.m.findIndex((q,j)=>G.mp[j]==null);p=a.m[i].p;x=bot(a.m[i])}else{p=a.p;x=bot(a)}
   if(!MME.act(G,p,x))throw Error("bot answer refused "+JSON.stringify(a).slice(0,300)+" -> "+JSON.stringify(x));
   n++;check(G);if(G.S.rd>200)break}
  return G}
+module.exports={MME,cards,bot,check,deck,seedBot:s=>seed=s};
+if(require.main!==module)return;
 const N=+process.argv[2]||300,NP=+process.argv[3]||0;const st={end:0,stuck:0,rounds:[],why:{},vp:0,acts:0};
 const t0=Date.now();
 for(let g=0;g<N;g++){const np=NP||2+g%3;const cfg={seed:g*7919+1,pl:Array.from({length:np},(_,i)=>({n:"P"+i,deck:deck()}))};
