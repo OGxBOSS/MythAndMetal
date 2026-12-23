@@ -93,7 +93,7 @@ body.acct #acct{display:grid}
 body.ro #up,body.ro #ac,body.ro #ar,body.ro #fb,body.ro #del,body.ro #rev{display:none}
 /* main menu (temporary): only the Card Forge works for now */
 #menu{position:fixed;inset:0;overflow:hidden;background:#0b0806;z-index:5}
-body.forge #menu,body.binder #menu,body:not(.forge) #app{display:none}
+body.forge #menu,body.binder #menu,body.table #menu,body:not(.forge) #app{display:none}
 .mbg{position:absolute;inset:0;background:url(art/title.webp) center/cover no-repeat}
 .mbg::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 62%,#0b0806e6 92%)}
 .mnav{position:absolute;left:0;right:0;bottom:58px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:0 16px}
@@ -183,6 +183,67 @@ body.binder #bind{display:block}
 #dk_hov canvas{border-radius:10px;box-shadow:0 6px 24px #000}#dk_hov .tk{display:flex;flex-direction:column;gap:8px;overflow:hidden}
 #side h1{display:flex;align-items:center;gap:8px}#side h1 button{min-height:30px;padding:2px 8px;font:500 13px system-ui,sans-serif;color:var(--dim)}
 #back{display:none}#ver{color:var(--dim);font-size:12px}
+/* the table (phone layout, upright). Rows: players, their base and field, middle, your field and base, your numbers, hand */
+#tbl{display:none;position:fixed;inset:0;background:#0b0806;z-index:6;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+body.table #tbl{display:block}
+#tw{position:relative;height:100dvh;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:grid;grid-template-rows:46px minmax(0,2.55fr) 66px minmax(0,2.75fr) 30px minmax(0,1.85fr);gap:3px;overflow:hidden;background:linear-gradient(#1a120c,#0f0a07)}
+#t_ch{display:flex;gap:4px;padding:3px 4px 0}
+#t_ch button{min-height:0;padding:0}#t_menu{width:36px;flex:none;color:var(--dim);background:#0000;border-color:#3d302488}
+.tpl{flex:1;position:relative;border:1px solid #4a3a28;background:#1b1410;border-radius:8px;overflow:hidden;line-height:1.2}
+.tpl b{display:block;font:700 12.5px Cinzel,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 5px}
+.tpl i{display:block;font:600 12.5px system-ui,sans-serif;font-style:normal;color:#e8dcc2;white-space:nowrap}
+.tpl.on{background:#3a2a17;border-color:#a98440}.tpl.act{animation:glow 2.4s ease-in-out infinite;border-color:var(--gold)}.tpl.out{opacity:.4}.tpl.dr{border-color:#ff5a3c;background:#4a1a12}
+.hp{color:#ff8a78}.vp{color:#f0cf7a}.hc{color:#b9c7d6}
+.tside{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:3px;padding:0 3px;min-height:0}
+.trows{display:grid;gap:3px;min-height:0}#t_op .trows{grid-template-rows:1fr 1.5fr}#t_my .trows{grid-template-rows:1.5fr 1fr}
+.trow,.tslot{position:relative;min-height:0;border:7px solid;border-image:url(art/frame.webp) 40 fill/9px stretch;overflow:visible}
+.trow.hot::before{content:"";position:absolute;inset:-2px;border:2px solid #6fe07a;border-radius:4px;box-shadow:0 0 12px #6fe07a88;pointer-events:none;z-index:60}
+.trow>small{position:absolute;inset:0;display:grid;place-items:center;color:#6d604e;font:600 12px Cinzel,serif;letter-spacing:.06em}
+.tpil{display:grid;grid-template-rows:repeat(3,1fr);gap:3px;min-height:0}
+.tslot{border-width:5px;border-image-width:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 9.5px system-ui,sans-serif;color:#b9ab90;padding:0;min-height:0;background:none;border-radius:0}
+.tslot b{font-size:15px;color:var(--ink)}
+.tc{position:absolute;border-radius:5%/3.6%;background:#0e0a08;box-shadow:0 2px 5px #000c}
+.tc>img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;-webkit-user-drag:none}
+.tc>span{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:2px;font:600 9px/1.1 Cinzel,serif;color:var(--dim);overflow:hidden}
+.tc.ex{transform:rotate(12deg)}.tc.ex>img{filter:brightness(.62)}
+.tc.mfd>img:nth-child(2){opacity:.5}
+.tc.can{box-shadow:0 0 0 2px #6fe07a,0 0 9px #6fe07aaa}.tc.at{box-shadow:0 0 0 2px #ff5a3c,0 0 11px #ff5a3c}.tc.bl{box-shadow:0 0 0 2px #58a6ff,0 0 11px #58a6ff}
+.tc.sel{box-shadow:0 0 0 3px var(--gold),0 0 12px var(--gold)}
+.tc u{position:absolute;left:0;bottom:-3px;display:flex;gap:1px;text-decoration:none;font:800 12px/1 system-ui,sans-serif;white-space:nowrap;filter:drop-shadow(0 1px 1px #000)}
+.tc u i{font-style:normal;padding:2px 4px;background:#8e2018;color:#fff;border-radius:4px 0 0 4px}.tc u i+i{background:#22507e;border-radius:0 4px 4px 0}.tc u i+i+i{background:#5d6670;border-radius:4px}
+.tc u .up{color:#8dff9a}.tc u .dn{color:#ffc06a}
+.tc em{position:absolute;right:-3px;top:-4px;font:800 12px/1 system-ui,sans-serif;font-style:normal;background:#000d;color:#ffe7ae;border:1px solid var(--gold);border-radius:9px;padding:2px 5px;z-index:1}
+.tc s{position:absolute;left:-3px;top:-4px;text-decoration:none;font:800 11px/1 system-ui,sans-serif;background:#26313c;color:#dbe9f7;border:1px solid #6f8296;border-radius:9px;padding:2px 5px}
+#t_mid{display:flex;align-items:center;gap:6px;padding:0 6px;background:url(art/table.webp) center/cover;border-block:1px solid #6b4a2a;min-height:0}
+#t_st{position:relative;flex:0 0 74px;height:100%}#t_tx{flex:1;font:500 13px/1.25 system-ui,sans-serif;color:#f1e6cf;text-shadow:0 1px 3px #000,0 0 8px #000;overflow:hidden;max-height:100%}#t_tx div+div{margin-top:2px}#t_tx div:not(:last-child){opacity:.65}
+#t_bt{flex:0 0 auto;display:flex;gap:4px}#t_bt button{min-height:50px;min-width:92px;max-width:128px;padding:4px 10px;font:700 14px/1.15 Cinzel,serif;background:#1a120be6;border-color:#6a5233}#t_bt button.go{border-color:var(--gold);color:#ffe7ae;box-shadow:0 0 10px #d4a84b88}#t_bt button.war{background:#5a1a12;border-color:#ff7a5c;color:#fff}#t_bt .x{min-width:38px;padding:0}
+#t_me{display:flex;align-items:center;gap:10px;padding:0 8px;font:700 14px system-ui,sans-serif;position:relative}#t_me.act{color:#ffe7ae}#t_me b{font:700 13px Cinzel,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#t_bk{margin-left:auto;display:flex;gap:5px}#t_bk span{display:flex;align-items:center;gap:2px}#t_bk img{width:22px;height:22px}
+#t_hd{position:relative;min-height:0}#t_hd .tc{transform-origin:50% 130%}
+#t_op.big{position:absolute;left:0;right:0;top:49px;bottom:calc(29% + 30px);z-index:20;display:block;background:#0f0a07f2;border:7px solid;border-image:url(art/frame.webp) 40 fill/10px stretch}
+.tgr{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px;align-content:start;padding:12px 10px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}.tgr::-webkit-scrollbar{display:none}
+.tgr .tc{position:relative;width:100%;padding-top:140%}.tgr .tc.ex{transform:none}.tgr .tc>span{font-size:12px}.tgr .tc u{font-size:15px}.tgr .tc em,.tgr .tc s{font-size:14px}.tgr h4{grid-column:1/-1;margin:2px 0 -4px;font:600 14px Cinzel,serif;color:var(--gold)}.tgr.few{grid-template-columns:repeat(3,1fr)}
+#t_op.big .tgr{height:100%}
+#t_pk{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;background:#0b0806f0;padding:calc(10px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom))}#t_pk.on{display:flex}
+#t_pk header{display:flex;gap:10px;align-items:center;padding:0 4px 8px;min-height:92px}#t_pk header .tc{position:relative;flex:0 0 64px;height:90px}#t_pk h3{margin:0;font:700 17px/1.25 Cinzel,serif;color:#ffe7ae}#t_pk p{margin:3px 0 0;font-size:14px;color:#cbbd9f}
+#t_pk .tgr{flex:1;min-height:0}#t_pk footer{display:flex;gap:8px;padding-top:8px}#t_pk footer button{min-height:52px;font:700 16px Cinzel,serif;flex:1}#t_pk footer .go{border-color:var(--gold);color:#ffe7ae;flex:2}#t_pk footer .go:disabled{box-shadow:none}
+.topt{grid-column:1/-1;min-height:54px;text-align:left;font-size:16px;padding:10px 14px}.topt.sel{border-color:var(--gold);background:#3a2a17;color:#ffe7ae}
+.tnum{grid-column:auto!important;text-align:center;font:700 20px system-ui,sans-serif}
+.tst{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;gap:4px;z-index:2}.tst button{min-width:36px;min-height:36px;padding:0;background:#000d;font-weight:800}
+.tats{display:flex;gap:8px;overflow-x:auto;padding:4px 6px 8px;justify-content:safe center}.tats .tc{position:relative;flex:0 0 50px;height:70px;opacity:.6}.tats .tc.at{opacity:1}
+#t_big{position:absolute;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#000c;padding:12px;overflow:hidden}#t_big.on{display:flex}#t_big.pv{pointer-events:none}
+#t_big>canvas{height:min(62dvh,calc(92vw*1.4),700px);aspect-ratio:5/7;border-radius:4.2%/3%;box-shadow:0 6px 30px #000;background-size:100% 100%;flex:none}
+#t_big .inf{font-size:15px;color:#f1e6cf;text-align:center;max-width:440px}#t_big .inf .row{display:flex;gap:6px;justify-content:center;margin-top:6px}#t_big .inf .tc{position:relative;width:46px;height:64px}
+#t_big .bts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(440px,100%)}#t_big .bts button{flex:1 1 45%;min-height:50px;font-size:15px;font-weight:600;border-color:var(--gold);color:#ffe7ae;background:#2b1d10}
+#t_gh{position:fixed;left:0;top:0;z-index:50;pointer-events:none;display:none}#t_gh.on{display:block}
+#t_ban{position:absolute;left:0;right:0;top:38%;z-index:35;text-align:center;font:800 34px Cinzel,serif;color:#ffe7ae;text-shadow:0 2px 10px #000,0 0 24px #d4a84b;pointer-events:none;opacity:0}#t_ban.on{animation:tban 1.5s}
+#t_no{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);z-index:36;width:max-content;max-width:92%;text-align:center;background:#000e;border:1px solid var(--gold);color:#ffe7ae;border-radius:10px;padding:8px 14px;font-size:15px;pointer-events:none;opacity:0}#t_no.on{animation:tno 2.6s}@keyframes tno{0%,100%{opacity:0}8%,80%{opacity:1}}
+#t_rot{display:none;position:absolute;inset:0;z-index:60;place-items:center;background:#0b0806;color:#ffe7ae;font:700 20px Cinzel,serif}@media(orientation:landscape) and (max-height:500px){#t_rot{display:grid}}
+.tend{flex:1;display:grid;place-content:center;text-align:center;gap:8px;font-size:16px;color:#cbbd9f}.tend b{font:800 38px/1.1 Cinzel,serif;color:#ffe7ae;text-shadow:0 0 24px #d4a84b88}
+@keyframes tban{0%{opacity:0;transform:scale(1.3)}15%,70%{opacity:1;transform:none}100%{opacity:0}}
+.tfl{position:absolute;z-index:45;font:800 24px system-ui,sans-serif;color:#ff6a50;text-shadow:0 0 4px #000,0 2px 3px #000;pointer-events:none;animation:tfl 1.1s forwards}.tfl.g{color:#7dff8d}
+@keyframes tfl{0%{opacity:0;transform:translate(-50%,0) scale(.6)}15%{opacity:1;transform:translate(-50%,-6px) scale(1.2)}100%{opacity:0;transform:translate(-50%,-44px)}}
+.tc q{position:absolute;left:-14%;width:36%;height:36%;border-radius:3px;overflow:hidden;box-shadow:0 1px 4px #000;quotes:none}.tc q::before,.tc q::after{content:none}.tc q img{width:100%;height:100%;display:block}.tc q span{font-size:6px}
 @media(max-width:820px){
  #app{grid-template-columns:1fr;height:auto;min-height:100vh}
  #side{border:0;height:100vh}
@@ -199,7 +260,7 @@ body.binder #bind{display:block}
 <div id="acct"></div>
 <div id="menu"><p id="who" class="mwho"></p><div class="mbg" role="img" aria-label="Myth &amp; Metal"></div>
  <nav class="mnav"><button disabled>Play</button><button id="gobind">Binder</button><button id="goforge" class="glow">Card Forge</button><button disabled>Template</button><button disabled>Settings</button></nav>
- <p class="msoon">More is coming soon. Build decks in the Binder and make your own cards in the Forge.</p></div>
+ <p class="msoon">Build a deck in the Binder, then tap Play there to start a match. Make your own cards in the Forge.</p></div>
 <div id="app">
  <aside id="side">
   <h1><button id="tomenu">‹ Menu</button>Card Forge</h1>
@@ -254,6 +315,12 @@ body.binder #bind{display:block}
  <div id="bsh"><div><button id="bshx" aria-label="Close">✕</button><div id="bshc"></div></div></div>
  <div id="bpv"></div><div id="bhint">Press and hold a card for details</div>
 </div><div id="brot">Turn your phone sideways</div></div>
+<div id="tbl"><div id="tw">
+ <div id="t_ch"></div><div id="t_op" class="tside"></div>
+ <div id="t_mid"><div id="t_st"></div><div id="t_tx" role="log"></div><div id="t_bt"></div></div>
+ <div id="t_my" class="tside"><div class="trows"><div class="trow" id="t_mf"></div><div class="trow" id="t_mb"></div></div><div id="t_mp" class="tpil"></div></div>
+ <div id="t_me"></div><div id="t_hd"></div>
+ <div id="t_ban"></div><div id="t_no" role="status"></div><div id="t_pk"></div><div id="t_big"></div><div id="t_gh"></div></div><div id="t_rot">Hold your phone upright to play</div></div>
 <div id="dlg"><div><p id="dlgt"></p><div id="dlgx"></div><div class="row"><button id="dlgn">Cancel</button><button id="dlgy">OK</button></div></div></div>
 <script>
 /*MME{*/
@@ -681,11 +748,11 @@ function act(G,p,x){const a=G.ask;if(!a)return false;
   if(a.m.every((q,j)=>G.mp[j]!=null)){const ans=a.m.map((q,j)=>G.mp[j]);G.mp={};go(G,ans)}return true}
  if(a.p!=p||!ok(a,x))return false;G.log.push([p,x]);go(G,x);return true}
 function hash(S){const s=JSON.stringify(S);let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
-return{start,act,hash,atk,def,arm,kws};
+return{start,act,hash,atk,def,arm,kws,still,canAtk,card:cd,pays:(S,p,id)=>!!plan(S,p,costOf(S,id))};
 })();
 /*}MME*/
 {
-const VER="0.15.1";
+const VER="0.16.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -717,7 +784,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const num=v=>v===null||v===undefined||v===""?null:+v;
 $("ver").textContent="v"+VER;
 // menu ↔ forge follows the address (#forge), so a reload stays where you were
-const route=()=>{const h=location.hash;document.body.classList.toggle("forge",h=="#forge");document.body.classList.toggle("binder",h=="#binder");if(h=="#binder")bOpen();else bClose()};
+const route=()=>{const h=location.hash;document.body.classList.toggle("forge",h=="#forge");document.body.classList.toggle("binder",h=="#binder");document.body.classList.toggle("table",h=="#table");if(h=="#binder")bOpen();else bClose();if(h=="#table")TBL.open();else TBL.close()};
 addEventListener("hashchange",()=>{route();crAsk()});
 $("goforge").onclick=()=>location.hash="forge";$("tomenu").onclick=()=>location.hash="";
 
@@ -1508,14 +1575,15 @@ function issues(d){const I=[],n=body(d);if(!d.g||!BC[d.g])I.push("No General");
 const TH={},THC=document.createElement("canvas"),TSM=document.createElement("canvas");THC.width=W;THC.height=H;TSM.width=240;TSM.height=336;
 const hsh=t=>{let h=0;for(let i=0;i<t.length;i++)h=Math.imul(h,31)+t.charCodeAt(i)|0;return h};
 let thOn=0;
-async function thRun(){if(thOn||!BV)return;thOn=1;
- try{for(const c of Object.values(BC)){if(!BV)break;const h=hsh(VER+JSON.stringify(c,(k,v)=>k=="pend"?undefined:v));if(TH[c.k]&&TH[c.k].h==h)continue;
+const thL=()=>BV?Object.values(BC):TBL.on()?TBL.pics():[];
+async function thRun(){if(thOn||!thL().length)return;thOn=1;
+ try{for(const c of thL()){if(!BV&&!TBL.on())break;const h=hsh(VER+JSON.stringify(c,(k,v)=>k=="pend"?undefined:v));if(TH[c.k]&&TH[c.k].h==h)continue;
   let b;const st=await DB.get("i","th_"+c.k);if(st&&st.h==h)b=st.b;
   else{const[a,o,m]=await Promise.all([artImg(c),oldImg(c),maskOf(c,0)]);paintCard(THC.getContext("2d"),c,a,o,m,bMode(c),0);
    const g=TSM.getContext("2d");g.imageSmoothingQuality="high";g.clearRect(0,0,240,336);g.drawImage(THC,0,0,240,336);
    b=await new Promise(r=>TSM.toBlob(r,"image/webp",.85));DB.put("i","th_"+c.k,{h,b});await new Promise(r=>setTimeout(r,16))}
   if(TH[c.k])URL.revokeObjectURL(TH[c.k].u);TH[c.k]={h,u:URL.createObjectURL(b)};
-  document.querySelectorAll(`#bind [data-k="${CSS.escape(c.k)}"]`).forEach(t=>{const s=t.querySelector("span");if(s)s.outerHTML=`<img src="${TH[c.k].u}" alt="">`})}}
+  document.querySelectorAll(`#bind [data-k="${CSS.escape(c.k)}"],#tbl [data-k="${CSS.escape(c.k)}"]`).forEach(t=>{const s=t.querySelector(":scope>span");if(s)s.outerHTML=`<img src="${TH[c.k].u}" alt="">`})}}
  finally{thOn=0}}
 // layout: the binder fills the height, the notes take the strip on the left; an upright phone gets it turned
 // a computer (mouse, wide window) gets the old layout: the binder fills the window, 8 notes on it
@@ -1556,7 +1624,7 @@ function dStats(d){const B=[0,0,0,0,0,0,0];let res=0,n=0;for(const[k,v]of Object
 function sheet(h){$("bshc").innerHTML=h;$("bsh").classList.add("on")}
 const shut=()=>$("bsh").classList.remove("on");
 const SH={
- play:()=>{const S=+localStorage.getItem("mm.seats")||4;return`<h2>Play</h2><p class="note">Seats at the table. Computer players fill the empty ones; a player who joins takes a computer's seat before the game starts.</p><div class="row">${[2,3,4].map(n=>`<button data-seat="${n}" class="${n==S?"on":""}">${n} seats</button>`).join("")}</div><button id="bgo" class="glow" style="width:100%">Start</button><p id="bgm" class="note"></p>`},
+ play:()=>{const S=+localStorage.getItem("mm.seats")||4;return`<h2>Play</h2><p class="note">Seats at the table. Computer players fill the empty ones; a player who joins takes a computer's seat before the game starts.</p><div class="row">${[2,3,4].map(n=>`<button data-seat="${n}" class="${n==S?"on":""}">${n} seats</button>`).join("")}</div>${TBL.saved()?`<button id="bcon" class="glow" style="width:100%;margin-bottom:6px">Continue your match</button>`:""}<button id="bgo" class="glow" style="width:100%">Start${TBL.saved()?" a new match":""}</button><p id="bgm" class="note"></p>`},
  deck:()=>{const L=Object.entries(DK.d).sort((a,b)=>b[1].u-a[1].u);return`<h2>Deck</h2><label>Name<input id="bdname" maxlength="30" value="${esc(dCur().n)}"></label><p class="note">Changes save by themselves.</p>
   <h2>Your decks</h2>${L.map(([id,d])=>`<div class="dl"><button data-load="${id}" class="${id==DK.cur?"on":""}">${esc(d.n)} <i style="font-style:normal;color:var(--dim)">${body(d)+(d.g?1:0)}/${DSZ}</i></button><button data-dd="${id}" aria-label="Delete ${esc(d.n)}">✕</button></div>`).join("")}<button id="bdnew" style="width:100%;margin-top:6px">+ New deck</button>`},
  find:()=>`<h2>Find</h2><input id="bfq" placeholder="Search name…" value="${esc(BF.q)}" autocomplete="off"><div class="row" style="margin-top:8px">${sel("bff",[["","All factions"],...FACT],BF.f)}${sel("bft",[["","All types"],...TYPES],BF.t)}</div>
@@ -1569,16 +1637,16 @@ $("bst").addEventListener("click",e=>{const n=e.target.closest(".bn");if(n)retur
  if(e.target.id=="bshx"||e.target.id=="bsh")return shut();if(e.target.id=="dk_menu")return location.hash="";
  const k=e.target.closest(".dkn,#dk_dir");if(k)return dkNote(k.dataset.d||"dir");const b=e.target.closest("#bshc button,#dk_sv button");if(!b)return;const x=b.dataset;
  if(x.seat){localStorage.setItem("mm.seats",x.seat);sheet(SH.play());bDraw()}
- else if(b.id=="bgo")$("bgm").textContent=bStart();
+ else if(b.id=="bgo")$("bgm").textContent=bStart();else if(b.id=="bcon")location.hash="table";
  else if(x.load){DK.cur=x.load;dFix(dCur());dSave();if(!DKM)sheet(SH.deck());bDraw()}
  else if(x.dd){const d=DK.d[x.dd];ask(`Delete the deck "${d.n}"? This can't be undone.`,{y:"Delete",red:1,f:()=>{delete DK.d[x.dd];DK.x.push(x.dd);if(DK.cur==x.dd){const ids=Object.keys(DK.d);if(ids.length)DK.cur=ids[0];else dNew()}dSave();dFlush();if(!DKM)sheet(SH.deck());bDraw()}})}
  else if(b.id=="bdnew"){dNew();sheet(SH.deck());bDraw()}
  else if(b.id=="bfd"){BF.d=-BF.d;sheet(SH.find());bDraw()}else if(b.id=="bfc"){BF={q:"",f:"",t:"",s:"cost",d:1};sheet(SH.find());bDraw()}});
-function bStart(){const I=issues(dCur());return I.length?"Your deck isn't ready: "+I.join(", ")+".":"Matches aren't ready yet. The table comes next."}
+function bStart(){const I=issues(dCur());if(I.length)return"Your deck isn't ready: "+I.join(", ")+".";TBL.start(+localStorage.getItem("mm.seats")||4);location.hash="table";return""}
 // the 8 notes of the computer layout: tap cycles a value or does the action
 const cyc=(a,v)=>a[(a.indexOf(v)+1)%a.length];
 async function dkNote(n){const S=+localStorage.getItem("mm.seats")||4;
- if(n=="start")return bToast(bStart());if(n=="mode")localStorage.setItem("mm.seats",S%4+2);else if(n=="fac")BF.f=cyc(["",...FACT],BF.f);else if(n=="type")BF.t=cyc(["",...TYPES],BF.t);
+ if(n=="start"){if(TBL.saved())return sheet(SH.play());const t=bStart();return t&&bToast(t)}if(n=="mode")localStorage.setItem("mm.seats",S%4+2);else if(n=="fac")BF.f=cyc(["",...FACT],BF.f);else if(n=="type")BF.t=cyc(["",...TYPES],BF.t);
  else if(n=="sort")BF.s=cyc(Object.keys(SK),BF.s);else if(n=="dir")BF.d=-BF.d;else if(n=="new")dNew();else if(n=="load")return sheet(SH.deck());
  else if(n=="save"){clearTimeout(dT);await dFlush();const I=issues(dCur());return bToast((FB&&AC.u&&!dCur().pend?"Saved":"Saved on this device")+(I.length?". Not complete yet: "+I.join(", "):""))}bDraw()}
 $("bst").addEventListener("input",e=>{const t=e.target;if(t.id=="dk_name"){dCur().n=t.value.trim()||"New Deck";dChanged();bDraw()}else if(t.id=="dk_q"){BF.q=t.value.trim().toLowerCase();bDraw()}
@@ -1608,6 +1676,240 @@ function bOpen(){if(BV)return;BV=1;bLay();LOADED.then(()=>{if(!BV)return;dLoad()
 function bClose(){if(!BV)return;BV=0;clearInterval(bHintT);shut();$("bpv").classList.remove("on");$("dk_hov").classList.remove("on")}
 addEventListener("resize",()=>{if(BV)bLay()});
 $("gobind").onclick=()=>location.hash="binder";
+
+// ---------- a simple computer player: answers any question with what looks good right now, from what it may see ----------
+/*BR{*/const brain=(()=>{let plan=null,uses=0,ut=-1;
+const HARM=/^(DEAL_DAMAGE|DESTROY|EXHAUST|SACRIFICE|SEND_TO_GRAVE|REMOVE|TAKE_CONTROL|DISCARD|MOVE_CARD|LOSE|MILL)/,rnd=n=>Math.floor(Math.random()*n);
+return(S,a)=>MME.still(S,()=>{const p=a.p,P=S.p[p],c=id=>S.c[id],k=id=>MME.card(S,id),un=q=>S.p[q].field.filter(id=>/^(Unit|General|Vehicle)$/.test(k(id).t));
+ const A=id=>MME.atk(S,id),L=id=>MME.def(S,id)-(c(id).dmg||0)+MME.arm(S,id),val=id=>{const d=k(id);return(c(id).z=="field"?A(id)+L(id):d.atk+d.def)+d.cost.length*2+(d.t=="General"?12:0)+(d.t=="Resource"?6:0)};
+ const best=(l,f)=>l.reduce((b,x)=>b==null||f(x)>f(b)?x:b,null),foes=S.p.map((Q,q)=>q).filter(q=>q!=p&&!S.p[q].out);
+ // attackers against q that don't just die for nothing; everyone if it wins
+ const raid=q=>{const R=un(p).filter(id=>MME.canAtk(S,id)&&A(id)>0),D=un(q).filter(id=>!c(id).ex),all=R.map(A).sort((x,y)=>x-y),thru=all.slice(0,Math.max(0,all.length-D.length)).reduce((s,x)=>s+x,0);
+  if(thru>=S.p[q].hp)return{ids:R,v:999};const ids=R.filter(r=>!D.some(b=>A(b)>=L(r)&&L(b)>A(r)));return{ids,v:ids.reduce((s,r)=>s+A(r),0)-D.length*2+(50-S.p[q].hp)/5}};
+ const warCard=id=>(k(id).ab||[]).some(b=>JSON.stringify(b.conditions||{}).includes('"WAR"'));
+ const o=a.o,idx=x=>o.indexOf(x),low=n=>o.map((x,i)=>i).sort((x,y)=>val(o[x].id)-val(o[y].id)).slice(0,n);
+ switch(a.q){
+ case"Your move":{if(ut!=S.tn+"/"+p){ut=S.tn+"/"+p;uses=0}const by=t=>o.filter(x=>x.a==t),res=by("res");if(res.length)return idx(res[rnd(res.length)]);
+  const tr=by("trib"),n=P.base.length;if(tr.length&&(n<9||tr.some(x=>k(x.id).t=="Trap"))&&P.hand.length>1)return idx(best(tr,x=>(k(x.id).t=="Trap"?99:0)-(k(x.id).cost.length>n+2?-5:val(x.id))));
+  const pl=by("play").filter(x=>!warCard(x.id)||S.war);if(pl.length)return idx(best(pl,x=>val(x.id)+(k(x.id).t=="Unit"?4:0)));
+  const f=by("flip").filter(x=>k(x.id).cost.length>=3&&n>5||n>9);if(f.length)return idx(best(f,x=>val(x.id)));
+  const u=by("use");if(u.length&&uses++<6)return idx(u[rnd(u.length)]);
+  const w=best(by("war").map(x=>({x,r:raid(x.q)})).filter(y=>y.r.ids.length&&y.r.v>2),y=>y.r.v);if(w){plan=w.r.ids;return idx(w.x)}return o.length-1}
+ case"Respond?":{const l=o.filter(x=>x.a!="pass");return Math.random()<.45?idx(best(l,x=>val(x.id)+(warCard(x.id)?20:0)+rnd(4))):o.length-1}
+ case"Pick your attackers":{const r=plan?o.map((x,i)=>plan.includes(x.id)?i:-1).filter(i=>i>=0):[];plan=null;return r.length?r:[idx(best(o,x=>A(x.id)))]}
+ case"Block this attacker?":{const h=a.id,n=A(h),danger=n>=P.hp||S.war.at.reduce((s,x)=>s+A(x),0)>=P.hp/2,kill=x=>A(x.id)>=L(h),live=x=>L(x.id)>n;
+  if(a.no1){const l=o.map((x,i)=>i).sort((x,y)=>A(o[y].id)-A(o[x].id)).slice(0,2);return A(o[l[0]].id)+A(o[l[1]].id)>=L(h)||danger?l:[]}
+  const g=o.filter(x=>kill(x)&&live(x)),s=o.filter(live),t=o.filter(x=>kill(x)&&val(x.id)<=val(h)+2),b=best(g,x=>-val(x.id))||best(s,x=>-val(x.id))||best(t,x=>-val(x.id))||(danger?best(o,x=>-val(x.id)):null);return b?[idx(b)]:[]}
+ case"Split your damage":{let l=a.tot;const r=o.map(x=>{const n=Math.min(l,Math.max(0,L(x.id)));l-=n;return n});r[0]+=l;return r}
+ case"Pick cards to swap":return o.map((x,i)=>i).filter(i=>k(o[i].id).cost.length>5).slice(0,3);
+ case"Discard":return low(a.min);
+ case"Choose X":return o.length-1-(o.length>4?rnd(o.length>>1):0);
+ case"Attach to which unit?":return idx(best(o,x=>val(x.id)));
+ case"Choose a player":{const l=JSON.stringify(k(a.id).ab),me=o.findIndex(x=>x.p==p);if(me>=0&&/DRAW_CARD|GAIN_|HEAL/.test(l)&&!/DISCARD|LOSE_/.test(l))return me;return idx(best(o.filter(x=>x.p!=p),x=>-S.p[x.p].hp)||o[0])}
+ case"Do you agree?":return rnd(2)}
+ if(a.t=="pick"&&o[0].a)return 0;
+ if(o[0].id==null)return a.t=="pick"?rnd(o.length):o.map((x,i)=>i).slice(0,a.max);
+ // choosing cards: hurt the enemy's best, help our own best
+ const s=a.s||{},q=s.params||{},bad=HARM.test(s.action)||s.action=="MODIFY_STAT"&&[q.atk_amount,q.def_amount].some(v=>+v<0),sc=x=>/^(field|base|eq)$/.test(c(x.id).z)?((c(x.id).p==p)==bad?-1:1)*val(x.id):val(x.id)*(/SACRIFICE|DISCARD/.test(s.action)?-1:1);
+ if(a.t=="pick")return idx(best(o,sc));
+ const r=o.map((x,i)=>i).sort((x,y)=>sc(o[y])-sc(o[x]));return r.filter((i,j)=>j<(a.min||0)||j<a.max&&sc(o[i])>0)})})();/*}BR*/
+
+// ---------- the table: a match against computer players (phone layout; a computer shows it in the middle of the window for now) ----------
+// The engine's open question (G.ask) decides everything: draw() shows the table, askUI() shows a question about it,
+// put() answers. Nothing runs while the table is closed or the page is hidden.
+const TBL=(()=>{
+let G=null,cfg=null,BK={},sig=0,me=0,V=1,on=0,tm=0,at=null,war=null,aim=null,pk=null,peek=0,looks=[],lines=[],last=null,fl=[],B={},big0=0,dg=null,drp=null;
+const KEY="mm.game",cc=id=>G.S.c[id],K=id=>BK[cc(id).k],nm=p=>p==me?"You":G.S.p[p].n,cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
+const sv=(p,v,o)=>nm(p)+" "+(p==me?v:o||v+"s"),hid=id=>{const c=cc(id);return c.p!=me&&(c.fd||c.z=="hand"||c.z=="prison"||c.z=="deck")},isStory=c=>c.type=="Story"||c.type=="Event";
+const btn=(r,l,f,c,dis)=>`<button data-b="${r}:${B[r].push(f)-1}" class="${c||""}"${dis?" disabled":""}>${l}</button>`;
+const thumb=k=>TH[k]?`<img src="${TH[k].u}" alt="">`:`<span>${esc(BK[k].name||"")}</span>`;
+// ---- starting, saving, resuming ----
+function load(){bCards();const L=[...Object.values(BC),...C.filter(c=>c.tok&&!c.del&&!c.by)];BK=Object.fromEntries(L.map(c=>[c.k,c]));
+ sig=hsh(JSON.stringify(L,(k,v)=>k=="pend"||k=="u"?undefined:v));return L}
+const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){}};
+const save=()=>localStorage.setItem(KEY,JSON.stringify({sig,cfg,log:G.log}));
+// a computer's deck: one material, the cards that need nothing else, copies within the limits
+function cDeck(){const all=Object.values(BC).filter(c=>lim(c)),rs=a=>a[Math.floor(Math.random()*a.length)],mats=c=>new Set((c.cost||[]).filter(k=>!/^(GENERIC|GLASS|X)$/.test(k))),res=all.filter(c=>c.type=="Resource");
+ const M=rs(res.flatMap(c=>(c.produces||[]).filter(k=>k!="JEWEL"))),n={},d=[rs(all.filter(c=>c.type=="General")).k];
+ const fill=(L,to)=>{for(let g=0;d.length<to&&g<900&&L.length;g++){const c=rs(L);if((n[c.k]||0)<lim(c)){n[c.k]=(n[c.k]||0)+1;d.push(c.k)}}};
+ const ok=all.filter(c=>c.type!="General"&&c.type!="Resource"&&[...mats(c)].every(k=>k==M));
+ fill(res.filter(c=>(c.produces||[]).some(k=>k==M||k=="JEWEL")),16);fill(ok.filter(c=>c.type=="Unit"),38);fill(ok,DSZ);fill(all.filter(c=>c.type!="General"),DSZ);return d}
+function start(n){const L=load(),d=dCur();me=0;
+ cfg={seed:Math.floor(Math.random()*4294967296),pl:[{n:AC.name||"You",deck:[d.g,...Object.entries(d.c).flatMap(([k,v])=>Array(v).fill(k))]},...Array.from({length:n-1},(_,i)=>({n:n>2?"Computer "+(i+1):"Computer",deck:cDeck()}))]};
+ G=MME.start(L,cfg);reset();save()}
+function resume(){const g=saved();if(!g)return 0;const L=load();if(g.sig!=sig)return localStorage.removeItem(KEY),0;
+ cfg=g.cfg;G=MME.start(L,cfg);for(const[p,x]of g.log)if(!MME.act(G,p,x)){G=null;localStorage.removeItem(KEY);return 0}reset();G.ev=[];return 1}
+function reset(){V=G.S.a!=null&&G.S.a!=me?G.S.a:G.S.p.findIndex((P,i)=>i!=me&&!P.out);if(V<0)V=1;at=war=aim=pk=last=null;peek=0;looks=[];lines=[];fl=[]}
+function open(){if(on)return;on=1;LOADED.then(()=>{if(!on)return;if(!G&&!resume()){location.hash="binder";return}thRun();next()})}
+function close(){if(!on)return;on=0;clearTimeout(tm);tm=0;$("t_big").classList.remove("on")}
+// pictures this match needs first
+const pics=()=>{const u=new Set(cfg.pl[me].deck);return Object.values(BK).sort((a,b)=>u.has(b.k)-u.has(a.k))};
+// ---- the loop ----
+function next(){clearTimeout(tm);tm=0;if(!on||document.hidden||!G)return;
+ if(looks.length){draw();const l=looks[0];return view(l.t,l.ids,()=>{looks.shift();next()})}
+ const a=G.ask;if(!a){draw();return over()}
+ const L=a.m?a.m.filter((q,i)=>G.mp[i]==null):[a],m=L.find(q=>q.p==me),c=L.find(q=>q.p!=me);
+ if(m){const x=auto(m);if(x!=null)return put(me,x)}
+ draw();if(m)askUI(m);else panel();
+ if(c)tm=setTimeout(()=>put(c.p,brain(G.S,c)),a.m?30:(c.q=="Your move"?850:c.q=="Block this attacker?"?700:450)*(G.S.p[me].out?.3:1))}
+function put(p,x){if(!MME.act(G,p,x))return next();if(p==me){peek=0;pk=null}save();news();next()}
+// answers already given by what you did on the table: the attackers you picked, the card you dropped on
+function auto(a){if(a.q=="Pick your attackers"&&war){const x=a.o.map((o,i)=>war.includes(o.id)?i:-1).filter(i=>i>=0);war=null;if(x.length)return x}
+ if(aim!=null&&a.o&&a.q!="Respond?"&&a.q!="Choose X"){const i=a.o.findIndex(o=>o.id==aim);if(i>=0&&(a.t=="pick"||a.max==1)){aim=null;return a.t=="pick"?i:[i]}if(a.q=="Your move")aim=null}}
+// ---- what just happened, in words ----
+function say1(t){lines.push(t);if(lines.length>3)lines.shift()}
+function news(){const n=id=>esc(K(id).name),q=G.ev;G.ev=[];for(const e of q){const p=e.p,s=(v,o)=>esc(sv(p,v,o));switch(e.t){
+ case"first":say1(s("go","goes")+" first.");break;
+ case"TURN_START":if(p==me){const b=$("t_ban");b.textContent="Your turn";b.classList.remove("on");void b.offsetWidth;b.classList.add("on")}else V=p;at=null;break;
+ case"PLAY":last=e.id;say1(`${s("play")} ${n(e.id)}.`);break;case"FLIPPED":last=e.id;say1(`${s("flip")} ${n(e.id)}.`);break;
+ case"use":last=e.id;say1(`${s("use")} ${n(e.id)}.`);break;case"trap":last=e.id;say1(`${s("spring")} ${n(e.id)}!`);break;case"impend":last=e.id;say1(`${n(e.id)} takes effect.`);break;
+ case"TRIBUTE_PLACED":say1(s("place")+" a card face down.");break;
+ case"WAR_DECLARED":say1(`${s("declare")} War on ${esc(e.q==me?"you":nm(e.q))}!`);if(p!=me)V=p;else V=e.q;break;
+ case"hitp":say1(`${s("take")} ${e.n} damage.`);fl.push({p,t:"-"+e.n});break;case"heal":fl.push({p,t:"+"+e.n,g:1});break;
+ case"DAMAGED":fl.push({id:e.id,t:"-"+e.n});break;case"HEALED":fl.push({id:e.id,t:"+"+e.n,g:1});break;
+ case"DEFEATED":say1(n(e.id)+" is defeated.");break;case"DESTROYED":say1(n(e.id)+" is destroyed.");break;case"SACRIFICED":say1(n(e.id)+" is sacrificed.");break;
+ case"negate":say1(n(e.id)+" is stopped.");break;case"DECK_EMPTY":say1(`${esc(p==me?"Your":nm(p)+"'s")} deck is empty. The Prison becomes the deck.`);break;
+ case"vp":if(e.n)say1(`${s("get")} ${e.n} victory point${e.n==1?"":"s"}.`);break;case"out":say1(p==me?"You are out of the game.":esc(nm(p))+" is out of the game.");if(p==V){const i=G.S.p.findIndex((P,i)=>i!=me&&!P.out);if(i>=0)V=i}break;
+ case"REVEALED":if(p!=me){last=e.id;say1(`${s("reveal")} ${n(e.id)}.`)}break;
+ case"look":if(p==me&&e.ids.length)looks.push({t:e.q==me?"Top of your deck":"Top of "+nm(e.q)+"'s deck",ids:e.ids});break;
+ case"CARD_DRAWN":if(p==me&&G.S.a==me&&G.S.tn)last=last}}}
+// ---- drawing ----
+// Identical tokens (and Resources) share one spot with a ×number.
+function groups(L){const o=[],m={};for(const id of L){const c=cc(id);let k=id;if(c.fd?c.p!=me:(c.tok||BK[c.k].tok||c.z!="field")&&!(c.eq||[]).length&&!c.ct)k=[c.k,c.fd,c.ex,c.z,c.p,c.im,c.z=="field"?[c.dmg||0,MME.atk(G.S,id),MME.def(G.S,id),MME.arm(G.S,id),role(id)]:""].join();if(c.fd&&c.p!=me)k="fd"+!!c.ex;m[k]?m[k].push(id):o.push(m[k]=[id])}return o}
+const role=id=>{const W=G.S.war;return W&&W.at.includes(id)||at&&at.ids.includes(id)?"at":W&&Object.values(W.bl||{}).some(b=>b.includes(id))?"bl":""};
+function tile(ids,css,cls,x){const id=ids[0],c=cc(id),k=c.k,h=hid(id),d=BK[k];let i=`<img src="art/back.webp" alt="">`,s="";if(!h)i=c.fd?i+thumb(k):thumb(k);
+ if(c.z=="field"){const a=MME.atk(G.S,id),f=MME.def(G.S,id),r=MME.arm(G.S,id),b=+(d.type=="Structure"?d.structure_def:d.def)||0,v=f-(c.dmg||0),u=d.type!="Structure";
+  s+=`<u>${u?`<i><span class="${a>(+d.atk||0)?"up":a<(+d.atk||0)?"dn":""}">${a}</span></i>`:"<i style='display:none'></i>"}<i><span class="${v>b?"up":v<b?"dn":""}">${v}</span></i>${r?`<i>${r}</i>`:""}</u>`;
+  (c.eq||[]).slice(0,3).forEach((e,j)=>s+=`<q style="top:${8+j*16}%">${thumb(cc(e).k)}</q>`);const ct=Object.values(c.ct||{}).reduce((a,b)=>a+b,0);if(ct)s+=`<s>${ct}</s>`}
+ if(c.z=="imp")s+=`<s>${c.im}</s>`;
+ const n=x&&x.n||(ids.length>1?"×"+ids.length:"");
+ return`<div class="tc${c.ex&&/field|base/.test(c.z)?" ex":""}${c.fd&&!h?" mfd":""} ${cls||""}" data-id="${id}"${x&&x.o!=null?` data-o="${x.o}"`:""}${h?"":` data-k="${esc(k)}"`} style="${css||""}">${i}${s}${n?`<em>${n}</em>`:""}</div>`}
+const side=id=>/stack|imp/.test(cc(id).z)&&isStory(K(id));
+// a row of cards: side by side while they fit, then overlapping
+function row(el,L,lab,cls){const W=el.clientWidth-6,h=el.clientHeight-4,w=h*5/7,g=groups(L),n=g.length,st=Math.min(w+7,(W-w)/Math.max(1,n-1)),x0=3+(W-w-st*(n-1))/2;
+ el.innerHTML=n?g.map((ids,i)=>tile(ids,`left:${x0+i*st}px;top:2px;width:${w}px;height:${h}px;z-index:${i}${side(ids[0])?";transform:rotate(90deg) scale(.72)":""}`,cls(ids))).join(""):`<small>${lab}</small>`}
+const mask=a=>{const m=new Set();if(a&&(a.q=="Your move"||a.q=="Respond?"))for(const o of a.o)if(o.id!=null&&o.a!="tap"&&o.a!="trib")m.add(o.id);return m};
+const mine=()=>{const a=G.ask;return!a?null:a.m?a.m.find((q,i)=>q.p==me&&G.mp[i]==null):a.p==me?a:null};
+const slots=(p,r)=>{const P=G.S.p[p],g=P.grave[P.grave.length-1];return[["Deck",P.deck.length],["Prison",P.prison.length,"prison"],["Grave",P.grave.length,"grave"]].map(([l,n,z])=>`<button class="tslot" ${z?`data-z="${p}:${z}"`:""}><b>${n}</b>${l}</button>`).join("")};
+const draw=()=>MME.still(G.S,draw1);
+function draw1(){const S=G.S,a=mine(),can=mask(a),M=S.p[me],tn=S.tn?S.a:-1;if(S.p[V].out&&!S.end){const i=S.p.findIndex((P,i)=>i!=me&&!P.out);if(i>=0)V=i}
+ if(at){at.ids=at.ids.filter(freeAt);if(!at.ids.length||!wars(a).includes(at.q))at=null}
+ B.c=[];B.m=[];
+ $("t_ch").innerHTML=btn("c","☰",menu,"").replace("<button","<button id=\"t_menu\" aria-label=\"Menu\"")+S.p.map((P,p)=>p==me?"":`<button class="tpl${p==V?" on":""}${p==tn?" act":""}${P.out?" out":""}" data-pl="${p}"><b>${esc(P.n)}</b><i><span class="hp">♥&#xFE0E; ${Math.max(0,P.hp)}</span> <span class="vp">★&#xFE0E; ${P.vp}</span> <span class="hc">✋&#xFE0E; ${P.hand.length}</span></i></button>`).join("");
+ opp();$("t_mp").innerHTML=slots(me);
+ const cl=g=>[role(g[0]),!role(g[0])&&g.some(id=>can.has(id))?"can":""].join(" ");
+ row($("t_mf"),[...M.field,...M.imp],"YOUR FIELD",cl);row($("t_mb"),M.base,a&&a.q=="Your move"&&a.o.some(o=>/res|trib/.test(o.a))?"PUT A CARD HERE":"YOUR BASE",cl);
+ const bk={};M.bank.forEach(k=>bk[k]=(bk[k]||0)+1);$("t_me").classList.toggle("act",tn==me);
+ $("t_me").innerHTML=`<b>${esc(M.n)}</b><span class="hp">♥&#xFE0E; ${Math.max(0,M.hp)}</span><span class="vp">★&#xFE0E; ${M.vp}</span><div id="t_bk">${Object.entries(bk).map(([k,n])=>`<span><img src="${coinU(k)}" alt="${esc(k)}">${n}</span>`).join("")}</div>`;
+ // hand
+ {const el=$("t_hd"),W=el.clientWidth-16,h=el.clientHeight-10,w=h*5/7,L=M.hand,n=L.length,st=Math.min(w*.86,(W-w)/Math.max(1,n-1)),x0=8+(W-w-st*(n-1))/2;
+  el.innerHTML=L.map((id,i)=>{const o=i-(n-1)/2,r=o*Math.min(3.5,24/n);return tile([id],`left:${x0+i*st}px;top:${8+Math.abs(o*r)*.35}px;width:${w}px;height:${h}px;z-index:${i};transform:rotate(${r}deg)`,can.has(id)?"can":"")}).join("")}
+ mid(a);floats();thRun()}
+function opp(){const P=G.S.p[V],el=$("t_op");el.classList.toggle("big",!!(dg&&dg.big));
+ if(dg&&dg.big){el.innerHTML=`<div class="tgr">${P.field.length?groups(P.field).map(g=>tile(g,"",drp==g[0]?"sel":role(g[0]))).join(""):`<p class="note" style="grid-column:1/-1;text-align:center;font-size:16px;margin-top:20px">${esc(P.n)} has nothing on the field.</p>`}</div>`;return}
+ el.innerHTML=`<div class="trows"><div class="trow" id="t_ob"></div><div class="trow" id="t_of"></div></div><div class="tpil">${slots(V)}</div>`;
+ const cl=g=>role(g[0]);row($("t_ob"),P.base,"BASE",cl);row($("t_of"),[...P.field,...P.imp],P.out?"OUT OF THE GAME":"FIELD",cl)}
+// the middle: what waits to resolve (or the last card played), what happened, the big button
+function mid(a){const S=G.S,st=S.st.length?S.st.map(t=>t.id):last!=null&&cc(last).z!="gone"?[last]:[],h=56,w=40,n=st.length;
+ $("t_st").innerHTML=st.map((id,i)=>{const sd=isStory(K(id));return tile([id],`left:${(sd?17:12)+i*Math.min(14,22/Math.max(1,n-1))}px;top:4px;width:${w}px;height:${h}px;transform:${sd?"rotate(90deg)":"none"}`,"")}).join("");
+ $("t_tx").innerHTML=(a&&a.q=="Respond?"&&S.war&&!S.st.length?[`War: ${esc(nm(S.war.p))} against ${esc(S.war.q==me?"you":nm(S.war.q))}`]:at?[`War on ${esc(nm(at.q))}: add more units, or declare it.`]:lines.slice(a&&a.q=="Respond?"?-1:-2)).map(t=>`<div>${t}</div>`).join("")+(a&&a.q=="Respond?"?`<div><b>Respond? ${a.left} action${a.left==1?"":"s"} left</b></div>`:"");
+ const c=G.ask&&!a?(G.ask.m?null:G.ask.p):null,b=(l,f,k,d)=>btn("m",l,f,k,d);
+ $("t_bt").innerHTML=pk&&peek?b("Back",()=>{peek=0;askUI(a)},"go"):at?b("✕",()=>{at=null;draw()},"x")+b(`Declare War (${at.ids.length})`,()=>{const i=a.o.findIndex(o=>o.a=="war"&&o.q==at.q);war=at.ids;at=null;put(me,i)},"war")
+  :a&&a.q=="Your move"?b("End Turn",()=>put(me,a.o.length-1),"go"):a&&a.q=="Respond?"?b("Pass",()=>put(me,a.o.length-1),"go"):c!=null?b(G.ask.q=="Your move"?esc(S.p[c].n)+"'s turn":"Waiting for "+esc(S.p[c].n),null,"",1):""}
+const CU={};function coinU(k){if(CU[k])return CU[k];const c=document.createElement("canvas"),X0=X;c.width=c.height=48;X=c.getContext("2d");try{k=="T"?icon("tribute",2,24,44):k=="SAC"?icon("sacrifice",2,24,44):coin(24,24,44,k,null)}finally{X=X0}return CU[k]=c.toDataURL()}
+// damage and healing numbers rise from the card or the player's name
+function floats(){const T=$("tw"),r0=T.getBoundingClientRect();for(const f of fl.splice(0).slice(-14)){const e=f.id!=null?T.querySelector(`.trow [data-id="${f.id}"]`):f.p==me?$("t_me"):T.querySelector(`[data-pl="${f.p}"]`);if(!e)continue;
+ const r=e.getBoundingClientRect(),d=document.createElement("div");d.className="tfl"+(f.g?" g":"");d.textContent=f.t;d.style.left=r.left-r0.left+(f.p==me?120:r.width/2)+"px";d.style.top=r.top-r0.top+r.height/2-14+"px";T.append(d);setTimeout(()=>d.remove(),1100)}}
+// ---- questions ----
+function panel(h){B.p=[];$("t_pk").classList.toggle("on",!!h);if(h){const e=$("t_pk").querySelector(".tgr"),y=e?e.scrollTop:0;$("t_pk").innerHTML=h();const n=$("t_pk").querySelector(".tgr");if(n)n.scrollTop=y}else $("t_pk").innerHTML=""}
+const head=(t,s,id)=>`<header>${id!=null&&!hid(id)?tile([id],"","").replace(/ ex/,""):""}<div><h3>${esc(t)}</h3>${s?`<p>${esc(s)}</p>`:""}</div></header>`;
+const pb=(l,f,c,d)=>btn("p",l,f,c,d);
+// a step or a whole ability in words
+function words(id,s){try{const J=JSON.stringify(s),a=(K(id).abilities||[]).find(a=>JSON.stringify(a).includes(J));ABX=[];ABX.a=a;let t=cap(stepWords(s));if(ABX.length)t+=", where "+ABX.join(" and ");return t+"."}catch(e){return""}}
+const abil=(id,f)=>{const a=(K(id).abilities||[]).find(f);return a?say(a):""};
+function askUI(a){if(a.q=="Your move"||a.q=="Respond?"||peek){panel();return}
+ if(!pk||pk.a!=a){pk={a,n:[]};if(a.t=="split"){let l=a.tot;pk.n=a.o.map(o=>{const k=Math.min(l,Math.max(0,MME.def(G.S,o.id)-(cc(o.id).dmg||0)+MME.arm(G.S,o.id)));l-=k;return k});pk.n[0]+=l;pk.g=a.o.map((o,i)=>[i])}
+  else if(a.o[0]&&a.o[0].id!=null){const at_={};a.o.forEach((o,i)=>at_[o.id]=i);pk.g=MME.still(G.S,()=>groups(a.o.map(o=>o.id))).map(g=>g.map(id=>at_[id]));if(a.q=="Negate what?")pk.g=a.o.map((o,i)=>[i])}else pk.g=a.o.map((o,i)=>[i])}
+ panel(()=>MME.still(G.S,()=>ask1(a)))}
+function ask1(a){const S=G.S,g=pk.g,yn=/^(yes|pay)$/.test(a.o[0]&&a.o[0].a),send=x=>put(me,x),tot=g.reduce((s,_,i)=>s+(pk.n[i]||0),0);
+ let t=a.q,s="",min=a.t=="pick"?1:a.t=="split"?a.tot:a.min||0,max=a.t=="pick"?1:a.t=="split"?a.tot:a.max??a.o.length,yes="Confirm",no="",x="";
+ switch(a.q){case"Pick cards to swap":t="Swap any cards?";s="They go to your Prison and you draw new ones. "+sv(S.f,"go","goes")+" first.";yes="Swap";no="Keep all";break;
+  case"Pick your attackers":yes="Attack";break;case"Discard":t=`Discard ${min} card${min==1?"":"s"}`;yes="Discard";break;
+  case"Block this attacker?":{const W=S.war,i=W.at.indexOf(a.id);t=`Block ${K(a.id).name}?`;s=`It hits for ${MME.atk(S,a.id)}.${W.at.length>1?` Attacker ${i+1} of ${W.at.length}.`:""}${a.no1?" It takes at least 2 blockers.":""} You have ${S.p[me].hp} HP.`;yes="Block";no="No block";
+   if(W.at.length>1)x=`<div class="tats">${W.at.map(b=>tile([b],"",b==a.id?"at":"")).join("")}</div>`;break}
+  case"Split your damage":t=`Split ${a.tot} damage`;s=tot==a.tot?"":`${a.tot-tot} left to give`;break;
+  case"Choose a card":case"Choose cards":case"Do you want to?":case"Search your deck":case"Keep":case"Choose one":case"Choose":s=a.s&&a.s.type=="action"?words(a.id,a.s):"";if(/^(Choose|Do)/.test(t)&&s){t=s;s=a.q=="Do you want to?"?abil(a.id,b=>JSON.stringify(b).includes(JSON.stringify(a.s))):""}no="None";break;
+  case"Activate this Trap?":t=`Activate ${K(a.id).name}?`;s=abil(a.id,b=>b.trigger!="PLAY");break;case"Do you agree?":t=S.p[cc(a.id).p].n+" asks: do you agree?";s=abil(a.id,b=>JSON.stringify(b).includes('"AGREE"'))||K(a.id).name;break;
+  case"Pay the Upkeep?":t=`Pay ${a.o[0].n} to keep ${K(a.id).name}?`;s="If you don't, it goes to the grave.";break;case"Choose X":s=K(a.id).name;break}
+ const H=head(t,s,a.id),pe=pb("Look at the table",()=>{peek=1;panel();draw()},"");
+ if(yn)return H+`<div style="flex:1"></div><footer>${pe}</footer><footer>${pb(a.o[0].a=="pay"?"Let it go":"No",()=>send(1),"")}${pb(a.o[0].a=="pay"?"Pay":"Yes",()=>send(0),"go")}</footer>`;
+ const o0=a.o[0]||{};let body;
+ if(o0.id==null)body=g.map(([i])=>{const o=a.o[i],l=o.p!=null?esc(o.p==me?"You":S.p[o.p].n):o.x!=null?o.x:esc(optW(a,o.i));return pb(l,()=>a.t=="pick"?send(i):tap(i),`topt${o.x!=null?" tnum":""}${pk.n[i]?" sel":""}`)}).join("");
+ else{let w=null;const ow=new Set(a.o.map(o=>cc(o.id).p)).size>1;body=g.map((ix,i)=>{const ids=ix.map(j=>a.o[j].id),n=pk.n[i]||0,p=cc(ids[0]).p,st=a.t=="split"||ids.length>1&&max>1;let h="";if(ow&&p!=w){w=p;h=`<h4>${esc(p==me?"Yours":S.p[p].n)}</h4>`}
+  return h+tile(ids,"",(n?"sel ":"")+role(ids[0]),{o:i,n:a.t=="split"?n:ids.length>1?n?n+"/"+ids.length:"×"+ids.length:""}).replace(/<\/div>$/,(st?`<div class="tst">${pb("−",()=>step(i,-1))}${pb("+",()=>step(i,1))}</div>`:"")+"</div>")}).join("")}
+ const okN=tot>=min&&tot<=max&&!(a.no1&&tot==1),pick=o0.id==null&&a.t=="pick";
+ return H+x+`<div class="tgr${a.o.length<4?" few":""}">${body}</div><footer>${o0.id==null&&a.q!="Choose one"?"":pe}${pick?"":pb(tot||!no||min?yes+(max>1&&tot&&a.t!="split"?` (${tot})`:""):no,()=>{const r=[];g.forEach((ix,i)=>r.push(...ix.slice(0,pk.n[i]||0)));send(a.t=="split"?pk.n:a.t=="pick"?r[0]:r)},"go",!okN)}</footer>`}
+const optW=(a,i)=>{try{const ab=K(a.id).abilities.find(b=>JSON.stringify(b).includes(JSON.stringify(a.s)));ABX=[];ABX.a=ab;return listWords(a.s.options[i])||"Nothing"}catch(e){return"Option "+(i+1)}};
+function step(i,d){const a=pk.a,m=a.t=="split"?a.tot:pk.g[i].length,t=pk.n.reduce((s,n)=>s+(n||0),0),mx=a.t=="split"?a.tot:a.max??a.o.length;if(d>0&&t>=mx)return;pk.n[i]=Math.min(m,Math.max(0,(pk.n[i]||0)+d));askUI(a)}
+// tapping a choice: one-card questions move the mark, the others add and take away
+function tap(i){const a=pk.a,mx=a.t=="pick"?1:a.max??a.o.length;if(a.t=="split")return step(i,1);if(pk.n[i])pk.n[i]=pk.n[i]<pk.g[i].length&&mx>1&&pk.n.reduce((s,n)=>s+(n||0),0)<mx?pk.n[i]+1:0;else{if(mx==1)pk.n=[];else if(pk.n.reduce((s,n)=>s+(n||0),0)>=mx)return;pk.n[i]=1}askUI(a)}
+function view(t,ids,f){panel(()=>head(t,ids.length?"":"Empty.")+`<div class="tgr">${MME.still(G.S,()=>groups(ids).map(g=>{const c=cc(g[0]);return`<div class="tc" data-k="${esc(c.k)}" data-v="${g[0]}">${thumb(c.k)}${g.length>1?`<em>×${g.length}</em>`:""}</div>`}).join(""))}</div><footer>${pb("Close",f||(()=>{panel();next()}),"go")}</footer>`)}
+function menu(){clearTimeout(tm);panel(()=>head("Menu","")+`<div class="tgr">${pb("Leave for now (you can come back to this match from the Binder)",()=>location.hash="binder","topt")}${pb("End this match",()=>sure("End this match? You can't come back to it.",quit),"topt")}</div><footer>${pb("Back to the match",()=>next(),"go")}</footer>`)}
+const sure=(t,f)=>ask(t,{y:"End it",red:1,f});
+function quit(){localStorage.removeItem(KEY);G=null;location.hash="binder"}
+function over(){localStorage.removeItem(KEY);const w=G.S.end.w,P=G.S.p[w];panel(()=>`<div class="tend"><b>${w==me?"You win!":w<0?"Nobody wins":esc(P.n)+" wins"}</b>${P&&P.vp>=25?"25 victory points. ":""}The match took ${G.S.rd} round${G.S.rd==1?"":"s"}.</div><footer>${pb("Back to the Binder",quit,"")}${pb("Play again",()=>{start(cfg.pl.length);next()},"go")}</footer>`)}
+// ---- a card shown big, with what you can do with it ----
+async function big(id,k,bt,pv){const c=id!=null?cc(id):null,d=BK[k],n=++big0;let inf="";B.b=[];
+ if(c&&c.z=="field"){const S=G.S,a=MME.atk(S,id),f=MME.def(S,id),r=MME.arm(S,id),kw=["FLANK","RUSH","RANGED","FLYING","CLEAVE","GUARD","PIERCE","LEECH","NITO","INFANTRY","CAVALRY"].filter(w=>MME.kws(S,id,w).length&&!(d.keywords||[]).some(x=>x.toUpperCase().startsWith(w)));
+  inf=[d.type=="Structure"?"":"ATK "+a,`DEF ${f-(c.dmg||0)}${c.dmg?" of "+f:""}`,r?"Armor "+r:"",c.ex?"Exhausted":"",...kw.map(w=>w[0]+w.slice(1).toLowerCase()),...Object.entries(c.ct||{}).map(([a,b])=>`${b} ${a}`)].filter(Boolean).map(esc).join(" · ")+((c.eq||[]).length?`<div class="row">${c.eq.map(e=>tile([e],"","")).join("")}</div>`:"")}
+ $("t_big").innerHTML=`<canvas width="${W}" height="${H}"${TH[k]?` style="background-image:url(${TH[k].u})"`:""}></canvas>${inf?`<div class="inf">${inf}</div>`:""}${bt&&bt.note?`<div class="inf">${esc(bt.note)}</div>`:""}${bt?`<div class="bts">${bt.map(b=>btn("b",esc(b.l),()=>{shutBig();b.f()})).join("")}</div>`:""}`;
+ $("t_big").className=pv?"on pv":"on";const cv=$("t_big").firstChild,[a,o,m]=await Promise.all([artImg(d),oldImg(d),maskOf(d,0)]);if(n==big0)paintCard(cv.getContext("2d"),d,a,o,m,bMode(d),0)}
+const shutBig=()=>{big0++;$("t_big").className=""};
+const foeAim=k=>/"base":"(CHOSEN_(UNIT|ENEMY_UNIT|GENERAL|ENEMY_GENERAL|PLAYERS_UNITS))"/.test(JSON.stringify((BK[k].abilities||[]).filter(a=>/^(PLAY|DEPLOY|PLAY_OR_FLIP|FLIPPED)$/.test(a.trigger))));
+const freeAt=id=>cc(id).z=="field"&&cc(id).p==me&&MME.canAtk(G.S,id),wars=a=>a&&a.q=="Your move"?a.o.filter(o=>o.a=="war").map(o=>o.q):[];
+function join(q,ids){at=at&&at.q==q?{q,ids:[...new Set([...at.ids,...ids])]}:{q,ids:[...ids]};V=q;draw()}
+function why(id){const a=mine(),t=K(id).type,S=G.S;if(!a||!a.o)return S.a==me?"":"It's not your turn.";if(a.q=="Respond?")return"You can't respond with this.";
+ if(t=="Trap")return"Place it face down in your base. You can activate it later, when its moment comes.";if(t=="Resource")return"You already placed a card in your base this turn.";if(!MME.pays(S,me,id))return"You can't pay for this yet.";return"You can't play this right now."}
+function acts(ids){const id=ids[0],a=mine(),c=cc(id),o=[],go=i=>()=>put(me,i);if(c.p!=me||!a||!a.o||a.q!="Your move"&&a.q!="Respond?")return c.p==me&&c.z=="hand"?Object.assign([],{note:why(id)}):[];
+ const use=ids.find(i=>a.o.some(x=>x.id==i))??id;
+ a.o.forEach((x,i)=>{if(x.id!=use)return;const t=K(id).type,l={play:t=="Equipment"||t=="Item"?"Equip":"Play",res:"Put in your base",trib:"Place face down",flip:"Flip face up",tap:"Use for resources now"}[x.a]||(()=>{const b=K(id).abilities[x.i];ABX=[];ABX.a=b;const w=whenWords(b);ABX=[];ABX.a=b;return w.replace(/^Any time$/,"Use")+": "+(listWords(b.sequence)||"")})();o.push({l,f:go(i)})});
+ if(at&&at.ids.includes(id))o.push({l:"Don't attack",f:()=>{at.ids=at.ids.filter(i=>!ids.includes(i));if(!at.ids.length)at=null;draw()}});
+ else{const r=ids.filter(freeAt);if(r.length)for(const q of wars(a)){const t="Attack "+G.S.p[q].n;o.push({l:t+(r.length>1?" with 1":""),f:()=>join(q,[r[0]])});if(r.length>1)o.push({l:t+" with all "+r.length,f:()=>join(q,r)})}}
+ if(c.z=="hand"&&!o.some(x=>x.l=="Play"||x.l=="Equip"||x.l=="Put in your base"))o.note=why(id);return o}
+// ---- touch: tap = big card with its buttons, hold = big card while you hold, drag = do it ----
+const grp=id=>{for(const L of[G.S.p[cc(id).p].field,G.S.p[cc(id).p].base])if(L.includes(id))return MME.still(G.S,()=>groups(L)).find(g=>g.includes(id));return[id]};
+function drag(P,e){const id=P.id,c=cc(id),a=mine();if(c.p!=me||!a||a.q!="Your move"&&a.q!="Respond?"||P.o!=null)return;const os=a.o.filter(o=>o.id==id),W=wars(a);let k;
+ if(c.z=="hand")k="hand";else if(c.z=="field"&&W.length&&freeAt(id))k="war";else if(c.z=="base"&&os.some(o=>o.a=="flip"))k="flip";else return;
+ if(k=="war"&&!W.includes(V))V=W[0];const ids=k=="war"?grp(id).filter(freeAt):[id];dg={k,id,ids,os,W,big:k=="war"||k=="hand"&&foeAim(c.k)&&os.some(o=>o.a=="play")};drp=null;
+ const t=$("t_gh"),w=k=="hand"?88:78;t.innerHTML=tile(ids,`position:relative;width:${w}px;height:${w*1.4}px`,"").replace(/ ex/,"");t.className="on";
+ $("t_mf").classList.toggle("hot",k=="flip"||k=="hand"&&os.some(o=>o.a=="play"));$("t_mb").classList.toggle("hot",k=="hand"&&os.some(o=>/res|trib/.test(o.a)));if(dg.big)MME.still(G.S,opp);moveD(e)}
+function moveD(e){const t=$("t_gh"),w=t.firstChild.offsetWidth;t.style.transform=`translate(${e.clientX-w/2}px,${e.clientY-w*1.4-6}px)`;
+ const el=document.elementFromPoint(e.clientX,e.clientY),pl=el&&el.closest("[data-pl]"),tc=el&&el.closest("#t_op .tc,#t_mf .tc");
+ if(pl&&dg.big&&+pl.dataset.pl!=V&&!G.S.p[+pl.dataset.pl].out){V=+pl.dataset.pl;MME.still(G.S,opp);$("t_ch").querySelectorAll("[data-pl]").forEach(b=>b.classList.toggle("on",+b.dataset.pl==V))}
+ const n=dg.k=="hand"&&tc?+tc.dataset.id:null;if(n!=drp){drp=n;$("tw").querySelectorAll(".tc.sel").forEach(x=>x.classList.remove("sel"));if(tc&&n!=null)tc.classList.add("sel")}}
+function drop(e){const d=dg,el=document.elementFromPoint(e.clientX,e.clientY),on=q=>el&&el.closest(q),t=drp;dg=null;drp=null;$("t_gh").className="";$("t_mf").classList.remove("hot");$("t_mb").classList.remove("hot");
+ const a=mine(),go=o=>put(me,a.o.indexOf(o));
+ if(e.type!="pointercancel"&&!on("#t_hd")){
+  if(d.k=="war"){if(on("#t_op")||on("[data-pl]")){if(d.W.includes(V))return join(V,d.ids);note("You already had a War with "+G.S.p[V].n+" this turn.")}}
+  else if(d.k=="flip"){if(!on("#t_mb"))return go(d.os.find(o=>o.a=="flip"))}
+  else{const f=x=>d.os.find(o=>o.a==x),base=on("#t_mb"),o=base?f("res")||f("trib"):f("play")||f("res");if(o){aim=o.a=="play"?t:null;return go(o)}note(base&&a.q=="Your move"?K(d.id).type=="General"?"A General can't go in your base.":isStory(K(d.id))?"Stories can't go in your base.":"You already placed a card in your base this turn.":why(d.id))}}
+ draw()}
+function note(t){const e=$("t_no");e.textContent=t;e.classList.remove("on");void e.offsetWidth;e.classList.add("on")}
+{let P=null;const T=$("tbl"),end=()=>{const p=P;P=null;if(p)clearTimeout(p.t);if(p&&p.pv)shutBig();return p};
+ T.addEventListener("pointerdown",e=>{if(P||!G||e.target.closest("button")||e.target.closest("#t_big"))return;const t=e.target.closest(".tc");P={x:e.clientX,y:e.clientY,op:!!e.target.closest("#t_op"),pid:e.pointerId};
+  if(t){P.v=t.dataset.v;P.id=+(t.dataset.v??t.dataset.id);P.k=t.dataset.k;P.o=t.dataset.o;if(P.k)P.t=setTimeout(()=>{if(P){P.pv=1;big(P.v!=null?null:P.id,P.k,null,1)}},380)}});
+ addEventListener("pointermove",e=>{if(!P||e.pointerId!=P.pid)return;if(dg)return moveD(e);const dx=e.clientX-P.x,dy=e.clientY-P.y;if(P.pv||P.off)return;
+  if(Math.hypot(dx,dy)>9){clearTimeout(P.t);if(P.id!=null&&P.v==null&&!P.op&&!P.mv)drag(P,e);P.mv=1;
+   if(!dg&&P.op&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){P.off=1;const S=G.S.p,n=S.length;let i=V;do i=(i+(dx<0?1:n-1))%n;while(i==me||S[i].out&&i!=V);if(i!=V){V=i;draw()}}}});
+ addEventListener("pointerup",e=>{if(!P||e.pointerId!=P.pid)return;if(dg){end();return drop(e)}const p=end();if(p.pv||p.mv||p.id==null)return;
+  if(p.v!=null)return big(null,p.k,[]);if(p.o!=null)return tap(+p.o);if(!p.k)return;const g=cc(p.id).z=="stack"||cc(p.id).z=="eq"?[p.id]:grp(p.id);big(p.id,p.k,acts(g))});
+ addEventListener("pointercancel",e=>{if(!P||e.pointerId!=P.pid)return;end();if(dg)drop(e)});
+ T.addEventListener("contextmenu",e=>e.preventDefault());
+ T.addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(b){const[r,i]=b.dataset.b.split(":"),f=(B[r]||[])[i];if(f)f();return}
+  if(e.target.closest("#t_big"))return e.target.closest(".tc")?big(+e.target.closest(".tc").dataset.id,e.target.closest(".tc").dataset.k,[]):shutBig();
+  const p=e.target.closest("[data-pl]");if(p){V=+p.dataset.pl;return draw()}const z=e.target.closest("[data-z]");if(z){const[q,w]=z.dataset.z.split(":");if(w=="prison"&&q!=me)return;view((q==me?"Your ":G.S.p[q].n+"'s ")+cap(w),G.S.p[q][w].slice().reverse())}});
+ addEventListener("resize",()=>{if(on&&G&&!dg)draw()});document.addEventListener("visibilitychange",()=>{if(on)next()})}
+return{open,close,start,saved,pics,put,on:()=>on&&G,G:()=>G}})();
 
 // ---------- start ----------
 // older saves: $codes become #codes, the narrator line becomes the Entry line
