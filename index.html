@@ -914,7 +914,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
 return{V:2,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.25.0";
+const VER="0.26.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -2019,7 +2019,7 @@ return{list,back,host,join,leave,start,drop,rejoin,reply,quit,hide,here,show:ope
 // Every effect lives in one file (snd/sfx.mp3): IX lists each sound's versions as [start, length]. Loaded when the table opens,
 // silent while the page is hidden. The music (snd/music.mp3) loops 204.44 s, with half a second extra at both ends.
 // Blows land .24 s into their sound, the time a card needs to reach its target.
-const SND=(()=>{const IX={"sword":[[0.15,0.8],[1.01,0.8],[1.87,0.8],[2.73,0.8],[3.59,0.8]],"clash":[[4.45,1.0],[5.51,1.0],[6.57,1.0],[7.63,1.0]],"shield":[[8.69,0.9],[9.65,0.9],[10.61,0.9],[11.57,0.9]],"arrow":[[12.53,0.75],[13.34,0.75],[14.15,0.75]],"arrows":[[14.96,0.75],[15.77,0.75]],"heavy":[[16.58,0.95],[17.59,0.95]],"claw":[[18.6,0.8],[19.46,0.8]],"gallop":[[20.32,1.35],[21.731,1.45],[23.241,1.4]],"neigh":[[24.701,1.4],[26.161,2.1]],"fall":[[28.321,1.05],[29.431,1.15],[30.641,1.0]],"cry":[[31.701,0.65],[32.411,0.6],[33.071,0.7],[33.831,0.45]],"ready":[[34.341,1.15],[35.551,1.1],[36.711,0.95]],"place":[[37.721,0.32],[38.101,0.32],[38.481,0.32],[38.861,0.32]],"slide":[[39.241,0.3],[39.601,0.3],[39.961,0.3],[40.321,0.3]],"flip":[[40.681,0.5],[41.241,0.5]],"shuffle":[[41.801,2.15]],"turn":[[44.011,1.7]],"drum":[[45.771,1.1]],"horn":[[46.931,3.3]],"gong":[[50.291,4.4]],"bell":[[54.751,3.3]],"heal":[[58.111,1.6]],"coin":[[59.771,0.6],[60.431,0.6]],"trap":[[61.091,1.2]],"scroll":[[62.351,1.1]],"fallen":[[63.511,2.4]],"stone":[[65.971,1.0]],"bolt":[[67.031,0.8]],"stab":[[67.891,0.65]],"guard":[[68.601,0.5]],"hizu":[[69.161,2.1]],"ono":[[71.321,2.0]],"jin":[[73.381,1.5]],"mugen":[[74.941,2.0]],"cougar":[[77.001,1.5]]};
+const SND=(()=>{const IX={"sword":[[0.15,0.8],[1.01,0.8],[1.87,0.8],[2.73,0.8],[3.59,0.8]],"clash":[[4.45,1.0],[5.51,1.0],[6.57,1.0],[7.63,1.0]],"shield":[[8.69,0.9],[9.65,0.9],[10.61,0.9],[11.57,0.9]],"arrow":[[12.53,0.75],[13.34,0.75],[14.15,0.75]],"arrows":[[14.96,0.75],[15.77,0.75]],"heavy":[[16.58,0.95],[17.59,0.95]],"claw":[[18.6,0.8],[19.46,0.8]],"gallop":[[20.32,1.35],[21.731,1.45],[23.241,1.4]],"neigh":[[24.701,1.4],[26.161,2.1]],"fall":[[28.321,1.05],[29.431,1.15],[30.641,1.0]],"cry":[[31.701,0.65],[32.411,0.6],[33.071,0.7],[33.831,0.45]],"ready":[[34.341,1.15],[35.551,1.1],[36.711,0.95]],"place":[[37.721,0.32],[38.101,0.32],[38.481,0.32],[38.861,0.32]],"slide":[[39.241,0.3],[39.601,0.3],[39.961,0.3],[40.321,0.3]],"flip":[[40.681,0.5],[41.241,0.5]],"shuffle":[[41.801,2.15]],"turn":[[44.011,1.7]],"drum":[[45.771,1.1]],"horn":[[46.931,3.3]],"gong":[[50.291,4.4]],"bell":[[54.751,3.3]],"heal":[[58.111,1.6]],"coin":[[59.771,0.6],[60.431,0.6]],"trap":[[61.091,1.2]],"scroll":[[62.351,1.1]],"fallen":[[63.511,2.4]],"stone":[[65.971,1.0]],"bolt":[[67.031,0.8]],"stab":[[67.891,0.65]],"guard":[[68.601,0.5]],"hizu":[[69.161,2.1]],"ono":[[71.321,2.0]],"jin":[[73.381,1.5]],"mugen":[[74.941,2.0]],"cougar":[[77.001,1.5]],"faery":[[78.561,1.7],[80.321,1.4]],"sting":[[81.781,0.8],[82.641,0.8]],"fade":[[83.501,1.6]],"mother":[[85.162,3.4]],"roar":[[88.622,2.3]],"maul":[[90.982,1.0],[92.042,1.0]],"groan":[[93.102,1.9]],"ghost":[[95.062,2.8]],"spirit":[[97.922,1.0]],"poof":[[98.982,1.1],[100.142,1.0]],"star":[[101.202,0.7],[101.962,0.7]],"build":[[102.722,1.3]],"mine":[[104.082,1.0]],"dig":[[105.142,1.1]],"pour":[[106.302,1.9]],"chop":[[108.262,0.9]],"chant":[[109.222,3.4]],"whisper":[[112.682,2.6]],"panic":[[115.342,3.1]],"eiei":[[118.502,3.4]]};
  let x,out,buf,get,off=0,last={},on=0,mute=localStorage.getItem("mm.snd")=="0",still=localStorage.getItem("mm.mus")=="0",mu=0,mt=0;
  function ctx(){if(x)return;x=new(window.AudioContext||window.webkitAudioContext)();const c=x.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;c.attack.value=.004;c.release.value=.2;out=x.createGain();out.gain.value=.85;out.connect(c);c.connect(x.destination)}
  const wake=()=>{if(x)on&&!(mute&&still)&&!document.hidden?x.state!="running"&&x.resume().catch(()=>{}):x.suspend().catch(()=>{})};
@@ -2094,22 +2094,26 @@ function auto(a){if(a.q=="Pick your attackers"&&war){const x=a.o.map((o,i)=>war.
  if(aim!=null&&a.o&&a.t!="blk"&&a.q!="Respond?"&&a.q!="Choose X"){const i=a.o.findIndex(o=>o.id==aim);if(i>=0&&(a.t=="pick"||a.max==1)){aim=null;return a.t=="pick"?i:[i]}if(a.q=="Your move")aim=null}}
 // ---- what a card sounds like ----
 const S_=(n,o)=>SND.play(n,o),human=d=>/Human|Samurai|Ninja|Ronin|Mercenary/i.test(d.subtype||"")||d.type=="General",kwd=(id,k)=>MME.kws(G.S,id,k).length>0;
-const arms=id=>{const c=cc(id),d=BK[c.k],E=(c.eq||[]).map(e=>BK[cc(e).k].name).join();return kwd(id,"RANGED")||/Shuriken/.test(E)?"arrow":!human(d)?"claw":/Axe|Pole/.test(E)||MME.atk(G.S,id)>=6?"heavy":"sword"};
+// creatures have their own voices: [arrives, strikes, dies]. Some cards have their own sound; the rest go by type
+const VOICE=[[/Fae Mother/,["mother","spirit","mother"]],[/Fae/,["faery","sting","fade"]],[/Beast/,["roar","maul","groan"]],[/Yokai/,["ghost","spirit","ghost"]],[/Ninja/,["poof","","poof"]]],voice=d=>(VOICE.find(v=>v[0].test(d.name+" "+(d.subtype||"")))||[0,["","",""]])[1];
+const CUE={"Invasion":"eiei","7 Samurai":"eiei","Spy":"whisper","Mission Accepted":"whisper","Ritual":"chant","Mass Hysteria":"panic","Summer Equinox":"faery","Ambush":"poof","Southern Trail Gang":"gallop","Trust-worthy Merchant":"coin","Mine":"mine","Farm":"dig","Green Tea":"pour","Rubber Grove":"chop"};
+const cue=d=>{if(d.type!="Resource")S_(d.type=="Trap"?"trap":isStory(d)||d.type=="Event"?"scroll":"flip");if(CUE[d.name])S_(CUE[d.name],{t:d.type=="Resource"?.32:.25,v:.8})};
+const arms=id=>{const c=cc(id),d=BK[c.k],E=(c.eq||[]).map(e=>BK[cc(e).k].name).join();return/Shuriken/.test(E)?"star":kwd(id,"RANGED")?"arrow":voice(d)[1]?voice(d)[1]:!human(d)?"claw":/Axe|Pole/.test(E)||MME.atk(G.S,id)>=6?"heavy":"sword"};
 // a blow: what it is dealt with, and what it hits: flesh, a shield that holds, stone, or no weapon at all (Stories, Traps)
 function blow(h,s,t,back){const w=s&&cc(h.src).z!="hand"&&BK[cc(h.src).k].type!="Structure"?arms(h.src):"bolt",c=h.id!=null&&cc(h.id),d=c&&BK[c.k],o={e:t,a:back?.17:0,v:back?.75:1};
  if(s&&!back&&kwd(h.src,"CAVALRY"))S_("gallop",{e:s,v:.7});
- S_(d&&d.type=="Structure"?"stone":w=="bolt"||!c||c.z!="field"?w:w=="arrow"?"arrows":w=="claw"?w:back?"clash":"shield",o)}
+ S_(d&&d.type=="Structure"?"stone":w=="bolt"||!c||c.z!="field"?w:w=="arrow"?"arrows":!/sword|heavy/.test(w)?w:back?"clash":"shield",o)}
 // a card leaves the field for the grave
-function dies(id,e,k){const d=BK[cc(id).k],o={e,t:k*.13};if(d.type=="Structure")return S_("fallen",o);if(d.type=="Equipment"||d.type=="Item")return S_("coin",o);S_("fall",o);if(human(d)&&Math.random()<.75)S_("cry",{e,t:k*.13,v:.6,p:/Koizumi/.test(d.name)?1.5:1})}
+function dies(id,e,k){const d=BK[cc(id).k],o={e,t:k*.13};if(d.type=="Structure")return S_("fallen",o);if(d.type=="Equipment"||d.type=="Item")return S_("coin",o);const v=voice(d)[2];S_(v&&!human(d)?v:"fall",o);if(human(d)&&Math.random()<.75)S_("cry",{e,t:k*.13,v:.6,p:/Koizumi/.test(d.name)?1.5:1})}
 // a card arrives in a new place
 function lands(id,from,e){const c=cc(id),d=BK[c.k],o={e,t:.26};if(c.fd&&c.z=="base")return S_("place",o);if(c.z=="field"&&/^base/.test(from))S_("flip",{e});S_("place",o);
- if(c.z=="base"&&d.type=="Resource")S_("coin",{e,t:.32,v:.5});if(c.z=="field"&&d.type!="Structure"&&d.type!="General"&&human(d))S_(kwd(id,"CAVALRY")?"neigh":"ready",{e,t:.34,v:.5})}
+ if(c.fd)return;if(d.type=="Structure")return S_("build",{e,t:.3,v:.8});if(d.type=="Resource")return CUE[d.name]?cue(d):S_("coin",{e,t:.32,v:.5});const v=voice(d)[0];if(c.z=="field"&&d.type!="General"&&(v||human(d)))S_(v||(kwd(id,"CAVALRY")?"neigh":"ready"),{e,t:.34,v:v?.75:.5})}
 // ---- what just happened, in words ----
 function say1(t){lines.push(t);if(lines.length>3)lines.shift()}
 function news(){const n=id=>esc(K(id).name),q=G.ev;G.ev=[];for(const e of q){const p=e.p,s=(v,o)=>esc(sv(p,v,o));switch(e.t){
  case"first":say1(s("go","goes")+" first.");break;
  case"TURN_START":if(p!=me)V=p;at=null;Q.push({k:"ban",t:p==me?"Your turn":nm(p)+"'s turn",s:p==me?"turn":"drum",c:p==me?"":"bn",ms:p==me?700:550});break;
- case"PLAY":if(p==me&&isStory(K(e.id)))S_("scroll");arrive(e,"plays");say1(`${s("play")} ${n(e.id)}.`);break;case"FLIPPED":arrive(e,"flips");say1(`${s("flip")} ${n(e.id)}.`);break;
+ case"PLAY":if(p==me&&(isStory(K(e.id))||K(e.id).type=="Event"))cue(K(e.id));arrive(e,"plays");say1(`${s("play")} ${n(e.id)}.`);break;case"FLIPPED":arrive(e,"flips");say1(`${s("flip")} ${n(e.id)}.`);break;
  case"use":star(e,"uses");say1(`${s("use")} ${n(e.id)}.`);break;case"trap":star(e,"springs");say1(`${s("spring")} ${n(e.id)}!`);break;case"impend":star(e,"");say1(`${n(e.id)} takes effect.`);break;
  case"TRIBUTE_PLACED":say1(s("place")+" a card face down.");break;
  case"WAR_DECLARED":say1(`${s("declare")} War on ${esc(e.q==me?"you":nm(e.q))}!`);V=p==me?e.q:p;Q.push({k:"ban",t:p==me?"War!":e.q==me?nm(p)+" attacks you!":`${nm(p)} attacks ${nm(e.q)}`,s:"horn",c:"wr bn",ms:p==me?500:e.q==me?1000:800});break;
@@ -2151,11 +2155,11 @@ function glide(w0,noOf){const S=G.S,now=seen(),z0=pz,done=new Set();pz=S.c.map(c
  let k=0;for(const id in w0){if(id=="V"||now[id]||z0[id]==pz[id]||k>14)continue;const c=cc(id),p=+z0[id].slice(-1);if(p!=me&&!DK&&w0.V!=V)continue;if(c.z=="grave"&&/^field/.test(z0[id]))dies(+id,w0[id].e,k);k++;const h=c.z=="eq"&&now[c.on];h?gone2(w0[id],h):gone(held&&held.id==id?held:w0[id],c.p,c.z)}
  held=null;return now}
 // an Equipment flies onto its unit
-function gone2(o,t){const g=o.e.cloneNode(true);ghost(g);g.style.cssText=`--w:${o.w}px;left:${o.x-o.w/2}px;top:${o.y-o.h/2}px;width:${o.w}px;height:${o.h}px;z-index:64;pointer-events:none`;$("tw").append(g);g.animate([{translate:"0 0",scale:1},{translate:`${t.x-o.x}px ${t.y-o.y}px`,scale:.4}],{duration:320,easing:EASE}).onfinish=()=>{g.remove();ring(t.e,"#ffd77a")}}
+function gone2(o,t){S_("ready",{e:t.e,t:.25,v:.5});const g=o.e.cloneNode(true);ghost(g);g.style.cssText=`--w:${o.w}px;left:${o.x-o.w/2}px;top:${o.y-o.h/2}px;width:${o.w}px;height:${o.h}px;z-index:64;pointer-events:none`;$("tw").append(g);g.animate([{translate:"0 0",scale:1},{translate:`${t.x-o.x}px ${t.y-o.y}px`,scale:.4}],{duration:320,easing:EASE}).onfinish=()=>{g.remove();ring(t.e,"#ffd77a")}}
 async function run(){const n=rn;while(Q.length&&on&&n==rn){const q=Q.shift();
  if(q.k=="ban"){S_(q.s,{v:q.s=="drum"?.4:q.s=="turn"?.7:.8});if(q.ride){S_("gallop",{t:.5});S_("neigh",{t:.75,v:.6})}const b=$("t_ban");b.textContent=q.t;b.className=q.c;void b.offsetWidth;b.classList.add("on");await nap(q.ms)}
  else if(q.k=="blk"){const e=card(q.id);if(e){S_("shield",{e,a:.17,v:.8});ring(e,"#8fc7ff");await sleep(170)}}else if(q.k=="star")await stage(q);else if(q.k=="gen")await enter(q);else{const L=[q];while(Q[0]&&Q[0].k=="hit")L.push(Q.shift());await blows(L,n)}}}
-async function stage(q){const s=$("t_sh"),d=BK[q.c];S_(d.type=="Trap"?"trap":isStory(d)?"scroll":"flip");s.innerHTML=`<canvas width="${W}" height="${H}"></canvas><b>${esc(q.t)}</b>`;s.className="on";const c=s.firstChild,t=box(tab(q.p)||c),b=box(c);paint(c,q.c);
+async function stage(q){const s=$("t_sh"),d=BK[q.c];cue(d);s.innerHTML=`<canvas width="${W}" height="${H}"></canvas><b>${esc(q.t)}</b>`;s.className="on";const c=s.firstChild,t=box(tab(q.p)||c),b=box(c);paint(c,q.c);
  c.animate([{translate:`${t.x-b.x}px ${t.y-b.y}px`,scale:.12,opacity:.3},{translate:"0 0",scale:1,opacity:1}],{duration:300,easing:EASE});await nap(isStory(d)?1700:1250);
  c.animate([{scale:1,opacity:1},{scale:isStory(d)?1.1:.5,opacity:0}],{duration:200,easing:"ease-in",fill:"forwards"});await sleep(180);s.className=""}
 const shake=n=>{if(!matchMedia("(prefers-reduced-motion:reduce)").matches)$("tw").animate([0,1,-.9,.7,-.5,.3,0].map((k,i)=>({translate:`${k*n}px ${(i%2?-.7:.6)*k*n}px`})),{duration:240+n*16})};
