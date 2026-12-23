@@ -3,7 +3,10 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function signed() { return request.auth != null && request.auth.token.email_verified == true; }
     function owner() { return signed() && request.auth.token.email == "OWNER_EMAIL"; }
-    function mine(k) { return signed() && k.matches(request.auth.uid + '_[1-5]'); }
+    // devs: 40 card slots, and they may make their own cards official. More than one: ["a@x.com", "b@x.com"]
+    function dev() { return signed() && request.auth.token.email in ["DEV_EMAIL"]; }
+    function mine(k) { return signed() && (k.matches(request.auth.uid + '_[1-5]')
+      || (dev() && k.matches(request.auth.uid + '_([1-9]|[1-3][0-9]|40)'))); }
     // official cards: everyone reads, only the owner writes. A player whose card was made official
     // (cby) may fill in its art credit (cr) and nothing else.
     match /cards/{k} {
@@ -12,8 +15,12 @@ service cloud.firestore {
       allow update: if signed() && resource.data.cby == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cr'])
         && request.resource.data.cr.size() <= 40;
+      // a dev adds their own card as a new official one (never over an existing card)
+      allow create: if dev() && k.matches('pm[a-z0-9]+') && request.resource.data.k == k
+        && request.resource.data.cby == request.auth.uid
+        && request.resource.data.keys().hasOnly(['j', 'u', 'k', 'cby']);
     }
-    // players' cards (Community): every signed-in player reads; each player has 5 slots (uid_1 … uid_5)
+    // players' cards (Community): every signed-in player reads; each player has 5 slots (uid_1 … uid_5), devs 40
     match /ucards/{k} {
       allow read: if signed();
       allow create, update: if owner() || (mine(k) && request.resource.data.by == request.auth.uid);
@@ -29,6 +36,9 @@ service cloud.firestore {
     match /pool/{k} {
       allow read: if true;
       allow write: if owner();
+      // a dev's card made official: decks that had it are pointed to the official one
+      allow update: if dev() && resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['mv']);
     }
     // each player's decks
     match /decks/{u}/d/{id} {
@@ -43,6 +53,10 @@ service cloud.firestore {
     // only the owner's account can read this, which is how the game knows who the owner is
     match /cfg/{d} {
       allow read, write: if owner();
+    }
+    // and this is how it knows a dev
+    match /cfg/dev {
+      allow read: if dev();
     }
   }
 }
