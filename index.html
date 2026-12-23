@@ -914,7 +914,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
 return{V:2,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.22.0";
+const VER="0.23.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -2015,6 +2015,23 @@ return{list,back,host,join,leave,start,drop,rejoin,reply,quit,hide,here,show:ope
 // ---------- the table: a match against computer players (phone layout; a computer shows it in the middle of the window for now) ----------
 // The engine's open question (G.ask) decides everything: draw() shows the table, askUI() shows a question about it,
 // put() answers. Nothing runs while the table is closed or the page is hidden.
+// ---------- sound ----------
+// Every effect lives in one file (snd/sfx.mp3): IX lists each sound's versions as [start, length]. Loaded when the table opens,
+// silent while the page is hidden. Blows land .24 s into their sound, the time a card needs to reach its target.
+const SND=(()=>{const IX={"sword":[[0.15,0.8],[1.01,0.8],[1.87,0.8],[2.73,0.8],[3.59,0.8]],"clash":[[4.45,1.0],[5.51,1.0],[6.57,1.0],[7.63,1.0]],"shield":[[8.69,0.9],[9.65,0.9],[10.61,0.9],[11.57,0.9]],"arrow":[[12.53,0.75],[13.34,0.75],[14.15,0.75]],"arrows":[[14.96,0.75],[15.77,0.75]],"heavy":[[16.58,0.95],[17.59,0.95]],"claw":[[18.6,0.8],[19.46,0.8]],"gallop":[[20.32,1.35],[21.731,1.45],[23.241,1.4]],"neigh":[[24.701,1.4],[26.161,2.1]],"fall":[[28.321,1.05],[29.431,1.15],[30.641,1.0]],"cry":[[31.701,0.65],[32.411,0.6],[33.071,0.7],[33.831,0.45]],"ready":[[34.341,1.15],[35.551,1.1],[36.711,0.95]],"place":[[37.721,0.32],[38.101,0.32],[38.481,0.32],[38.861,0.32]],"slide":[[39.241,0.3],[39.601,0.3],[39.961,0.3],[40.321,0.3]],"flip":[[40.681,0.5],[41.241,0.5]],"shuffle":[[41.801,2.15]],"turn":[[44.011,1.7]],"drum":[[45.771,1.1]],"horn":[[46.931,3.3]],"gong":[[50.291,4.4]],"bell":[[54.751,3.3]],"heal":[[58.111,1.6]],"coin":[[59.771,0.6],[60.431,0.6]],"trap":[[61.091,1.2]],"scroll":[[62.351,1.1]],"fallen":[[63.511,2.4]],"stone":[[65.971,1.0]],"bolt":[[67.031,0.8]],"stab":[[67.891,0.65]],"guard":[[68.601,0.5]]};
+ let x,out,buf,get,off=0,last={},on=0,mute=localStorage.getItem("mm.snd")=="0";
+ function ctx(){if(x)return;x=new(window.AudioContext||window.webkitAudioContext)();const c=x.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;c.attack.value=.004;c.release.value=.2;out=x.createGain();out.gain.value=.85;out.connect(c);c.connect(x.destination)}
+ const wake=()=>{if(x)on&&!mute&&!document.hidden?x.state!="running"&&x.resume().catch(()=>{}):x.suspend().catch(()=>{})};
+ function load(){if(get||mute)return;ctx();get=fetch("snd/sfx.mp3").then(r=>r.arrayBuffer()).then(b=>new Promise((f,j)=>x.decodeAudioData(b,f,j))).then(b=>{
+   // phones add a little silence in front when they unpack an mp3: the first sound tells how much
+   const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.02)i++;off=Math.max(0,Math.min(.12,i/b.sampleRate-FIRST));buf=b}).catch(()=>{get=null})}
+ const FIRST=0.1794;
+ // v volume, t wait in seconds, a skip this much of the start, p pitch, e the element it comes from (left or right)
+ function play(n,o={}){const L=IX[n];if(!L||!buf||mute||!on||document.hidden)return;const now=x.currentTime,w=o.t||0;if(now+w-(last[n]||-9)<.05)return;last[n]=now+w;
+  let i=Math.random()*L.length|0;if(L.length>1&&i==L.i)i=(i+1)%L.length;L.i=i;const[s,d]=L[i],a=o.a||0,b=x.createBufferSource(),g=x.createGain();b.buffer=buf;b.playbackRate.value=(o.p||1)*(.96+Math.random()*.08);g.gain.value=(o.v||1)*(.9+Math.random()*.2);b.connect(g);let z=g;
+  if(o.e&&x.createStereoPanner){const q=o.e.getBoundingClientRect();z=x.createStereoPanner();z.pan.value=Math.max(-.6,Math.min(.6,((q.left+q.width/2)/innerWidth-.5)*1.3));g.connect(z)}z.connect(out);b.start(now+w,off+s+a,d-a)}
+ document.addEventListener("visibilitychange",wake);for(const e of["pointerup","keydown"])addEventListener(e,()=>{if(on)wake()},true);
+ return{play,open(){on=1;load();wake()},close(){on=0;wake()},get mute(){return mute},set mute(v){mute=v;localStorage.setItem("mm.snd",v?"0":"1");load();wake()}}})();
 const TBL=(()=>{
 let G=null,cfg=null,BK={},sig=0,me=0,V=1,on=0,tm=0,at=null,war=null,aim=null,pk=null,peek=0,looks=[],lines=[],fl=[],B={},bigAt=0,dg=null,drp=null,pop=null,
  GR={},was=null,pz=[],Q=[],play=0,rn=0,skip=null,held=null,bk={},pb=null,mt={},
@@ -2042,15 +2059,16 @@ const deckL=()=>{const d=dCur();return[d.g,...Object.entries(d.c).flatMap(([k,v]
 function start(n){const L=load();me=0;
  cfg={seed:Math.floor(Math.random()*4294967296),pl:[{n:AC.name||"You",deck:deckL()},...Array.from({length:n-1},(_,i)=>({n:cName(i+1,n-1),deck:cDeck()}))]};
  G=MME.start(L,cfg);reset();save()}
+let ended;
 function resume(){const g=saved();if(!g)return 0;const L=load();if(g.sig!=sig)return localStorage.removeItem(KEY),0;
  cfg=g.cfg;G=MME.start(L,cfg);for(const[p,x]of g.log)if(!MME.act(G,p,x)){G=null;localStorage.removeItem(KEY);return 0}reset();G.ev=[];return 1}
 function reset(){V=G.S.a!=null&&G.S.a!=me?G.S.a:G.S.p.findIndex((P,i)=>i!=me&&!P.out);if(V<0)V=1;at=war=aim=pk=null;peek=0;looks=[];lines=[];fl=[];was=null;pz=[];Q=[];play=stay=0;rn++;held=null;bk={};pb=null}
-function open(){if(on)return;on=1;LOADED.then(()=>{if(!on)return;if(ON.here())return ON.show();if(G&&G.on)G=null;if(!G&&!resume()){location.hash="binder";return}thRun();next()})}
+function open(){if(on)return;on=1;SND.open();LOADED.then(()=>{if(!on)return;if(ON.here())return ON.show();if(G&&G.on)G=null;if(!G&&!resume()){location.hash="binder";return}thRun();next()})}
 // an online match (ON) hands over what this phone may see: g = {on:1, S, ask, ev, mp, log}
 function net(g,p,cards,deck){if(!on)return;const n=!G||!G.on||G.id!=g.id;if(n){me=p;cfg={pl:g.S.p.map(()=>({deck}))};BK=Object.fromEntries(cards.map(c=>[c.k,c]));BK["?"]={k:"?",name:"a card",type:"?"};thRun()}
  G=g;if(n)reset();news();if(!dg)next()}
 function wait(t){if(on)panel(()=>`<div class="tend"><b>${esc(t)}</b></div><footer>${pb0("Back to the Binder",()=>location.hash="binder","go")}</footer>`)}
-function close(){if(!on)return;on=stay=0;unhov();ON.hide();clearTimeout(tm);tm=0;rn++;play=0;Q=[];was=null;skip=null;$("t_sh").className=$("t_big").className=$("t_gh").className="";$("tw").classList.remove("fv");$("tw").querySelectorAll(":scope>.tc,.fxr,.fxo,.tfl").forEach(e=>e.remove())}
+function close(){if(!on)return;on=stay=0;SND.close();unhov();ON.hide();clearTimeout(tm);tm=0;rn++;play=0;Q=[];was=null;skip=null;$("t_sh").className=$("t_big").className=$("t_gh").className="";$("tw").classList.remove("fv");$("tw").querySelectorAll(":scope>.tc,.fxr,.fxo,.tfl").forEach(e=>e.remove())}
 // pictures this match needs first
 const pics=()=>{const u=new Set(cfg.pl[me].deck);return Object.values(BK).sort((a,b)=>u.has(b.k)-u.has(a.k))};
 // ---- the loop ----
@@ -2068,20 +2086,33 @@ function put(p,x){const t=()=>{peek=0;pb=null;if(!pk||!pk.mul)pk=null};if(G.on){
 // answers already given by what you did on the table: the attackers you picked, the card you dropped on
 function auto(a){if(a.q=="Pick your attackers"&&war){const x=a.o.map((o,i)=>war.includes(o.id)?i:-1).filter(i=>i>=0);war=null;if(x.length)return x}
  if(aim!=null&&a.o&&a.t!="blk"&&a.q!="Respond?"&&a.q!="Choose X"){const i=a.o.findIndex(o=>o.id==aim);if(i>=0&&(a.t=="pick"||a.max==1)){aim=null;return a.t=="pick"?i:[i]}if(a.q=="Your move")aim=null}}
+// ---- what a card sounds like ----
+const S_=(n,o)=>SND.play(n,o),human=d=>/Human|Samurai|Ninja|Ronin|Mercenary/i.test(d.subtype||"")||d.type=="General",kwd=(id,k)=>MME.kws(G.S,id,k).length>0;
+const arms=id=>{const c=cc(id),d=BK[c.k],E=(c.eq||[]).map(e=>BK[cc(e).k].name).join();return kwd(id,"RANGED")||/Shuriken/.test(E)?"arrow":!human(d)?"claw":/Axe|Pole/.test(E)||MME.atk(G.S,id)>=6?"heavy":"sword"};
+// a blow: what it is dealt with, and what it hits: flesh, a shield that holds, stone, or no weapon at all (Stories, Traps)
+function blow(h,s,t,back){const w=s&&cc(h.src).z!="hand"&&BK[cc(h.src).k].type!="Structure"?arms(h.src):"bolt",c=h.id!=null&&cc(h.id),d=c&&BK[c.k],o={e:t,a:back?.17:0,v:back?.75:1};
+ if(s&&!back&&kwd(h.src,"CAVALRY"))S_("gallop",{e:s,v:.7});
+ S_(d&&d.type=="Structure"?"stone":w=="bolt"||!c||c.z!="field"?w:w=="arrow"?"arrows":w=="claw"?w:back?"clash":"shield",o)}
+// a card leaves the field for the grave
+function dies(id,e,k){const d=BK[cc(id).k],o={e,t:k*.13};if(d.type=="Structure")return S_("fallen",o);if(d.type=="Equipment"||d.type=="Item")return S_("coin",o);S_("fall",o);if(human(d)&&Math.random()<.75)S_("cry",{e,t:k*.13,v:.6,p:/Koizumi/.test(d.name)?1.5:1})}
+// a card arrives in a new place
+function lands(id,from,e){const c=cc(id),d=BK[c.k],o={e,t:.26};if(c.fd&&c.z=="base")return S_("place",o);if(c.z=="field"&&/^base/.test(from))S_("flip",{e});S_("place",o);
+ if(c.z=="base"&&d.type=="Resource")S_("coin",{e,t:.32,v:.5});if(c.z=="field"&&d.type!="Structure"&&d.type!="General"&&human(d))S_(kwd(id,"CAVALRY")?"neigh":"ready",{e,t:.34,v:.5})}
 // ---- what just happened, in words ----
 function say1(t){lines.push(t);if(lines.length>3)lines.shift()}
 function news(){const n=id=>esc(K(id).name),q=G.ev;G.ev=[];for(const e of q){const p=e.p,s=(v,o)=>esc(sv(p,v,o));switch(e.t){
  case"first":say1(s("go","goes")+" first.");break;
- case"TURN_START":if(p!=me)V=p;at=null;Q.push({k:"ban",t:p==me?"Your turn":nm(p)+"'s turn",c:p==me?"":"bn",ms:p==me?700:550});break;
- case"PLAY":arrive(e,"plays");say1(`${s("play")} ${n(e.id)}.`);break;case"FLIPPED":arrive(e,"flips");say1(`${s("flip")} ${n(e.id)}.`);break;
+ case"TURN_START":if(p!=me)V=p;at=null;Q.push({k:"ban",t:p==me?"Your turn":nm(p)+"'s turn",s:p==me?"turn":"drum",c:p==me?"":"bn",ms:p==me?700:550});break;
+ case"PLAY":if(p==me&&isStory(K(e.id)))S_("scroll");arrive(e,"plays");say1(`${s("play")} ${n(e.id)}.`);break;case"FLIPPED":arrive(e,"flips");say1(`${s("flip")} ${n(e.id)}.`);break;
  case"use":star(e,"uses");say1(`${s("use")} ${n(e.id)}.`);break;case"trap":star(e,"springs");say1(`${s("spring")} ${n(e.id)}!`);break;case"impend":star(e,"");say1(`${n(e.id)} takes effect.`);break;
  case"TRIBUTE_PLACED":say1(s("place")+" a card face down.");break;
- case"WAR_DECLARED":say1(`${s("declare")} War on ${esc(e.q==me?"you":nm(e.q))}!`);V=p==me?e.q:p;Q.push({k:"ban",t:p==me?"War!":e.q==me?nm(p)+" attacks you!":`${nm(p)} attacks ${nm(e.q)}`,c:"wr bn",ms:p==me?500:e.q==me?1000:800});break;
+ case"WAR_DECLARED":say1(`${s("declare")} War on ${esc(e.q==me?"you":nm(e.q))}!`);V=p==me?e.q:p;Q.push({k:"ban",t:p==me?"War!":e.q==me?nm(p)+" attacks you!":`${nm(p)} attacks ${nm(e.q)}`,s:"horn",c:"wr bn",ms:p==me?500:e.q==me?1000:800});break;
+ case"ATTACK_DECLARED":{const w=Q.findLast(q=>q.s=="horn");if(w&&kwd(e.id,"CAVALRY"))w.ride=1;break}case"BLOCK_DECLARED":Q.push({k:"blk",id:e.id});break;
  case"hitp":say1(`${s("take")} ${e.n} damage.`);Q.push({k:"hit",p,n:e.n,src:e.src});break;case"heal":fl.push({p,t:"+"+e.n,g:1});break;
  case"DAMAGED":Q.push({k:"hit",id:e.id,n:e.n,src:e.src});break;case"HEALED":fl.push({id:e.id,t:"+"+e.n,g:1});break;
- case"DEFEATED":say1(n(e.id)+" is defeated.");break;case"DESTROYED":say1(n(e.id)+" is destroyed.");break;case"SACRIFICED":say1(n(e.id)+" is sacrificed.");break;
- case"negate":say1(n(e.id)+" is stopped.");break;case"DECK_EMPTY":say1(`${esc(p==me?"Your":nm(p)+"'s")} deck is empty. The Prison becomes the deck.`);break;
- case"vp":if(e.n)say1(`${s("get")} ${e.n} victory point${e.n==1?"":"s"}.`);break;case"out":say1(p==me?"You are out of the game.":esc(nm(p))+" is out of the game.");if(p==V){const i=G.S.p.findIndex((P,i)=>i!=me&&!P.out);if(i>=0)V=i}break;
+ case"DEFEATED":say1(n(e.id)+" is defeated.");break;case"DESTROYED":say1(n(e.id)+" is destroyed.");break;case"SACRIFICED":S_("stab",{v:.7});say1(n(e.id)+" is sacrificed.");break;
+ case"negate":S_("clash",{v:.8});say1(n(e.id)+" is stopped.");break;case"DECK_EMPTY":say1(`${esc(p==me?"Your":nm(p)+"'s")} deck is empty. The Prison becomes the deck.`);break;
+ case"vp":if(e.n)S_("bell",{v:.8});if(e.n)say1(`${s("get")} ${e.n} victory point${e.n==1?"":"s"}.`);break;case"out":S_("gong");say1(p==me?"You are out of the game.":esc(nm(p))+" is out of the game.");if(p==V){const i=G.S.p.findIndex((P,i)=>i!=me&&!P.out);if(i>=0)V=i}break;
  case"REVEALED":if(p!=me){say1(`${s("reveal")} ${n(e.id)}.`)}break;
  case"look":if(p==me&&e.ids.length)looks.push({t:e.q==me?"Top of your deck":"Top of "+nm(e.q)+"'s deck",ids:e.ids,k:e.ids.map(id=>cc(id).k)});break}}}
 // a General arriving gets the whole screen, whoever plays it
@@ -2109,16 +2140,16 @@ function glide(w0,noOf){const S=G.S,now=seen(),z0=pz,done=new Set();pz=S.c.map(c
  for(const id in now){const n=now[id];if(id=="V"||done.has(n.e))continue;const o=held&&held.id==id?held:w0[id],e=n.e,z=e.style.zIndex,fly=(o,ms,wait,k0)=>{e.style.zIndex=63;e.animate([{translate:`${o.x-n.x}px ${o.y-n.y}px`,scale:k0||o.w/n.w},{translate:"0 0",scale:1}],{duration:ms,delay:wait||0,easing:EASE,fill:"backwards"}).onfinish=()=>e.style.zIndex=z};
   if(o){if(noOf&&e.closest("#t_of"))continue;if(Math.hypot(o.x-n.x,o.y-n.y)>4){done.add(e);fly(o,280)}}
   else if(z0[id]!=pz[id]){done.add(e);const f=z0[id]&&spot(+z0[id].slice(-1),z0[id].slice(0,-1));if(!f){e.animate([{scale:.2,opacity:0},{scale:1.12,opacity:1,offset:.7},{scale:1}],{duration:340,easing:EASE});continue}
-   const dr=/^deck/.test(z0[id])&&cc(id).z=="hand",w=dr?dl++*120:0;fly(box(f),dr?420:380,w,.3);if(dr){const b=document.createElement("img");b.src="art/back.webp";e.append(b);b.animate([{opacity:1},{opacity:1,offset:.55},{opacity:0}],{duration:420,delay:w,fill:"both"}).onfinish=()=>b.remove()}}
+   const dr=/^deck/.test(z0[id])&&cc(id).z=="hand",w=dr?dl++*120:0;if(dr)S_("slide",{t:w/1e3,v:.7});else lands(id,z0[id],e);fly(box(f),dr?420:380,w,.3);if(dr){const b=document.createElement("img");b.src="art/back.webp";e.append(b);b.animate([{opacity:1},{opacity:1,offset:.55},{opacity:0}],{duration:420,delay:w,fill:"both"}).onfinish=()=>b.remove()}}
   if(done.has(e)&&cc(id).z=="field"&&z0[id]!=pz[id])e.animate([{filter:"brightness(1)"},{filter:"brightness(1.9)",offset:.7},{filter:"brightness(1)"}],{duration:620})}
- let k=0;for(const id in w0){if(id=="V"||now[id]||z0[id]==pz[id]||k>14)continue;const c=cc(id),p=+z0[id].slice(-1);if(p!=me&&!DK&&w0.V!=V)continue;k++;const h=c.z=="eq"&&now[c.on];h?gone2(w0[id],h):gone(held&&held.id==id?held:w0[id],c.p,c.z)}
+ let k=0;for(const id in w0){if(id=="V"||now[id]||z0[id]==pz[id]||k>14)continue;const c=cc(id),p=+z0[id].slice(-1);if(p!=me&&!DK&&w0.V!=V)continue;if(c.z=="grave"&&/^field/.test(z0[id]))dies(+id,w0[id].e,k);k++;const h=c.z=="eq"&&now[c.on];h?gone2(w0[id],h):gone(held&&held.id==id?held:w0[id],c.p,c.z)}
  held=null;return now}
 // an Equipment flies onto its unit
 function gone2(o,t){const g=o.e.cloneNode(true);ghost(g);g.style.cssText=`--w:${o.w}px;left:${o.x-o.w/2}px;top:${o.y-o.h/2}px;width:${o.w}px;height:${o.h}px;z-index:64;pointer-events:none`;$("tw").append(g);g.animate([{translate:"0 0",scale:1},{translate:`${t.x-o.x}px ${t.y-o.y}px`,scale:.4}],{duration:320,easing:EASE}).onfinish=()=>{g.remove();ring(t.e,"#ffd77a")}}
 async function run(){const n=rn;while(Q.length&&on&&n==rn){const q=Q.shift();
- if(q.k=="ban"){const b=$("t_ban");b.textContent=q.t;b.className=q.c;void b.offsetWidth;b.classList.add("on");await nap(q.ms)}
- else if(q.k=="star")await stage(q);else if(q.k=="gen")await enter(q);else{const L=[q];while(Q[0]&&Q[0].k=="hit")L.push(Q.shift());await blows(L,n)}}}
-async function stage(q){const s=$("t_sh"),d=BK[q.c];s.innerHTML=`<canvas width="${W}" height="${H}"></canvas><b>${esc(q.t)}</b>`;s.className="on";const c=s.firstChild,t=box(tab(q.p)||c),b=box(c);paint(c,q.c);
+ if(q.k=="ban"){S_(q.s,{v:q.s=="drum"?.4:q.s=="turn"?.7:.8});if(q.ride){S_("gallop",{t:.5});S_("neigh",{t:.75,v:.6})}const b=$("t_ban");b.textContent=q.t;b.className=q.c;void b.offsetWidth;b.classList.add("on");await nap(q.ms)}
+ else if(q.k=="blk"){const e=card(q.id);if(e){S_("shield",{e,a:.17,v:.8});ring(e,"#8fc7ff");await sleep(170)}}else if(q.k=="star")await stage(q);else if(q.k=="gen")await enter(q);else{const L=[q];while(Q[0]&&Q[0].k=="hit")L.push(Q.shift());await blows(L,n)}}}
+async function stage(q){const s=$("t_sh"),d=BK[q.c];S_(d.type=="Trap"?"trap":isStory(d)?"scroll":"flip");s.innerHTML=`<canvas width="${W}" height="${H}"></canvas><b>${esc(q.t)}</b>`;s.className="on";const c=s.firstChild,t=box(tab(q.p)||c),b=box(c);paint(c,q.c);
  c.animate([{translate:`${t.x-b.x}px ${t.y-b.y}px`,scale:.12,opacity:.3},{translate:"0 0",scale:1,opacity:1}],{duration:300,easing:EASE});await nap(isStory(d)?1700:1250);
  c.animate([{scale:1,opacity:1},{scale:isStory(d)?1.1:.5,opacity:0}],{duration:200,easing:"ease-in",fill:"forwards"});await sleep(180);s.className=""}
 const shake=n=>{if(!matchMedia("(prefers-reduced-motion:reduce)").matches)$("tw").animate([0,1,-.9,.7,-.5,.3,0].map((k,i)=>({translate:`${k*n}px ${(i%2?-.7:.6)*k*n}px`})),{duration:240+n*16})};
@@ -2130,16 +2161,16 @@ async function enter(q){const s=$("t_sh"),d=BK[q.c],e=ENT[q.c]||EK[Math.abs(hsh(
  const[bg,w,t]=s.children,c=w.firstChild,A=(x,k,o)=>x.animate(k,{fill:"both",...o}),bit=(css,k,o,cl)=>{const i=document.createElement("i");i.style.cssText=css;if(cl)i.className=cl;bg.append(i);A(i,k,o)},P=(m,f)=>{for(let i=0;i<m;i++)f(i)};
  s.style.visibility="hidden";s.className="on";await paint(c,q.c);s.style.visibility="";if(!ok())return;
  A(bg,[{opacity:0},{opacity:1}],{duration:e=="cut"?120:260});A(t,[{opacity:0,scale:e=="slam"?1.8:1,translate:e=="dash"?"60vw 0":"0 0"},{opacity:1,scale:1,translate:"0 0"}],{duration:300,delay:e=="cut"?760:620,easing:EASE});
- if(e=="slam"){P(26,()=>bit(`left:${R(0,100)}%;top:100%`,[{translate:"0 0",opacity:1},{translate:`${R(-50,50)}px ${-R(35,95)}vh`,opacity:0}],{duration:R(900,2200),delay:R(200,900)}));A(c,[{scale:3.2,opacity:0},{scale:1,opacity:1}],{duration:300,delay:180,easing:"cubic-bezier(.7,0,1,.6)"});await nap(480);if(ok())shake(13)}
- else if(e=="dash"){P(20,()=>bit(`left:0;top:${R(4,92)}%;width:${R(30,75)}%`,[{translate:"-90vw 0"},{translate:"120vw 0"}],{duration:R(260,520),delay:R(0,900)}));A(c,[{translate:"-130vw 0",transform:"skewX(24deg)"},{translate:"9vw 0",transform:"skewX(-9deg)",offset:.75},{translate:"0 0",transform:"none"}],{duration:560,delay:160,easing:"ease-out"});await nap(560);if(ok())shake(6)}
- else if(e=="court"){for(const x of["3%","78%"])bit(`left:${x}`,[{translate:"0 -105%"},{translate:"0 0"}],{duration:620,easing:EASE},"fg");P(22,()=>bit(`left:${R(0,100)}%;top:-3%`,[{translate:"0 0",rotate:"0deg"},{translate:`${R(-70,70)}px 108vh`,rotate:`${R(300,900)}deg`}],{duration:R(1700,3000),delay:R(100,900)}));A(c,[{translate:"0 50vh",opacity:0},{translate:"0 0",opacity:1}],{duration:760,delay:260,easing:EASE});await nap(760)}
+ if(e=="slam"){P(26,()=>bit(`left:${R(0,100)}%;top:100%`,[{translate:"0 0",opacity:1},{translate:`${R(-50,50)}px ${-R(35,95)}vh`,opacity:0}],{duration:R(900,2200),delay:R(200,900)}));A(c,[{scale:3.2,opacity:0},{scale:1,opacity:1}],{duration:300,delay:180,easing:"cubic-bezier(.7,0,1,.6)"});await nap(480);S_("bolt",{a:.2});S_("fallen",{v:.8});if(ok())shake(13)}
+ else if(e=="dash"){P(20,()=>bit(`left:0;top:${R(4,92)}%;width:${R(30,75)}%`,[{translate:"-90vw 0"},{translate:"120vw 0"}],{duration:R(260,520),delay:R(0,900)}));A(c,[{translate:"-130vw 0",transform:"skewX(24deg)"},{translate:"9vw 0",transform:"skewX(-9deg)",offset:.75},{translate:"0 0",transform:"none"}],{duration:560,delay:160,easing:"ease-out"});S_("gallop",{v:.6});S_("heavy",{t:.3});await nap(560);if(ok())shake(6)}
+ else if(e=="court"){for(const x of["3%","78%"])bit(`left:${x}`,[{translate:"0 -105%"},{translate:"0 0"}],{duration:620,easing:EASE},"fg");P(22,()=>bit(`left:${R(0,100)}%;top:-3%`,[{translate:"0 0",rotate:"0deg"},{translate:`${R(-70,70)}px 108vh`,rotate:`${R(300,900)}deg`}],{duration:R(1700,3000),delay:R(100,900)}));A(c,[{translate:"0 50vh",opacity:0},{translate:"0 0",opacity:1}],{duration:760,delay:260,easing:EASE});S_("gong",{v:.8});await nap(760)}
  else if(e=="cut"){const f=document.createElement("canvas");f.width=W;f.height=H;f.getContext("2d").drawImage(c,0,0);w.append(f);c.style.clipPath="polygon(0 0,100% 0,100% 32%,0 68%)";f.style.clipPath="polygon(0 68%,100% 32%,100% 100%,0 100%)";
-  bit("",[{scale:"0 1",transformOrigin:"0 50%"},{scale:"1 1",transformOrigin:"0 50%",offset:.5},{scale:"1 0",transformOrigin:"0 50%"}],{duration:420,delay:260});for(const[x,k]of[[c,1],[f,-1]])A(x,[{translate:`${46*k}px ${-22*k}px`,opacity:0},{translate:`${46*k}px ${-22*k}px`,opacity:1,offset:.3},{translate:"0 0",opacity:1}],{duration:520,delay:440,easing:"ease-in"});await nap(960);if(ok())shake(4)}
- else{P(13,()=>{const z=R(20,120);bit(`left:${R(-5,95)}%;top:${R(0,92)}%;width:${z}px;height:${z*R(.6,1)}px`,[{scale:0},{scale:1.2,offset:.6},{scale:1}],{duration:220,delay:R(150,800)})});A(c,[{translate:"70vw -45vh",rotate:"-560deg",scale:.4},{translate:"-7vw 3vh",rotate:"14deg",scale:1.06,offset:.7},{translate:"0 0",rotate:"0deg",scale:1}],{duration:760,delay:120,easing:"ease-out"});await nap(650);if(ok())shake(7)}
+  bit("",[{scale:"0 1",transformOrigin:"0 50%"},{scale:"1 1",transformOrigin:"0 50%",offset:.5},{scale:"1 0",transformOrigin:"0 50%"}],{duration:420,delay:260});for(const[x,k]of[[c,1],[f,-1]])A(x,[{translate:`${46*k}px ${-22*k}px`,opacity:0},{translate:`${46*k}px ${-22*k}px`,opacity:1,offset:.3},{translate:"0 0",opacity:1}],{duration:520,delay:440,easing:"ease-in"});S_("ready",{v:.8});S_("sword",{t:.16});await nap(960);if(ok())shake(4)}
+ else{P(13,()=>{const z=R(20,120);bit(`left:${R(-5,95)}%;top:${R(0,92)}%;width:${z}px;height:${z*R(.6,1)}px`,[{scale:0},{scale:1.2,offset:.6},{scale:1}],{duration:220,delay:R(150,800)})});A(c,[{translate:"70vw -45vh",rotate:"-560deg",scale:.4},{translate:"-7vw 3vh",rotate:"14deg",scale:1.06,offset:.7},{translate:"0 0",rotate:"0deg",scale:1}],{duration:760,delay:120,easing:"ease-out"});S_("drum");S_("heavy",{t:.4,v:.7});await nap(650);if(ok())shake(7)}
  if(ok())await nap(d.narr&&d.narr.entry?2000:1350);if(!ok())return;s.animate([{opacity:1},{opacity:0}],{duration:200});await sleep(190);if(ok())s.className=""}
 // damage: the card that deals it rushes into what it hits; anything that isn't on the field throws a bolt
 async function blows(L,n){const gap=Math.min(360,2800/L.length),was=new Set();for(const h of L){if(n!=rn)return;const s=h.src!=null&&card(h.src),t=h.id!=null?card(h.id):tab(h.p),back=was.has(h.id+">"+h.src);was.add(h.src+">"+h.id);if(!t)continue;const T=box(t);
-  if(!back){const S0=s?box(s):held&&held.id==h.src?held:box($("t_st"));
+  blow(h,s,t,back);if(!back){const S0=s?box(s):held&&held.id==h.src?held:box($("t_st"));
    if(s&&s!=t){const z=s.style.zIndex;s.style.zIndex=65;s.animate([{translate:"0 0",scale:1},{translate:`${(S0.x-T.x)*.08}px ${(S0.y-T.y)*.08}px`,scale:1.08,offset:.25},{translate:`${(T.x-S0.x)*.8}px ${(T.y-S0.y)*.8}px`,scale:1.05,offset:.55},{translate:"0 0",scale:1}],{duration:460,easing:"ease-in-out"}).onfinish=()=>s.style.zIndex=z}
    else{const o=document.createElement("div");o.className="fxo";o.style.cssText=`left:${S0.x}px;top:${S0.y}px`;$("tw").append(o);o.animate([{translate:"0 0",scale:.6},{translate:`${T.x-S0.x}px ${T.y-S0.y}px`,scale:1.5}],{duration:240,easing:"ease-in"}).onfinish=()=>o.remove()}
    await sleep(240)}
@@ -2234,7 +2265,7 @@ function mid(a){const S=G.S,st=S.st.map(t=>t.id),n=st.length,wn=S.war&&(S.war.q=
 // ---- blocking: bk = {attacker: [my blockers]} until you press the button ----
 const blkN=()=>new Set(Object.values(bk).flat()).size;
 function block(t,b){const a=mine(),w=a&&a.t=="blk"&&grpOf(t).map(i=>a.vs.find(w=>w.id==i)).filter(w=>w&&w.o.includes(b)).sort((x,y)=>(bk[x.id]||[]).length-(bk[y.id]||[]).length)[0];if(!w)return 0;if((bk[w.id]||[]).includes(b))return 1;
- const on=Object.keys(bk).filter(k=>bk[k].includes(b));if(on.length>=a.cap[b])bk[on[0]]=bk[on[0]].filter(x=>x!=b);(bk[w.id]=bk[w.id]||[]).push(b);return 1}
+ const on=Object.keys(bk).filter(k=>bk[k].includes(b));if(on.length>=a.cap[b])bk[on[0]]=bk[on[0]].filter(x=>x!=b);(bk[w.id]=bk[w.id]||[]).push(b);S_("guard",{e:card(b)});return 1}
 const unblock=b=>{for(const k in bk)bk[k]=bk[k].filter(x=>x!=b)};
 // hold an attacker or a blocker: how that fight would end, before you commit
 const names=L=>L.map(id=>K(id).name).join(", ").replace(/, ([^,]*)$/," and $1");
@@ -2245,7 +2276,7 @@ function fightOff(){$("tw").classList.remove("fv");$("tw").querySelectorAll(".fo
 const CU={};function coinU(k){if(CU[k])return CU[k];const c=document.createElement("canvas"),X0=X;c.width=c.height=48;X=c.getContext("2d");try{k=="T"?icon("tribute",2,24,44):k=="SAC"?icon("sacrifice",2,24,44):coin(24,24,44,k,null)}finally{X=X0}return CU[k]=c.toDataURL()}
 // damage and healing numbers rise from the card or the player's name
 function float(e,t,g){const b=box(e),d=document.createElement("div");d.className="tfl"+(g?" g":"");d.textContent=t;d.style.left=b.x+"px";d.style.top=b.y-14+"px";$("tw").append(d);setTimeout(()=>d.remove(),1100)}
-function floats(){for(const f of fl.splice(0).slice(-14)){const e=f.id!=null?card(f.id):tab(f.p);if(e)float(e,f.t,f.g)}}
+function floats(){if(fl.some(f=>f.g))S_("heal",{v:.7});for(const f of fl.splice(0).slice(-14)){const e=f.id!=null?card(f.id):tab(f.p);if(e)float(e,f.t,f.g)}}
 // ---- questions ----
 function panel(h,c){B.p=[];$("t_pk").className=h?"on "+(c||""):"";if(h){const e=$("t_pk").querySelector(".tgr"),y=e?e.scrollTop:0;$("t_pk").innerHTML=h();const n=$("t_pk").querySelector(".tgr");if(n)n.scrollTop=y}else $("t_pk").innerHTML=""}
 const head=(t,s,id)=>`<header>${id!=null&&!hid(id)?tile([id],"","").replace(/ ex/,""):""}<div><h3>${esc(t)}</h3>${s?`<p>${esc(s)}</p>`:""}</div></header>`;
@@ -2274,7 +2305,7 @@ function ask1(a){const S=G.S,g=pk.g,yn=/^(yes|pay)$/.test(a.o[0]&&a.o[0].a),send
  const okN=tot>=min&&tot<=max,pick=o0.id==null&&a.t=="pick";
  return H+`<div class="tgr${a.o.length<4?" few":""}">${body}</div><footer>${o0.id==null&&a.q!="Choose one"?"":pe}${pick?"":pb0(tot||!no||min?yes+(max>1&&tot&&a.t!="split"?` (${tot})`:""):no,()=>{const r=[];g.forEach((ix,i)=>r.push(...ix.slice(0,pk.n[i]||0)));send(a.t=="split"?pk.n:a.t=="pick"?r[0]:r)},"go",!okN)}</footer>`}
 // ---- the mulligan: double-tap a card to swap it; the new one stays ----
-function mulUI(a){if(!pk||!pk.mul)pk={mul:1,n:0,sel:a.h.find(id=>a.o.some(o=>o.id==id))??a.h[0]};pk.a=a;const S=G.S,sw=new Set(a.o.map(o=>o.id)),nw=new Set(a.nw),n=a.nw.length,P=S.p[me],f=n>pk.n;if(f)pk.sel=a.nw[n-1];
+function mulUI(a){if(!pk||!pk.mul)pk={mul:1,n:0,sel:a.h.find(id=>a.o.some(o=>o.id==id))??a.h[0]};pk.a=a;const S=G.S,sw=new Set(a.o.map(o=>o.id)),nw=new Set(a.nw),n=a.nw.length,P=S.p[me],f=n>pk.n;if(f)pk.sel=a.nw[n-1];if(f)S_("slide",{t:.16});else if(was==null&&!pk.d)S_("shuffle",{v:.6});
  const cv=$("t_pk").querySelector(".mbig canvas"),k=cc(pk.sel).k,old=cv&&cv.dataset.k==k&&cv;
  panel(()=>`<div class="mtop"><div><h3>Your opening hand</h3><p>${a.o.length>1?`Double-${DK?"click":"tap"} a card to swap it. The new card stays.`:"Nothing left to swap."} ${sv(S.f,"go","goes")} first.</p></div><div class="mz" data-mz="deck"><b>${P.deck.length-n}</b>Deck</div><div class="mz" data-mz="prison"><b>${P.prison.length+n}</b>Prison</div></div>
  <div class="mbig"><canvas width="${W}" height="${H}" data-k="${esc(k)}"${TH[k]?` style="background-image:url(${TH[k].u})"`:""}></canvas></div><div class="mgr">${a.h.map(id=>{const g=K(id).type=="General";return tile([id],"",(id==pk.sel?"sel ":"")+(g?"gen":nw.has(id)?"nw":"")).replace("<div ",`<div data-m="${id}" `).replace(/<\/div>$/,(g?"<small>General stays</small>":nw.has(id)?"<small>New</small>":id==pk.sel&&sw.has(id)?`<small>Double-${DK?"click":"tap"} to swap</small>`:"")+"</div>")}).join("")}</div><footer>${pb0("Keep this hand",()=>{pk=null;put(me,a.o.length-1)},"go")}</footer>`,"mul");
@@ -2289,10 +2320,10 @@ function step(i,d){const a=pk.a,m=a.t=="split"?a.tot:pk.g[i].length,t=pk.n.reduc
 // tapping a choice: one-card questions move the mark, the others add and take away
 function tap(i){const a=pk.a,mx=a.t=="pick"?1:a.max??a.o.length;if(a.t=="split")return step(i,1);if(pk.n[i])pk.n[i]=pk.n[i]<pk.g[i].length&&mx>1&&pk.n.reduce((s,n)=>s+(n||0),0)<mx?pk.n[i]+1:0;else{if(mx==1)pk.n=[];else if(pk.n.reduce((s,n)=>s+(n||0),0)>=mx)return;pk.n[i]=1}askUI(a)}
 function view(t,ids,f,ks){if(!f)stay=1;panel(()=>head(t,ids.length?"":"Empty.")+`<div class="tgr">${MME.still(G.S,()=>(ks||ids.length<13?ids.map(id=>[id]):groups(ids)).map((g,i)=>{const k=ks?ks[i]:cc(g[0]).k;return`<div class="tc" data-k="${esc(k)}" data-v="${g[0]}">${thumb(k)}${g.length>1?`<em>×${g.length}</em>`:""}</div>`}).join(""))}</div><footer>${pb0("Close",f||(()=>{stay=0;panel();next()}),"go")}</footer>`)}
-function menu(){stay=1;clearTimeout(tm);panel(()=>head("Menu","")+`<div class="tgr">${pb0("Leave for now (you can come back to this match from the Binder)",()=>location.hash="binder","topt")}${G.on?pb0("Leave this match for good (the computer takes over for you)",()=>sure("Leave this match? You can't come back to it.",quit,"Leave"),"topt"):pb0("End this match",()=>sure("End this match? You can't come back to it.",quit),"topt")}</div><footer>${pb0("Back to the match",()=>{stay=0;next()},"go")}</footer>`)}
+function menu(){stay=1;clearTimeout(tm);panel(()=>head("Menu","")+`<div class="tgr">${pb0("Sound: "+(SND.mute?"off":"on"),()=>{SND.mute=!SND.mute;menu()},"topt")}${pb0("Leave for now (you can come back to this match from the Binder)",()=>location.hash="binder","topt")}${G.on?pb0("Leave this match for good (the computer takes over for you)",()=>sure("Leave this match? You can't come back to it.",quit,"Leave"),"topt"):pb0("End this match",()=>sure("End this match? You can't come back to it.",quit),"topt")}</div><footer>${pb0("Back to the match",()=>{stay=0;next()},"go")}</footer>`)}
 const sure=(t,f,y)=>ask(t,{y:y||"End it",red:1,f});
 function quit(){G.on?ON.quit():localStorage.removeItem(KEY);G=null;location.hash="binder"}
-function over(){if(!G.on)localStorage.removeItem(KEY);const w=G.S.end.w,P=G.S.p[w];panel(()=>`<div class="tend"><b>${w==me?"You win!":w<0?"Nobody wins":esc(P.n)+" wins"}</b>${P&&P.vp>=25?"25 victory points. ":""}The match took ${G.S.rd} round${G.S.rd==1?"":"s"}.</div><footer>${pb0("Back to the Binder",quit,"")}${G.on?"":pb0("Play again",()=>{start(cfg.pl.length);next()},"go")}</footer>`)}
+function over(){if(ended!=rn){ended=rn;S_(G.S.end.w==me?"horn":"gong",{t:.3})}if(!G.on)localStorage.removeItem(KEY);const w=G.S.end.w,P=G.S.p[w];panel(()=>`<div class="tend"><b>${w==me?"You win!":w<0?"Nobody wins":esc(P.n)+" wins"}</b>${P&&P.vp>=25?"25 victory points. ":""}The match took ${G.S.rd} round${G.S.rd==1?"":"s"}.</div><footer>${pb0("Back to the Binder",quit,"")}${G.on?"":pb0("Play again",()=>{start(cfg.pl.length);next()},"go")}</footer>`)}
 // ---- a card shown big, with what you can do with it ----
 const stats=id=>{const c=id!=null?cc(id):null,S=G.S;if(!c||c.z!="field")return"";const d=BK[c.k],a=MME.atk(S,id),f=MME.def(S,id),r=MME.arm(S,id),kw=["FLANK","RUSH","RANGED","FLYING","CLEAVE","GUARD","PIERCE","LEECH","NITO","INFANTRY","CAVALRY"].filter(w=>MME.kws(S,id,w).length&&!(d.keywords||[]).some(x=>x.toUpperCase().startsWith(w)));
   return[d.type=="Structure"?"":"ATK "+a,`DEF ${f-(c.dmg||0)}${c.dmg?" of "+f:""}`,r?"Armor "+r:"",c.ex?"Exhausted":"",...kw.map(w=>w[0]+w.slice(1).toLowerCase()),...Object.entries(c.ct||{}).map(([a,b])=>`${b} ${a}`)].filter(Boolean).map(esc).join(" · ")+((c.eq||[]).length?`<div class="row">${c.eq.map(e=>tile([e],"","")).join("")}</div>`:"")};
@@ -2313,7 +2344,7 @@ function tips(id){const c=cc(id),a=mine();if(c.p!=me)return"";const g=c.z=="fiel
 const uses=o=>o.a&&!/^(play|res|trib|flip)$/.test(o.a);
 const foeAim=k=>/"base":"(CHOSEN_(UNIT|ENEMY_UNIT|GENERAL|ENEMY_GENERAL|PLAYERS_UNITS))"/.test(JSON.stringify((BK[k].abilities||[]).filter(a=>/^(PLAY|DEPLOY|PLAY_OR_FLIP|FLIPPED)$/.test(a.trigger))));
 const freeAt=id=>cc(id).z=="field"&&cc(id).p==me&&MME.canAtk(G.S,id),wars=a=>a&&a.q=="Your move"?a.o.filter(o=>o.a=="war").map(o=>o.q):[];
-function join(q,ids){at=at&&at.q==q?{q,ids:[...new Set([...at.ids,...ids])]}:{q,ids:[...ids]};V=q;draw()}
+function join(q,ids){at=at&&at.q==q?{q,ids:[...new Set([...at.ids,...ids])]}:{q,ids:[...ids]};S_(kwd(ids[0],"CAVALRY")?"gallop":human(K(ids[0]))?"ready":"slide",{e:card(ids[0]),v:.5});V=q;draw()}
 function why(id){const a=mine(),t=K(id).type,S=G.S;if(!a||!a.o)return S.a==me?"":"It's not your turn.";if(a.q!="Your move")return"You can't respond with this.";
  if(t=="Trap")return"Place it face down in your base. You can activate it later, when its moment comes.";if(t=="Resource")return"You already placed a card in your base this turn.";if(!MME.pays(S,me,id))return"You can't pay for this yet.";return"You can't play this right now."}
 function acts(ids){const id=ids[0],a=mine(),c=cc(id),o=[],go=i=>()=>put(me,i);if(c.p!=me||!turn(a))return c.p==me&&c.z=="hand"?Object.assign([],{note:why(id)}):[];
