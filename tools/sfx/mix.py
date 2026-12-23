@@ -5,7 +5,7 @@ D={'s':'oga/sword_-_starninjas_1/','c':'oga/sword_clash_-_starninjas_0/','k':'og
 M={}
 def src(n):
     if n not in M:
-        f=D[n[0]]+n[2:]+'.ogg' if n[1:2]==':' else f'raw/{n}.mp3';x=load(f).astype(np.float64);assert len(x)>300,n
+        f=D[n[0]]+n[2:]+'.ogg' if n[1:2]==':' else f'voice/{n[1:]}.wav' if n[0]=='@' else f'raw/{n}.mp3';x=load(f).astype(np.float64);assert len(x)>300,n
         # drop the offset hum below 25 Hz, bring the peak to 1
         x=sosfilt(butter(2,25,'hp',fs=SR,output='sos'),x);M[n]=x/np.abs(x).max()
     return M[n]
@@ -75,6 +75,10 @@ add('stone',mix([(cut('sw2',p=.8),H-.05,-9,1),(cut('b:rock_breaking_01',p=.85),H
 add('bolt',mix([(cut('sw2',p=.6),H-.09,-6,1),(cut('b:hit_02',p=.9),H,0,1),(shelf(cut('b:hit_06',p=.8),3000,-6),H,-7,1)],.8,.22))
 add('stab',mix([(shelf(cut('r:drawKnife3'),5000,-4),.1,-10,1),(cut('cut3',p=.95),.22,0,1)],.65,.2))
 add('guard',mix([(cut('r:handleSmallLeather'),.06,-7,1),(lp(cut('w:wood_hit_08',p=1.05),2200),.12,-3,1),(cut('w:metal_hit_03',p=1.1),.12,-14,1)],.5,.12,ROOM))
+# the Generals shout their names (tools/sfx/voice): dry voice, a hall behind it, a low thump under Ono, wind under Cougar
+def name(n,d,wet,*L):x=cut('@'+n);return tail(mix([(x,.02,0,0),*L],d,wet,BIG),.5)
+BIG=ir(1.6,3600);BIG/=np.sqrt((BIG**2).sum())
+add('hizu',name('hizu',2.1,.14));add('ono',name('ono',2.0,.12,(lp(cut('b:hit_07'),300),.03,-9,0)));add('jin',name('jin',1.5,.07));add('mugen',name('mugen',2.0,.11));add('cougar',name('cougar',1.5,.1,(shelf(cut('sw2',p=.7),2500,-6),0,-13,0)))
 if __name__=='__main__':
     # one file: .15 s silence, then every clip with .06 s between them
     out=[np.zeros(int(.15*SR))];t=.15;idx={}
