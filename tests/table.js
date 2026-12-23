@@ -8,6 +8,9 @@ const cards=MME.cards.concat([
  {name:"T Bow",type:"Unit",subtype:"Beast",cost:["GENERIC"],atk:1,def:3,keywords:["RANGED"]},
  {name:"T Cleave",type:"Unit",subtype:"Beast",cost:["GENERIC"],atk:3,def:3,keywords:["CLEAVE"]},
  {name:"T Shout",type:"Story",cost:["GENERIC"],keywords:["PROVOKE"],abilities:[{trigger:"PLAY",trigger_details:{who:"SELF"},conditions:null,sequence:[{type:"action",action:"DRAW_CARD",params:{amount:2},target:{base:"YOU"}}],limit:{type:"NONE"}}]},
+ {name:"T Zap",type:"Story",cost:["GENERIC"],keywords:["PROVOKE"],abilities:[{trigger:"PLAY",trigger_details:{who:"SELF"},conditions:null,sequence:[{type:"action",action:"DESTROY",params:{},target:{base:"CHOSEN_ENEMY_UNIT"}}],limit:{type:"NONE"}}]},
+ {name:"T Altar",type:"Story",cost:["GENERIC"],abilities:[{trigger:"PLAY",trigger_details:{who:"SELF"},conditions:null,sequence:[{type:"action",action:"SACRIFICE",params:{},target:{base:"CHOSEN_ALLY_UNIT"}}],limit:{type:"NONE"}}]},
+ {name:"T Swarm",type:"Story",cost:["GENERIC"],abilities:[{trigger:"PLAY",trigger_details:{who:"SELF"},conditions:null,sequence:[{type:"action",action:"CREATE_TOKEN",params:{amount:300,token_name:"Ninja",location:"FIELD"},target:{base:"YOU"}}],limit:{type:"NONE"}}]},
  {name:"T No",type:"Story",cost:["GENERIC"],abilities:[{trigger:"PLAY",trigger_details:{who:"SELF"},conditions:null,sequence:[{type:"action",action:"NEGATE",params:{what:"STORY"}}],limit:{type:"NONE"}}]},
  {name:"T Dig",type:"Story",cost:["GENERIC"],keywords:["EXCAVATE:3"]},
  {name:"T Tick",type:"Structure",cost:[],structure_def:1,abilities:[{trigger:"USE",trigger_details:{},conditions:null,sequence:[],limit:{type:"NONE"}}]},
@@ -16,8 +19,8 @@ const slug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,"_");
 let fails=0;const eq=(a,b,m)=>{const A=JSON.stringify(a),B=JSON.stringify(b);if(A!=B){fails++;console.log("FAIL",m,"got",A,"want",B)}else console.log("ok  ",m)};
 const filler=Array(30).fill("deadly_ninja");
 // A two-player game past the mulligan, both players' cards from `extra` moved where asked.
-function mk(d0,d1){d1=d0=[...d0,...(d1||[])];const G=MME.start(cards,{seed:7,pl:[{n:"A",deck:["hizu_the_feudal_lord",...d0,...filler]},{n:"B",deck:["cougar_the_speed_demon",...d1,...filler]}]});
- MME.act(G,0,[]);MME.act(G,1,[]);return G}
+function mk(d0,d1,np=2){d1=d0=[...d0,...(d1||[])];const G=MME.start(cards,{seed:7,pl:[{n:"A",deck:["hizu_the_feudal_lord",...d0,...filler]},{n:"B",deck:["cougar_the_speed_demon",...d1,...filler]},...Array.from({length:np-2},(_,i)=>({n:"P"+i,deck:["ono_shogun_of_death",...filler]}))]});
+ for(let p=0;p<np;p++)MME.act(G,p,[]);return G}
 function to(G,p,k,z,o={}){const S=G.S,P=S.p[p];for(const zz of["deck","hand","prison","grave"]){const i=P[zz].findIndex(id=>S.c[id].k==k&&S.c[id].z==zz);if(i<0)continue;const id=P[zz][i];P[zz].splice(i,1);S.c[id].z=z;S.c[id].p=p;
   if(z=="field"){P.field.push(id);S.c[id].arm=(cards.find(c=>slug(c.name)==k).armor|0)}else P[z].push(id);Object.assign(S.c[id],o);return id}throw Error("no "+k)}
 // Run the active player's move whose fields match.

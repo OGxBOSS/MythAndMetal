@@ -1,6 +1,6 @@
 // Card effects, responses, traps and the newer keywords on arranged tables (node tests/cards.js).
 const{MME,eq,mk,mv:mv0,has:has0,war:war0,fresh,myTurn,go,done,drive,nw,res,ans}=require("./table.js");
-const T=(name,f)=>{try{const G=mk([],[]);go(G);f(G,G.S,(p,k,z,o)=>nw(G,p,k,z,o))}catch(e){eq(e.message.slice(0,400),"",name)}};
+const T=(name,f,np)=>{try{const G=mk([],[],np);go(G);f(G,G.S,(p,k,z,o)=>nw(G,p,k,z,o))}catch(e){eq(e.message.slice(0,400),"",name)}};
 const mv=(G,f)=>{fresh(G);mv0(G,f)},has=(G,f)=>{fresh(G);return has0(G,f)},war=(G,...a)=>{fresh(G);war0(G,...a)};
 const play=(G,id,st,a="play")=>{mv(G,{a,id});drive(G,st)};
 const ninjas=(S,p)=>S.p[p].field.filter(id=>/ninja/i.test(S.c[id].k)&&S.c[id].z=="field").length;
@@ -28,6 +28,13 @@ T("Flip in war",(G,S,C)=>{const a=C(0,N,"field"),b=C(1,"faceless_bodyguard","bas
 T("Answer a trap",(G,S,C)=>{res(G,0,"farm",1);res(G,1,"farm",1);const t=C(1,"broad_daylight","base",{fd:1}),n=C(0,"t_no","hand"),a=C(0,N,"field"),h=S.p[1].hp;mv(G,{a:"war",q:1});ans(G,[0]);while(!G.ask.q.startsWith("Activate"))ans(G,G.ask.o.length-1);ans(G,0);
  eq([G.ask.p,G.ask.q],[0,"Respond?"],"the attacker may answer a Trap");mv(G,{a:"pass"});drive(G);eq([S.c[a].z,S.p[1].hp],["prison",h],"then the Trap resolves and the War goes on")});
 T("Traps wait",(G,S,C)=>{res(G,1,"farm",1);C(1,"broad_daylight","base",{fd:1,tt:S.tn});C(0,N,"field");let n=0;mv(G,{a:"war",q:1});ans(G,[0]);while(G.ask.q!="Your move"){n+=G.ask.q.startsWith("Activate");ans(G,G.ask.t=="multi"?[]:G.ask.o.length-1)}eq(n,0,"a Trap tapped for Tribute this turn can't be activated")});
+
+T("Provoke 4 players",(G,S,C)=>{res(G,0,"farm",2);for(const p of[1,2,3]){res(G,p,"farm",2);C(p,"t_no","hand")}const n=C(2,N,"field"),z1=C(0,"t_zap","hand");mv(G,{a:"play",id:z1});if(G.ask.q=="Choose a card")ans(G,0);
+ eq(G.ask.p,2,"Provoke: whoever the card is aimed at is asked first");mv(G,{a:"pass"});eq(G.ask.p,1,"then turn order");mv(G,{a:"play",id:S.p[1].hand.find(id=>S.c[id].k=="t_no")});const seen=[];while(G.ask.q!="Your move"){seen.push(G.ask.p);ans(G,G.ask.o.length-1)}
+ eq([seen.includes(3)||seen.includes(2),S.c[n].z],[false,"field"],"once one player responds nobody else can; the response stopped it")},4);
+T("Provoke target gone",(G,S,C)=>{res(G,0,"farm",1);const n=C(1,N,"field");C(1,N,"field");const k=C(0,"t_zap","hand");mv(G,{a:"play",id:k});drive(G,[{q:"Choose a card",id:n}]);eq([S.c[n].z,S.p[1].field.length],["grave",1],"a Provoke card hits the target picked when it was played")});
+T("Generals and sacrifice",(G,S,C)=>{res(G,0,"farm",2);const g=C(0,"hizu_the_feudal_lord","field"),k=C(0,"t_altar","hand");play(G,k);eq(S.c[g].z,"field","a General can't be chosen for a sacrifice");C(0,N,"field");const m=S.p[0].field[1];play(G,C(0,"t_altar","hand"));eq([S.c[g].z,S.c[m].z],["field","grave"],"the other unit is")});
+T("No token limit",(G,S,C)=>{res(G,0,"farm",1);const t=Date.now(),k=C(0,"t_swarm","hand");play(G,k);myTurn(G,1);myTurn(G,0);eq([S.p[0].field.length,Date.now()-t<3000],[300,true],"300 tokens at once, and the game stays quick")});
 
 // ---- the cards ----
 T("Akeda",(G,S,C)=>{res(G,0,"farm",5);const k=C(0,"akeda_of_the_7","hand"),e=C(1,"t_wall","field"),e2=C(1,"t_leech","field");play(G,k,[{q:"Choose a card",id:e}]);eq(z(S,k,e,e2),["field","grave","field"],"Akeda destroys the chosen enemy unit");eq(S.c[k].ex,1,"and comes in exhausted")});
