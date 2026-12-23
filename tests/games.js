@@ -12,8 +12,9 @@ function deck(){const gens=cards.filter(c=>c.type=="General"),pool=cards.filter(
  g=0;while(d.length<50&&g++<5000)add(pick(pool));while(d.length<50)d.push(slug(pick(pool).name));return d}
 const W={play:6,res:8,trib:3,flip:2,war:4,use:3,tap:.1,end:1,pass:3};
 function bot(a){
+ if(a.t=="blk"){if(a.o.length&&R()<.4)return Math.floor(R()*a.o.length);const cap={...a.cap};return a.vs.map(w=>{const l=w.o.filter(b=>cap[b]>0&&R()<.35);if(w.no1&&l.length&&w.n+l.length<2)return[];l.forEach(b=>cap[b]--);return l})}
  if(a.t=="pick"){if(a.q=="Your move"||a.q=="Respond?"){const w=a.o.map(o=>W[o.a]);let r=R()*w.reduce((s,x)=>s+x,0);for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return a.o.length-1}return Math.floor(R()*a.o.length)}
- if(a.t=="multi"){const pr=a.q=="Pick cards to swap"?.15:a.q=="Pick your attackers"?.7:.45;let x=a.o.map((o,i)=>i).filter(()=>R()<pr);
+ if(a.t=="multi"){const pr=a.q=="Pick your attackers"?.7:.45;let x=a.o.map((o,i)=>i).filter(()=>R()<pr);
   if(x.length>(a.max??99))x=x.slice(0,a.max);for(let i=0;x.length<(a.min||0);i++)if(!x.includes(i))x.push(i);if(a.no1&&x.length==1)x=[];return x}
  if(a.t=="split"){const x=a.o.map(()=>0);for(let i=0;i<a.tot;i++)x[Math.floor(R()*x.length)]++;return x}}
 function check(G){const S=G.S,seen=new Map();

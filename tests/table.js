@@ -20,7 +20,7 @@ let fails=0;const eq=(a,b,m)=>{const A=JSON.stringify(a),B=JSON.stringify(b);if(
 const filler=Array(30).fill("deadly_ninja");
 // A two-player game past the mulligan, both players' cards from `extra` moved where asked.
 function mk(d0,d1,np=2){d1=d0=[...d0,...(d1||[])];const G=MME.start(cards,{seed:7,pl:[{n:"A",deck:["hizu_the_feudal_lord",...d0,...filler]},{n:"B",deck:["cougar_the_speed_demon",...d1,...filler]},...Array.from({length:np-2},(_,i)=>({n:"P"+i,deck:["ono_shogun_of_death",...filler]}))]});
- for(let p=0;p<np;p++)MME.act(G,p,[]);return G}
+ for(let p=0;p<np;p++)MME.act(G,p,G.ask.o.length-1);return G}
 function to(G,p,k,z,o={}){const S=G.S,P=S.p[p];for(const zz of["deck","hand","prison","grave"]){const i=P[zz].findIndex(id=>S.c[id].k==k&&S.c[id].z==zz);if(i<0)continue;const id=P[zz][i];P[zz].splice(i,1);S.c[id].z=z;S.c[id].p=p;
   if(z=="field"){P.field.push(id);S.c[id].arm=(cards.find(c=>slug(c.name)==k).armor|0)}else P[z].push(id);Object.assign(S.c[id],o);return id}throw Error("no "+k)}
 // Run the active player's move whose fields match.
@@ -30,7 +30,7 @@ function fresh(G){if(G.ask.q!="Your move")return;const S=G.S,id=S.c.length;S.c.p
 const has=(G,f)=>G.ask.o.some(o=>Object.keys(f).every(k=>o[k]==f[k]));
 const ids=(G,a)=>a.o.map(o=>o.id);
 // The plain answer to any question: pass, no, the first option, as few cards as allowed.
-const dflt=a=>a.t=="pick"?a.q=="Respond?"?a.o.length-1:/^(Activate|Do you)/.test(a.q)?1:0:a.t=="split"?a.o.map((_,i)=>i?0:a.tot):Array.from({length:a.min||0},(_,i)=>i);
+const dflt=a=>a.t=="blk"?a.vs.map(()=>[]):a.t=="pick"?/^(Respond|Swap)/.test(a.q)?a.o.length-1:/^(Activate|Do you)/.test(a.q)?1:0:a.t=="split"?a.o.map((_,i)=>i?0:a.tot):Array.from({length:a.min||0},(_,i)=>i);
 const ans=(G,x)=>{const a=G.ask;if(!MME.act(G,a.p,x))throw Error("refused "+JSON.stringify(x)+" for "+JSON.stringify(a))};
 // Answers questions until the next "Your move". Each step is {q, id | a | x | ids | p}: used at the first question starting with q; everything else gets the plain answer.
 function drive(G,steps=[]){steps=steps.slice();let n=0;while(G.ask&&G.ask.q!="Your move"){if(n++>300)throw Error("stuck");const a=G.ask,s=steps[0];
@@ -39,7 +39,7 @@ function drive(G,steps=[]){steps=steps.slice();let n=0;while(G.ask&&G.ask.q!="Yo
   else{const i=a.o.findIndex(o=>["id","a","p","x","i","at"].every(k=>!(k in s)||k=="p"||o[k]==s[k])&&(s.pl==null||o.p==s.pl));if(i<0)throw Error("option missing "+JSON.stringify(s)+" in "+JSON.stringify(a));ans(G,i)}}
  if(steps.length)throw Error("never asked "+JSON.stringify(steps[0]))}
 function war(G,q,at,blocks={},split){mv(G,{a:"war",q});ans(G,at.map(id=>ids(G,G.ask).indexOf(id)));
- while(G.ask&&G.ask.q!="Your move"){const a=G.ask;ans(G,a.q=="Block this attacker?"?(blocks[a.id]||[]).map(id=>ids(G,a).indexOf(id)):a.t=="split"?split:dflt(a))}}
+ while(G.ask&&G.ask.q!="Your move"){const a=G.ask;ans(G,a.t=="blk"?a.vs.map(w=>(blocks[w.id]||[]).filter(b=>w.o.includes(b))):a.t=="split"?split:dflt(a))}}
 // Make it player p's turn, main step.
 function myTurn(G,p){while(G.S.a!=p||G.ask.q!="Your move"){if(G.ask.q=="Your move")mv(G,{a:"end"});else ans(G,dflt(G.ask))}}
 // A new card k for player p in zone z (made from a filler card), and n ready Resources.

@@ -1,10 +1,15 @@
 // Rule-by-rule checks with arranged tables (node tests/rules.js).
-const{MME,eq,mk,to,mv,has,war,myTurn,fight,go,done}=require("./table.js");
+const{MME,cards,eq,mk,to,mv,has,war,myTurn,fight,go,done}=require("./table.js");
 {// Payment: Glass never takes Tribute.
  const G=mk(["farm","propaganda","ono_shogun_of_death"],[]);const S=G.S,p=0;
  const [x,y]=[0,1].map(()=>to(G,p,"deadly_ninja","base",{fd:1}));to(G,p,"farm","base");to(G,p,"propaganda","hand");to(G,p,"ono_shogun_of_death","hand");
  const pr=S.p[p].hand.find(id=>S.c[id].k=="propaganda"),on=S.p[p].hand.find(id=>S.c[id].k=="ono_shogun_of_death");
  myTurn(G,p);eq(has(G,{a:"play",id:pr}),true,"Glass + Tribute paid by a Farm and a face-down card");eq(has(G,{a:"play",id:on}),false,"Four Glass can't be paid with Tribute");}
+{// Mulligan: one card at a time, the new card stays, the General stays.
+ const G=MME.start(cards,{seed:7,pl:["hizu_the_feudal_lord","cougar_the_speed_demon"].map(g=>({n:g,deck:[g,...Array(49).fill("deadly_ninja")]}))}),S=G.S,h=S.p[0].hand.slice(),a=G.ask;
+ eq([a.p,a.q,a.o.length,a.h.length],[0,"Swap a card?",8,8],"7 cards can be swapped, not the General");const x=a.o[2].id,n=S.p[0].deck[0];MME.act(G,0,2);
+ eq([G.ask.p,G.ask.nw,G.ask.h[h.indexOf(x)]],[0,[n],n],"the new card takes its place");eq(G.ask.o.some(o=>o.id==n),false,"and can't be swapped");MME.act(G,0,G.ask.o.length-1);MME.act(G,1,G.ask.o.length-1);
+ eq([S.c[x].z,S.c[n].z,S.p[0].prison.length],["prison","hand",6],"the swapped card is in the Prison");}
 {// First player: second card on turn 1 comes in exhausted.
  const G=mk(["farm","farm"],["farm","farm"]);const S=G.S,p=S.a;const f=S.p[p].hand.filter(id=>S.c[id].k=="farm");
  if(f.length<2){to(G,p,"farm","hand");to(G,p,"farm","hand")}const ff=S.p[p].hand.filter(id=>S.c[id].k=="farm");
@@ -44,5 +49,5 @@ const{MME,eq,mk,to,mv,has,war,myTurn,fight,go,done}=require("./table.js");
  for(const id of P.deck.slice()){P.deck.splice(P.deck.indexOf(id),1);P.grave.push(id);S.c[id].z="grave"}const pn=P.prison.length;
  myTurn(G,q);eq([P.deck.length,P.prison.length],[pn-1,0],"Prison shuffled in as the deck");
  for(const id of P.deck.slice()){P.deck.splice(P.deck.indexOf(id),1);P.grave.push(id);S.c[id].z="grave"}myTurn(G,1-q);
- while(G.ask&&!S.end)MME.act(G,G.ask.p,G.ask.q=="Your move"?G.ask.o.length-1:G.ask.t=="multi"?[]:0);eq([S.end&&S.end.w,P.why],[1-q,"deck"],"empty deck and Prison loses");}
+ while(G.ask&&!S.end)MME.act(G,G.ask.p,G.ask.q=="Your move"?G.ask.o.length-1:G.ask.t=="multi"?[]:G.ask.t=="blk"?G.ask.vs.map(()=>[]):0);eq([S.end&&S.end.w,P.why],[1-q,"deck"],"empty deck and Prison loses");}
 done();

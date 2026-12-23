@@ -7,10 +7,10 @@ const ninjas=(S,p)=>S.p[p].field.filter(id=>/ninja/i.test(S.c[id].k)&&S.c[id].z=
 const N="deadly_ninja",z=(S,...l)=>l.map(id=>S.c[id].z);
 
 // ---- keywords ----
-T("Flying",(G,S,C)=>{const f=C(0,"t_fly","field"),n=C(1,N,"field"),b=C(1,"t_bow","field"),w=C(1,"t_fly","field");mv(G,{a:"war",q:1});ans(G,[0]);while(G.ask.q!="Block this attacker?")ans(G,G.ask.o.length-1);
- eq(G.ask.o.map(o=>o.id),[b,w],"Flying can only be blocked by Ranged or Flying")});
-T("Cleave",(G,S,C)=>{const a=C(0,"t_cleave","field"),n=C(1,N,"field"),m=C(1,N,"field");mv(G,{a:"war",q:1});ans(G,[0]);while(G.ask.q!="Block this attacker?")ans(G,G.ask.o.length-1);
- eq([MME.act(G,1,[0]),MME.act(G,1,[0,1])],[false,true],"Cleave: one blocker isn't allowed, two are")});
+T("Flying",(G,S,C)=>{const f=C(0,"t_fly","field"),n=C(1,N,"field"),b=C(1,"t_bow","field"),w=C(1,"t_fly","field");mv(G,{a:"war",q:1});ans(G,[0]);while(G.ask.q!="Choose your blocks")ans(G,G.ask.o.length-1);
+ eq(G.ask.vs[0].o,[b,w],"Flying can only be blocked by Ranged or Flying")});
+T("Cleave",(G,S,C)=>{const a=C(0,"t_cleave","field"),n=C(1,N,"field"),m=C(1,N,"field");mv(G,{a:"war",q:1});ans(G,[0]);while(G.ask.q!="Choose your blocks")ans(G,G.ask.o.length-1);
+ eq([MME.act(G,1,[[n]]),MME.act(G,1,[[n,m]])],[false,true],"Cleave: one blocker isn't allowed, two are")});
 T("Cleave 2",(G,S,C)=>{const a=C(0,"t_cleave","field"),n=C(1,N,"field"),h=S.p[1].hp;war(G,1,[a]);eq(h-S.p[1].hp,3,"Cleave can't be blocked by a lone unit")});
 T("Excavate",(G,S,C)=>{res(G,0,"farm",1);const d=C(0,"t_dig","hand"),top=S.p[0].deck.slice(0,3),n=S.p[0].deck.length;play(G,d,[{q:"Keep one card",id:top[2]}]);eq([S.c[top[2]].z,S.c[top[0]].z,S.c[top[1]].z,S.p[0].deck.length],["hand","grave","grave",n-3],"Excavate 3 keeps one in hand and sacrifices the others")});
 
@@ -23,8 +23,13 @@ T("Provoke negated",(G,S,C)=>{res(G,0,"farm",1);res(G,1,"farm",1);const s=C(0,"t
 T("No Provoke",(G,S,C)=>{res(G,0,"farm",1);res(G,1,"farm",1);const s=C(0,"t_dig","hand");C(1,"t_no","hand");mv(G,{a:"play",id:s});eq(G.ask.p,0,"without Provoke nobody can respond")});
 T("3 actions",(G,S,C)=>{res(G,0,"farm",1);res(G,1,"farm",6);const l=[1,2,3,4].map(()=>C(1,N,"hand")),s=C(0,"t_shout","hand");mv(G,{a:"play",id:s});let n=0;while(G.ask.p==1&&G.ask.q=="Respond?")mv(G,{a:"play",id:l[n++]});eq(n,3,"at most 3 actions in one response")});
 T("Flip in war",(G,S,C)=>{const a=C(0,N,"field"),b=C(1,"faceless_bodyguard","base",{fd:1}),b2=C(1,N,"base",{fd:1,ex:1,tt:S.tn-2});mv(G,{a:"war",q:1});ans(G,[0]);eq([G.ask.p,has(G,{a:"flip",id:b}),has(G,{a:"flip",id:b2})],[1,true,true],"the defender may flip a face-down card, also one tapped on an earlier turn");
- mv(G,{a:"flip",id:b});mv(G,{a:"pass"});while(G.ask.q!="Block this attacker?")ans(G,G.ask.o.length-1);eq(G.ask.o.some(o=>o.id==b),true,"an Ambush unit flipped in a War can block at once")});
+ mv(G,{a:"flip",id:b});mv(G,{a:"pass"});while(G.ask.q!="Choose your blocks")ans(G,G.ask.o.length-1);eq(G.ask.vs[0].o.includes(b),true,"an Ambush unit flipped in a War can block at once")});
 
+T("Block again",(G,S,C)=>{const a=C(0,N,"field"),w=C(1,"t_wall","field"),f=C(0,N,"base",{fd:1,tt:0}),d=C(1,"devoted_samurai","base",{fd:1,tt:0});mv(G,{a:"war",q:1});ans(G,[0]);ans(G,[[w]]);
+ eq([G.ask.p,G.ask.q],[0,"Respond?"],"the attacker may answer the blocks");mv(G,{a:"flip",id:f});if(G.ask.p==0)mv(G,{a:"pass"});eq([G.ask.p,G.ask.q],[1,"Respond?"],"then the defender");mv(G,{a:"flip",id:d});if(G.ask.p==1&&G.ask.q=="Respond?")mv(G,{a:"pass"});while(G.ask.q=="Respond?")ans(G,G.ask.o.length-1);
+ eq([G.ask.q,G.ask.more,G.ask.vs[0].o],["Choose your blocks",1,[d]],"a unit flipped after the blocks can still be added");ans(G,[[d]]);eq(S.war.bl[a],[w,d],"both block")});
+T("Act, then block",(G,S,C)=>{const a=C(0,N,"field"),w=C(1,"t_wall","field"),d=C(1,"devoted_samurai","base",{fd:1,tt:0});mv(G,{a:"war",q:1});ans(G,[0]);mv(G,{a:"flip",id:d});while(G.ask.q=="Respond?")ans(G,G.ask.o.length-1);
+ eq([G.ask.q,G.ask.vs[0].o],["Choose your blocks",[w,d]],"after an action the defender still picks blocks")});
 T("Answer a trap",(G,S,C)=>{res(G,0,"farm",1);res(G,1,"farm",1);const t=C(1,"broad_daylight","base",{fd:1}),n=C(0,"t_no","hand"),a=C(0,N,"field"),h=S.p[1].hp;mv(G,{a:"war",q:1});ans(G,[0]);while(!G.ask.q.startsWith("Activate"))ans(G,G.ask.o.length-1);ans(G,0);
  eq([G.ask.p,G.ask.q],[0,"Respond?"],"the attacker may answer a Trap");mv(G,{a:"pass"});drive(G);eq([S.c[a].z,S.p[1].hp],["prison",h],"then the Trap resolves and the War goes on")});
 T("Traps wait",(G,S,C)=>{res(G,1,"farm",1);C(1,"broad_daylight","base",{fd:1,tt:S.tn});C(0,N,"field");let n=0;mv(G,{a:"war",q:1});ans(G,[0]);while(G.ask.q!="Your move"){n+=G.ask.q.startsWith("Activate");ans(G,G.ask.t=="multi"?[]:G.ask.o.length-1)}eq(n,0,"a Trap tapped for Tribute this turn can't be activated")});
