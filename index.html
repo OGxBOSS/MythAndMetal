@@ -91,6 +91,7 @@ body.acct #acct{display:grid}
 #list label{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--gold);flex:none;cursor:pointer}#list label input{width:auto;margin:0}
 #list .upd{min-height:24px;padding:1px 7px;font-size:12px;flex:none}#list .gone{cursor:default;opacity:.7}
 #perm{display:none}body.adp #perm{display:inline-block}
+.ms::after{content:"";display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:#e0262a;box-shadow:0 0 6px #ff3b3b;vertical-align:.08em}.ins img{height:24px;display:block}
 .rd{position:relative}.rd::after{content:"";position:absolute;top:-5px;right:-5px;width:14px;height:14px;border-radius:50%;background:#e0262a;box-shadow:0 0 8px #ff3b3b}
 body.ro #up,body.ro #ac,body.ro #ar,body.ro #fb,body.ro #del,body.ro #rev,body.ro #tr{display:none}
 /* main menu (temporary): only the Card Forge works for now */
@@ -337,7 +338,7 @@ body.table #tbl{display:block}
     <canvas id="cv" width="750" height="1050" aria-label="Card preview. Tap a part of the card to edit it."></canvas>
     <div class="seg" id="mode" style="margin-top:10px"><button data-m="t">New template</button><button data-m="o">Old image</button></div>
     <div class="note" id="artn"></div>
-    <div class="tools"><button id="up">Upload art</button><button id="ac">Centre</button><button id="ar">Remove art</button><input id="file" type="file" accept="image/*" hidden></div>
+    <div class="tools"><button id="up" data-ms="art">Upload art</button><button id="ac">Centre</button><button id="ar">Remove art</button><input id="file" type="file" accept="image/*" hidden></div>
     <label style="margin-top:8px">Zoom<input id="az" type="range" min="1" max="4" step="0.01" value="1"></label>
     <div class="tools"><button id="fb">Frame break</button><span id="fbt" style="display:none;gap:6px;flex-wrap:wrap;align-items:center"><span class="seg" id="fbm"><button data-b="p" class="on">Paint</button><button data-b="e">Erase</button></span><label style="width:120px">Brush<input id="fbs" type="range" min="10" max="90" value="36"></label><button id="fbc">Clear</button></span></div>
     <div id="thb"><div id="thp"><canvas></canvas><b class="a"></b><b class="d"></b></div><div><b>Thumbnail</b><div class="pt"><canvas width="140" height="196"></canvas></div><p class="note">What shows on the table. Drag the picture to move it.</p><label>Zoom<input id="tz" type="range" min="1" max="5" step="0.01"></label><button id="tr">Reset</button></div></div>
@@ -913,7 +914,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
 return{V:2,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.21.0";
+const VER="0.22.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -933,10 +934,10 @@ const banOf=c=>c.tok?"black":c.ban||FBAN[c.faction]||"black";
 const STATS={Unit:[["atk","ATK"],["def","DEF"],["armor","Armor"]],General:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Vehicle:[["atk","ATK"],["def","DEF"],["armor","Armor"]],Equipment:[["weapon_atk_bonus","ATK bonus"],["equip_def_bonus","DEF bonus"]],Structure:[["structure_def","Structure DEF"]]};
 // #codes in text. w = word in keyword style (c colour over art, d colour on the scroll), u = underlined word, i = icon
 const SYM={rush:{w:"Rush",c:"#ff2a1f",d:"#b3120c"},swift:{w:"Flank",c:"#ffd21a",d:"#a87a00"},flank:{w:"Flank",c:"#ffd21a",d:"#a87a00"},ranged:{w:"Ranged",c:"#5fd84a",d:"#2c7a1e"},deploy:{w:"Deploy",c:"#55a8ff",d:"#1d5c9c"},war:{w:"War",c:"#ff4a3a",d:"#a01d14"},wager:{w:"Wager",c:"#f0c050",d:"#7a5a12"},upkeep:{w:"Upkeep",c:"#c89aff",d:"#6a4b8c"},heal:{w:"Heal",c:"#4fe07a",d:"#1f7d43"},ambush:{w:"Ambush",c:"#b8a0ff",d:"#4b3b6e"},defeated:{w:"Defeated",c:"#ff8a7a",d:"#6b1d1d"},impending:{w:"Impending",c:"#ffa040",d:"#7a3b10"},pierce:{w:"Pierce",c:"#ff7a4a",d:"#7a2c18"},nito:{w:"Nitō",c:"#ff3d8f",d:"#b0145a"},guardhuman:{w:"Guard Human",c:"#7cc4ff",d:"#2c5a7a"},guardsamurai:{w:"Guard Samurai",c:"#7cc4ff",d:"#2c5a7a"},guard:{w:"Guard",c:"#7cc4ff",d:"#2c5a7a"},spy:{w:"Spy",u:1},find:{w:"Find",u:1},flying:{w:"Flying",c:"#8fdcff",d:"#1f6b8c"},cleave:{w:"Cleave",c:"#ff7a4a",d:"#7a2c18"},provoke:{w:"Provoke",c:"#ff4a3a",d:"#a01d14"},infantry:{w:"Infantry",c:"#e8d08a",d:"#5a4a2a"},cavalry:{w:"Cavalry",c:"#e8d08a",d:"#5a4a2a"},leech:{w:"Leech",c:"#ff5a8a",d:"#6b1d3b"},excavate:{w:"Excavate",c:"#f0d070",d:"#6b5a2a"},defendwith:{w:"Defend with",u:1},structureUse:{w:"Structure. Use",u:1},
- draw:{i:"draw"},defend:{i:"defend"},exhausted:{i:"exhausted"},grave:{i:"grave"},sacrifice:{i:"sacrifice"},tribute:{i:"tribute"},food:{i:"FOOD"},steel:{i:"STEEL"},coin:{i:"COIN"},jade:{i:"JADE"},gold:{i:"GOLD"},glass:{i:"GLASS"},water:{i:"WATER"},jewel:{i:"JEWEL"}};
+ draw:{i:"draw"},defend:{i:"defend"},exhausted:{i:"exhausted"},grave:{i:"grave"},sacrifice:{i:"sacrifice"},tribute:{i:"tribute"},tributex:{i:"TX"},food:{i:"FOOD"},steel:{i:"STEEL"},coin:{i:"COIN"},jade:{i:"JADE"},gold:{i:"GOLD"},glass:{i:"GLASS"},water:{i:"WATER"},jewel:{i:"JEWEL"}};
 // words underlined on their own in rules text; a card can turn single ones off (c.nou: "word#n")
 const ULW=/\b(take control|activate|act|attack|atk|awaken|consume|create|deal|deck|defends?|destroy(?:ed)?|discard|dmg|draws?|equip|exhausted|flip|gains?|general|grave|heal|hp|imprison|kami|negate|ninja|pay|prison|res|resources?|sacrifice|send|shuffle|spy|story|summon|target(?:'s|’s)?|units?|use|vehicles?)\b/gi;
-const INS=["↵","#rush","#swift","#ranged","#deploy","#war","#upkeep","#heal","#ambush","#defeated","#impending","#pierce","#flying","#cleave","#provoke","#nito","#draw","#find","#spy","#defend","#exhausted","#grave","#sacrifice","#tribute","#food","#jade","#glass","#steel","#coin","#gold","#jewel","[Word]"];
+const INS=["↵","#rush","#swift","#ranged","#deploy","#war","#upkeep","#heal","#ambush","#defeated","#impending","#pierce","#flying","#cleave","#provoke","#nito","#draw","#find","#spy","#defend","#exhausted","#grave","#sacrifice","#tribute",...[1,2,3,4,5,6,7,8,9,10,"x"].map(n=>"#tribute"+n),"#food","#jade","#glass","#steel","#coin","#gold","#jewel","[Word]"];
 // Template pictures: every name in tpl/list.json is loaded from tpl/<name>.webp and drawn instead of the stand-in drawn in code.
 const TPL={};
 
@@ -1088,8 +1089,8 @@ const PARCH=(()=>{const c=document.createElement("canvas");c.width=c.height=256;
  for(let i=0;i<40;i++){g.fillStyle=`rgba(120,80,40,${r()*.06})`;g.beginPath();g.arc(r()*256,r()*256,8+r()*30,0,7);g.fill()}return c})();
 let PP=null;
 function torn(h,seed){const r=rnd(seed),p=new Path2D();p.moveTo(0,0);p.lineTo(W,0);p.lineTo(W,h);for(let x=W;x>0;x-=9)p.lineTo(x-9,h+(r()-.5)*10+Math.sin(x*.05)*3);p.closePath();return p}
-// see-through parchment across the top
-function scroll(h,seed){if(TPL.scroll){X.drawImage(TPL.scroll,0,0,W,h+14);return}
+// see-through parchment across the top. The sheet (picture rows 0-204) stretches; the roll below it is always 35 tall and ends 20 above h
+function scroll(h,seed){const i=TPL.scroll;if(i){X.drawImage(i,0,0,i.width,204,0,0,W,h-55);X.drawImage(i,0,204,i.width,i.height-204,0,h-55,W,35);return}
  const p=torn(h,seed);X.save();X.globalAlpha=.8;PP=PP||X.createPattern(PARCH,"repeat");X.fillStyle=PP;X.fill(p);X.restore();
  X.save();X.clip(p);const g=X.createLinearGradient(0,0,0,h+8);g.addColorStop(0,"#fff2");g.addColorStop(.75,"#0000");g.addColorStop(1,"#4a2e1255");X.fillStyle=g;X.fillRect(0,0,W,h+10);X.restore();
  X.save();X.strokeStyle="#4a2e1488";X.lineWidth=2;X.stroke(p);X.restore()}
@@ -1116,6 +1117,7 @@ function coin(x,y,d,kind,n){const k=KIND[kind]||KIND.GENERIC,r=d/2;
 function icon(k,x,y,s,dark){ // x = left, y = middle
  if(KIND[k])return coin(x+s/2,y,s,k,null);
  if(k=="tribute"&&pic("cost_generic",x+s/2,y,s))return;
+ if(k=="TX")return coin(x+s/2,y,s,"X",null);if(k[0]=="T")return coin(x+s/2,y,s,"GENERIC",+k.slice(1));
  if(pic("icon_"+k,x+s/2,y,s))return;
  X.save();X.translate(x+s/2,y);const h=s/2;X.lineWidth=s*.09;X.strokeStyle="#000";X.lineJoin="round";
  if(k=="defend"){const p=new Path2D();p.moveTo(0,-h);p.lineTo(h*.85,-h*.6);p.lineTo(h*.7,h*.25);p.lineTo(0,h);p.lineTo(-h*.7,h*.25);p.lineTo(-h*.85,-h*.6);p.closePath();const g=X.createLinearGradient(0,-h,0,h);g.addColorStop(0,"#9aa3ad");g.addColorStop(1,"#3a4048");X.fillStyle=g;X.fill(p);X.stroke(p)}
@@ -1132,7 +1134,7 @@ function parse(s,ul){const out=[];const re=new RegExp(CODE.source+"|\\n","g");le
   while(m=ULW.exec(t)){if(m.index>j)out.push({s:t.slice(j,m.index)});const w=m[0].toLowerCase(),n=ul.n[w]=(ul.n[w]||0)+1,key=w+"#"+n;ul.l.push(key);out.push(ul.off.includes(key)?{s:m[0]}:{s:m[0],u:1});j=m.index+m[0].length}
   if(j<t.length)out.push({s:t.slice(j)})};
  while(m=re.exec(s)){txt(s.slice(i,m.index));i=re.lastIndex;
-  if(m[1]){const y=SYM[m[1]]||SYM[m[1].toLowerCase()];if(y&&y.i)out.push({i:y.i});else if(y&&y.u)out.push({s:y.w,u:1});else out.push({s:y?y.w:m[1][0].toUpperCase()+m[1].slice(1),k:y||{c:"#f0b23a",d:"#7a4a10"}});if(m[2])out.push({s:(y&&y.i?"":" ")+m[2]})}
+  if(m[1]){const y=SYM[m[1]]||SYM[m[1].toLowerCase()];if(y&&y.i=="tribute"&&m[2]&&+m[2]<11){out.push({i:"T"+ +m[2]});continue}if(y&&y.i)out.push({i:y.i});else if(y&&y.u)out.push({s:y.w,u:1});else out.push({s:y?y.w:m[1][0].toUpperCase()+m[1].slice(1),k:y||{c:"#f0b23a",d:"#7a4a10"}});if(m[2])out.push({s:(y&&y.i?"":" ")+m[2]})}
   else if(m[3]!==undefined)out.push({s:m[4],k:SYM[m[3].toLowerCase()]||{c:"#f0b23a",d:"#7a4a10"}});
   else if(m[5]!==undefined)out.push({s:m[5],u:1});
   else out.push({br:1})}
@@ -1166,11 +1168,11 @@ function emblem(c,cx){const V=k=>fmt(c[k]),t=c.type;
  if(t=="Equipment"||t=="Item"){const b=[["hex_atk","#6b4a32","#2a1a10","sword","weapon_atk_bonus"],["hex_def","#5a7088","#1e2a38","shield","equip_def_bonus"],["hex_armor","#4a3a1a","#1a1208","armor","armor"]].filter(h=>V(h[4])!=="");
   if(!b.length)b.push(["hex_item","#5c5a58","#1c1b1a","sword","x"]);const r=b.length>1?46:72.4;
   b.forEach((h,i)=>hex(h[0],b.length>1?cx+(i-(b.length-1)/2)*80:cx+2,b.length>2&&i==2?119:b.length>1?54:77,r,h[1],h[2],h[3],V(h[4])));return}
- if(t=="Structure"){if(!pic("type_structure",cx,68,100)){X.save();X.shadowColor="#000";X.shadowBlur=8;X.fillStyle="#7a1414";X.strokeStyle="#e0c080";X.lineWidth=4;const p=new Path2D();p.moveTo(cx-36,112);p.lineTo(cx-36,34);p.lineTo(cx-24,34);p.lineTo(cx-24,22);p.lineTo(cx-8,22);p.lineTo(cx-8,34);p.lineTo(cx+8,34);p.lineTo(cx+8,22);p.lineTo(cx+24,22);p.lineTo(cx+24,34);p.lineTo(cx+36,34);p.lineTo(cx+36,112);p.closePath();X.fill(p);X.stroke(p);X.restore()}bigNum(V("structure_def"),cx,72,58);return}
+ if(t=="Structure"){if(!pic("type_structure",cx,70,112)){X.save();X.shadowColor="#000";X.shadowBlur=8;X.fillStyle="#7a1414";X.strokeStyle="#e0c080";X.lineWidth=4;const p=new Path2D();p.moveTo(cx-36,112);p.lineTo(cx-36,34);p.lineTo(cx-24,34);p.lineTo(cx-24,22);p.lineTo(cx-8,22);p.lineTo(cx-8,34);p.lineTo(cx+8,34);p.lineTo(cx+8,22);p.lineTo(cx+24,22);p.lineTo(cx+24,34);p.lineTo(cx+36,34);p.lineTo(cx+36,112);p.closePath();X.fill(p);X.stroke(p);X.restore()}bigNum(V("structure_def"),cx,72,72);return}
  // resource: one coin per material it makes, with how many it gives
  if(t=="Resource"){const g={};(c.produces||[]).forEach(k=>g[k]=(g[k]||0)+1);const p=Object.entries(g).slice(0,3),n=p.length||1,d=n>1?96:156;(p.length?p:[["FOOD",null]]).forEach(([k,m],i)=>coin(cx+(i-(n-1)/2)*(d*.62),n>1?60+i%2*50:78,d,k,m));return}
- if(t=="Story"||t=="Event"){if(pic("type_"+t.toLowerCase(),cx,66,110)||pic("type_story",cx,66,110))return;X.save();X.translate(cx,66);X.fillStyle="#efe2c2";X.strokeStyle="#5a3a1a";X.lineWidth=3;X.fillRect(-40,-34,80,68);X.strokeRect(-40,-34,80,68);X.fillStyle="#c9b48c";for(const y of[-34,34]){X.beginPath();X.ellipse(0,y,46,9,0,0,7);X.fill();X.stroke()}X.fillStyle="#8a1a12";X.fillRect(-26,-14,52,4);X.fillRect(-26,-2,40,4);X.fillRect(-26,10,46,4);X.restore();return}
- if(t=="Trap"){if(pic("type_trap",cx,66,104))return;X.save();X.lineWidth=14;X.strokeStyle="#0f3a24";X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.lineWidth=6;X.strokeStyle="#8fd0a8";X.setLineDash([14,8]);X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.restore()}}
+ if(t=="Story"||t=="Event"){if(t=="Event"&&pic("type_event",cx,74,125)||pic("type_story",cx,68,134))return;X.save();X.translate(cx,66);X.fillStyle="#efe2c2";X.strokeStyle="#5a3a1a";X.lineWidth=3;X.fillRect(-40,-34,80,68);X.strokeRect(-40,-34,80,68);X.fillStyle="#c9b48c";for(const y of[-34,34]){X.beginPath();X.ellipse(0,y,46,9,0,0,7);X.fill();X.stroke()}X.fillStyle="#8a1a12";X.fillRect(-26,-14,52,4);X.fillRect(-26,-2,40,4);X.fillRect(-26,10,46,4);X.restore();return}
+ if(t=="Trap"){if(pic("type_trap",cx,72,126))return;X.save();X.lineWidth=14;X.strokeStyle="#0f3a24";X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.lineWidth=6;X.strokeStyle="#8fd0a8";X.setLineDash([14,8]);X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.restore()}}
 const RH={Gem:102,Gold:88,Steel:80,Stone:73};
 function rarityMark(c){const r=c.rarity;if(!RNUM[r])return;const x=47,y=H-64;hit("rarity",x-38,y-44,76,88);
  const ri=TPL["rarity_"+r.toLowerCase()];if(ri&&pic("rarity_"+r.toLowerCase(),x,y,RH[r]*ri.width/ri.height,RH[r]))return;
@@ -1197,7 +1199,7 @@ function paintCard(cx,c,a,o,m,md,fbm){const X0=X,H0=HIT;X=cx;HIT=[];try{
  X.fillStyle="#1d1611";X.fillRect(0,0,W,H);
  if(a)drawArt(X,c.art,a,W,H);else{X.fillStyle="#2a2018";for(let i=0;i<14;i++)X.fillRect(0,300+i*55,W,2);if(cx===X0){X.fillStyle="#7a6a55";X.font="600 30px Cinzel";X.textAlign="center";X.fillText("Upload plain art",W/2,760)}}
  const hasBan=!!BANC[banOf(c)]||!!STATS[c.type],ex=hasBan?BW+8:24,ew=W-ex-16;
- const fl=c.flavor_text||"",rt=c.rules_text||"";
+ const fl=(c.flavor_text||"").trim(),rt=c.rules_text||"";
  const nm=c.name||"Unnamed",sub=(c.subtype||"").split(",").map(s=>s.trim()).filter(Boolean),tline=(c.type=="General"?["General",...sub]:sub).map(s=>s+".").join(" ")||((c.type||"")+".");
  const FL=fl?layout(parse(fl),ew,28,{w:500,f:FLV}):null;
  const top=100;let sh=top+(FL?FL.h+4:0)+8;sh=Math.max(sh,hasBan?204:116);
@@ -1210,7 +1212,7 @@ function paintCard(cx,c,a,o,m,md,fbm){const X0=X,H0=HIT;X=cx;HIT=[];try{
  X.font=`700 24px ${SER}`;X.textAlign="right";X.fillStyle="#2b1d10";X.fillText(c.tok?"Token":c.type||"",W-36,28);hit("type",W-160,0,160,38);
  const ns=fit(nm,ew-90,`800 Spx ${SER}`,50);X.font=`800 ${ns}px ${SER}`;X.textAlign="left";X.fillStyle=NCOL[ncolOf(c)];X.fillText(nm,ex,46);hit("name",ex,0,ew-70,52);
  const ts=fit(tline,ew,`700 Spx ${SER}`,30);X.font=`700 ${ts}px ${SER}`;X.fillStyle="#1d140c";X.fillText(tline,ex,80);hit("sub",ex,56,ew,34);
- if(FL){paint(FL,ex,top-12,ew,1,"#2a1e12");hit("flavor",ex,top-12,ew,FL.h)}
+ if(FL){paint(FL,ex,top-15,ew,1,"#2a1e12");hit("flavor",ex,top-15,ew,FL.h)}
  // rules text over the art
  const ry=sh-22;
  if(rt){const rx=84,rw=W-rx-18,T=()=>parse(rt,{n:{},l:[],off:c.nou||[]});let R;if(c.rsz)R=layout(T(),rw,c.rsz,{w:700});else for(let fs=44;fs>=22;fs--){R=layout(T(),rw,fs,{w:700});if(R.h<H-ry-240)break}
@@ -1224,6 +1226,11 @@ function paintCard(cx,c,a,o,m,md,fbm){const X0=X,H0=HIT;X=cx;HIT=[];try{
  X.restore()}finally{if(cx!==X0)HIT=H0;X=X0}}
 
 // ---------- list ----------
+// what a card you can change still needs: [editor tab, field]. Narrator lines don't count.
+function miss(c){if(ro(c))return[];const o=[],t=s=>(s||"").trim();if(!hasArt(c))o.push(["","art"]);if(!t(c.name))o.push(["card","name"]);if(!t(c.credit))o.push(["card","credit"]);if(!t(c.flavor_text))o.push(["text","flavor"]);
+ for(const[k]of STATS[c.type]||[])if(/^(atk|def|structure_def)$/.test(k)&&fmt(c[k])==="")o.push(["stats",k]);
+ if(t(c.rules_text)&&!(c.abilities||[]).length&&!(c.keywords||[]).length)o.push(["ab","ab"]);return o}
+function msShow(){const m=miss(cur);document.querySelectorAll("#ed [data-ms]").forEach(e=>e.classList.toggle("ms",m.some(x=>x[1]==e.dataset.ms)));document.querySelectorAll("#tabs [data-t]").forEach(e=>e.classList.toggle("ms",m.some(x=>x[0]==e.dataset.t)))}
 const total=c=>(c.cost||[]).length;
 // two lists: Official cards, and Community (every player's own cards; the owner picks which may go in decks)
 let LT="o";const mineN=()=>AC.u?C.filter(c=>c.by==AC.u.uid).length:0,player=()=>!!(FB&&AC.u&&!AC.adm);
@@ -1234,7 +1241,7 @@ function drawList(){const q=$("q").value.toLowerCase(),ft=$("ft").value,so=$("so
  L.sort((a,b)=>so=="cost"?total(a)-total(b)||a.name.localeCompare(b.name):so=="type"?(a.type||"").localeCompare(b.type||"")||a.name.localeCompare(b.name):(a.name||"").localeCompare(b.name||""));
  const row=c=>{const pl=POOL[c.k];let x=esc(c.type||"")+(c.tok?" token":"");
   if(c.by)x+=" · "+(AC.u&&c.by==AC.u.uid?"yours":"by "+esc(c.nm||"a player"))+(AC.adm&&EM[c.k]?" · "+esc(EM[c.k]):"");
-  return`<div data-k="${esc(c.k)}" class="${cur&&cur.k==c.k?"on":""}">${esc(c.name||"Unnamed")}<i>${x}</i>${c.by&&AC.adm?(pl&&(c.ed||0)>+pl.su?`<button class="upd" data-upd="${esc(c.k)}" title="Changed since you allowed it in decks">Update</button>`:"")+`<label><input type="checkbox" data-inc="${esc(c.k)}"${pl?" checked":""}>Decks</label>`:pl?`<i>in decks</i>`:""}</div>`};
+  return`<div data-k="${esc(c.k)}" class="${cur&&cur.k==c.k?"on":""}"><span${miss(c).length?` class="ms"`:""}>${esc(c.name||"Unnamed")}</span><i>${x}</i>${c.by&&AC.adm?(pl&&(c.ed||0)>+pl.su?`<button class="upd" data-upd="${esc(c.k)}" title="Changed since you allowed it in decks">Update</button>`:"")+`<label><input type="checkbox" data-inc="${esc(c.k)}"${pl?" checked":""}>Decks</label>`:pl?`<i>in decks</i>`:""}</div>`};
  // for the owner: cards in decks whose maker has deleted them, so they can be taken out
  const gone=P&&AC.adm?Object.entries(POOL).filter(([k,d])=>!d.mv&&!C.some(c=>c.k==k)).map(([k,d])=>`<div class="gone">${esc(JSON.parse(d.j).name||"Unnamed")}<i>deleted by ${esc(d.nm||"its maker")}</i><label><input type="checkbox" data-inc="${esc(k)}" checked>Decks</label></div>`):[];
  $("list").innerHTML=L.map(row).join("")+gone.join("")||(P?`<p class="note">${AC.u?"No player cards yet.":"Sign in to see the cards players make."}</p>`:"");
@@ -1265,36 +1272,36 @@ function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim())
  const fx=FACT.includes(c.faction)||!c.faction?FACT:[...FACT,c.faction],n=c.narr||{};
  $("form").innerHTML=`<div id="tabs">${TABS.map(([k,l])=>`<button data-t="${k}" class="${tab==k?"on":""}">${l}</button>`).join("")}</div>
  <div class="pane" data-p="card"><div class="grid">
-  <label class="wide">Name<input id="f_name" value="${esc(c.name||"")}"></label>
+  <label class="wide"><span data-ms="name">Name</span><input id="f_name" value="${esc(c.name||"")}"></label>
   <label>Type${sel("f_type",TYPES.includes(c.type)?TYPES:[...TYPES,c.type],c.type)}</label>
   <label>Token${sel("f_tok",[["","No"],["1","Yes"]],c.tok?"1":"")}</label>
   <label>Rarity${sel("f_rarity",RAR,c.rarity||"")}</label>
   <label>Faction${sel("f_faction",fx,c.faction)}</label>
   <label>Banner${sel("f_ban",Object.keys(BANC).map(k=>[k,k[0].toUpperCase()+k.slice(1)]),banOf(c))}</label>
   <label>Name colour<span class="seg" id="ncol">${Object.keys(NCOL).map(k=>`<button data-nc="${k}" class="${ncolOf(c)==k?"on":""}">${k[0].toUpperCase()+k.slice(1)}</button>`).join("")}</span></label>
-  <label class="wide">Art credit<input id="f_credit" value="${esc(c.credit??"")}"></label></div>
+  <label class="wide"><span data-ms="credit">Art credit</span><input id="f_credit" value="${esc(c.credit??"")}"></label></div>
   <h2 id="h_sub">Subtypes</h2><div class="chips" id="subs">${SUBS.map(s=>`<button class="chip${subs.includes(s)?" on":""}" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>
   <label style="margin-top:8px">Other subtypes (comma separated)<input id="f_osub" value="${esc(other)}"></label></div>
  <div class="pane" data-p="stats">
 <div class="row2">
-  ${(STATS[c.type]||[]).length?`<div><h2>Stats</h2><div class="grid num">${STATS[c.type].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" data-n="${k}" value="${c[k]==null?"":fmt(c[k])}"></label>`).join("")}</div></div>`:""}
+  ${(STATS[c.type]||[]).length?`<div><h2>Stats</h2><div class="grid num">${STATS[c.type].map(([k,l])=>`<label><span data-ms="${k}">${l}</span><input type="number" inputmode="decimal" data-n="${k}" value="${c[k]==null?"":fmt(c[k])}"></label>`).join("")}</div></div>`:""}
   <div><h2>Cost</h2><div id="costs">${(()=>{const g={};(c.cost||[]).forEach(k=>g[k]=(g[k]||0)+1);return Object.entries(g).map(([k,n])=>costRow(k,n)).join("")})()}</div><button id="addc">+ Add cost</button></div>
   ${c.type=="Resource"?`<div><h2>Produces</h2><div id="prods">${(c.produces||[]).map(k=>prodRow(k)).join("")}</div><button id="addp">+ Add supply</button></div>`:""}</div></div>
  <div class="pane" data-p="text">
   <h2>Rules text</h2><div class="note">Tap a circled word to turn its underline off or on.<br>Tap a code to put it in at the cursor: keywords and icons.</div>
-  <div class="ins" id="ins">${INS.map(s=>`<button data-i="${esc(s)}"${s=="↵"?' aria-label="New line"':""}>${esc(s)}</button>`).join("")}</div>
+  <div class="ins" id="ins">${INS.map(s=>`<button data-i="${esc(s)}"${s=="↵"?' aria-label="New line"':""}>${/^#tribute/.test(s)?`<img src="${icoURL(parse(s)[0].i)}" alt="${s}">`:esc(s)}</button>`).join("")}</div>
   <div id="f_rules" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Rules text" spellcheck="true"></div>
   <div class="nr"><label style="width:auto">Rules text size${sel("f_rsz",[["","Auto"],...[22,24,26,28,30,32,34,36,38,40].map(n=>[n,n])],c.rsz||"")}</label>
   <label style="width:auto">Position (100 top, 0 bottom)<span class="kv"><button data-rp="-1" aria-label="Lower">−</button><input id="f_rp" type="number" min="0" max="100" inputmode="numeric" value="${c.rp??100}" style="width:64px"><button data-rp="1" aria-label="Higher">+</button></span></label></div>
 
-  <h2>Flavor text</h2><textarea id="f_flavor">${esc(c.flavor_text||"")}</textarea></div>
+  <h2 data-ms="flavor">Flavor text</h2><textarea id="f_flavor">${esc(c.flavor_text||"")}</textarea></div>
  <div class="pane" data-p="kw"><div class="chips" id="kws">${KEYW.map(k=>{const on=kwOn(k);return`<span class="kv"><button class="chip${on?" on":""}" data-k="${esc(k)}">${esc(k[0]+k.slice(1).toLowerCase())}</button>${on&&k in KVAL?`<input data-kv="${esc(k)}" value="${esc(on.split(":")[1]||"")}" aria-label="${esc(k)} value">`:""}</span>`}).join("")}</div>
   <div class="note">Keywords tell the game what the card does. Show them on the card with codes in the rules text.</div></div>
  <div class="pane" data-p="ab"><div id="abl"></div></div>
  <div class="pane" data-p="narr"><div class="note">Voice clips the card plays. Death also plays when an effect removes the card. The text box is for writing the line down.</div>
   ${NARR.map(([k,l])=>`<div class="nr"><b>${l}</b><textarea data-r="${k}" aria-label="${l} line">${esc(n[k]||"")}</textarea><button data-up="${k}">${n[k+"A"]?"Replace clip":"Upload clip"}</button>${n[k+"A"]?`<button data-pl="${k}">Play</button><button data-rm="${k}" aria-label="Remove clip">✕</button>`:""}</div>`).join("")}
   <input id="afile" type="file" accept="audio/*" hidden></div>`;
- rDraw();abDraw();showTab(tab);
+ rDraw();abDraw();showTab(tab);msShow();
  // official cards are look-only for players; only the owner changes them
  if(ro(c)){$("form").querySelectorAll(".pane input,.pane select,.pane textarea,.pane button:not([data-pl])").forEach(e=>e.disabled=true);$("form").querySelectorAll(".pane [contenteditable]").forEach(e=>e.contentEditable="false");$("saved").textContent=c.by?"Only its maker can change this card":"Official card: only the owner can change it"}}
 function grow(){$("form").querySelectorAll(".pane.on textarea").forEach(t=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"})}
@@ -1343,7 +1350,7 @@ let rOff=0;
 function rHTML(t,cp){let h="",i=0,m;const ul={n:{}},off=cur.nou||[],re=new RegExp(CODE.source,"g");
  const txt=t=>{let j=0,w;ULW.lastIndex=0;while(w=ULW.exec(t)){h+=esc(t.slice(j,w.index));const k=w[0].toLowerCase(),n=ul.n[k]=(ul.n[k]||0)+1,key=k+"#"+n;h+=`<span class="uw${off.includes(key)?" off":""}" data-u="${esc(key)}">${esc(w[0])}</span>`;j=w.index+w[0].length}h+=esc(t.slice(j))};
  while(m=re.exec(t)){if(m.index+m[0].length==cp&&m[1])continue;txt(t.slice(i,m.index));i=re.lastIndex;
-  const p=parse(m[0]),y=p[0].k,v=p[0].i?`<img src="${icoURL(p[0].i)}" alt="">${esc(m[2]||"")}`:`<b style="${y?"color:"+y.c:"text-decoration:underline"}">${esc(p.map(x=>x.s||"").join(""))}</b>`;
+  const p=parse(m[0]),y=p[0].k,v=p[0].i?`<img src="${icoURL(p[0].i)}" alt="">${esc(p[1]?p[1].s:"")}`:`<b style="${y?"color:"+y.c:"text-decoration:underline"}">${esc(p.map(x=>x.s||"").join(""))}</b>`;
   h+=`<span class="rc" contenteditable="false" data-c="${esc(m[0])}">${v}</span>`}
  txt(t.slice(i));return h+(t.endsWith("\n")||!t?"<br data-x>":"")}
 function rSer(n){let t="";for(const c of n.childNodes){if(c.nodeType==3)t+=c.nodeValue;else if(c.dataset&&c.dataset.c)t+=c.dataset.c;else if(c.tagName=="BR"){if(!c.hasAttribute("data-x"))t+="\n"}else{if(/^(DIV|P)$/.test(c.tagName)&&t&&!t.endsWith("\n"))t+="\n";t+=rSer(c)}}return t}
@@ -1364,7 +1371,7 @@ $("form").addEventListener("keydown",e=>{if(e.target.id=="f_rules"&&e.key=="Ente
 $("form").addEventListener("paste",e=>{if(e.target.closest&&e.target.closest("#f_rules")){e.preventDefault();rOff=rCaret()??rOff;rIns((e.clipboardData.getData("text/plain")||"").replace(/\r/g,""))}});
 let rComp=0;$("form").addEventListener("compositionstart",()=>rComp=1);$("form").addEventListener("compositionend",e=>{rComp=0;if(e.target.id=="f_rules")rIn()});
 function rIn(){const e=$("f_rules"),cp=rCaret();cur.rules_text=rSer(e);if(cp!=null)rOff=cp;if(!rComp)rDraw(cp);changed()}
-let sT=0;function changed(re){$("saved").textContent="Saving…";if(re){const y=$("main").scrollTop;drawForm();$("main").scrollTop=y}render();drawList();clearTimeout(sT);sT=setTimeout(save,500)}
+let sT=0;function changed(re){$("saved").textContent="Saving…";if(re){const y=$("main").scrollTop;drawForm();$("main").scrollTop=y}render();drawList();msShow();clearTimeout(sT);sT=setTimeout(save,500)}
 function save(){const c=cur;if(ro(c))return;c.ed=Date.now();if(FB&&AC.u)c.pend=1;return DB.put("c",c.k,JSON.parse(JSON.stringify(c))).then(()=>FB&&AC.u?push(c):null).then(ok=>{if(c==cur)$("saved").textContent=ok?"Saved online":FB&&AC.u?"Saved on this device; goes online when you are connected":"Saved on this device"})}
 $("rev").onclick=()=>{if(!cur)return;const o=JSON.parse(orig);Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,o);delete MASK[cur.k];drawForm();setMode();changed()};
 $("back").onclick=()=>{fbOff();document.body.classList.remove("open")};
