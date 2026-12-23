@@ -345,6 +345,17 @@ function norm(c){
   al:ab.filter(a=>a.trigger=="ALWAYS"),ex:t=="Resource"&&us?us.sequence.filter(x=>x.action!="GAIN_RESOURCE"):[]};
 }
 const cd=(S,id)=>D[S.c[id].k];
+// ---- hidden cards (online, S.on): every phone runs the same match, but a card nobody has revealed is "?" to all of them.
+// Only its owner's phone knows what it is (see MNT). own() has that phone work something out or choose, and share only the
+// result (plus the cards rev names); open() makes owners reveal cards. Offline both just run.
+let IN=0;
+function* own(S,p,g,rev){return S.on&&!IN?yield{p,t:"sub",g,rev}:yield*g()}
+function* open(S,ids){if(!S.on)return;const m={};for(const id of ids)if(S.c[id].k=="?")(m[S.c[id].o]=m[S.c[id].o]||[]).push(id);for(const o of Object.keys(m))yield{p:+o,t:"open",ids:m[o]}}
+const OPN=/^(SACRIFICE|SEND_TO_GRAVE|REMOVE|DESTROY|FLIP|SUMMON)$/,HZ=/^(CHOSEN_HAND|ALL_MY_HAND|ALL_MY_HAND_DECK|DECK|ALL_MY_DECK|CHOSEN_ANY_PRISON)$/,hz=t=>!!t&&HZ.test(t.base);
+function* look(S,x,t,f){return hz(t)?yield*own(S,x.p,function*(){return f()}):f()}
+// Shuffled cards (ns) have no order until someone needs the top of the deck; then another player's phone adds the luck, so nobody can know what comes next.
+function* top(S,p,n){if(!S.on)return;const K=S.p[p].deck,U=[];K.forEach((id,i)=>{if(S.c[id].ns)U.push(i)});if(!U.some(i=>i<n))return;
+ if(U.length>1)S.r=(S.r^(yield{p,any:1,t:"rnd"}))|0;while(U.length&&U[0]<n){const i=U.shift(),j=Math.floor(rnd(S)*(U.length+1));if(j){const k=U[j-1];[K[i],K[k]]=[K[k],K[i]]}delete S.c[K[i]].ns}}
 // Every event goes to the screens; the ones in capitals can set off abilities.
 const ev=(S,t,o)=>{const e=Object.assign({t},o);S.ev.push(e);if(t<"a")S.q.push(e);return e};
 const alive=S=>S.p.map((P,i)=>i).filter(i=>!S.p[i].out);
@@ -392,7 +403,7 @@ function expire(S,gone){S.fx=S.fx.filter(f=>{if(!gone(f))return true;
  for(const id of f.ids||[]){const c=S.c[id];if(f.R)c.arm=Math.max(0,(c.arm||0)-f.R);if(f.from&&c.z=="field"&&!S.p[f.from[id]].out)control(S,id,f.from[id])}return false});S.ls=S.ls.filter(l=>!gone(l))}
 function control(S,id,p){const c=S.c[id],F=S.p[c.p].field;F.splice(F.indexOf(id),1);put(S,id,p,"field");for(const e of eqs(S,id))S.c[e].p=p}
 // ---- moving cards between zones. Leaving a zone clears everything the card had there. ----
-const TF=["fd","ex","dmg","arm","au","eq","on","im","by","tt","ar","at","ct","un"];
+const TF=["ns","fd","ex","dmg","arm","au","eq","on","im","by","tt","ar","at","ct","un"];
 function take(S,id){const c=S.c[id];if(c.z=="eq"){const u=S.c[c.on];u.eq=u.eq.filter(e=>e!=id);ev(S,"UNEQUIP",{id,p:c.p})}else if(ZL.includes(c.z)){const L=S.p[c.p][c.z];L.splice(L.indexOf(id),1)}
  for(const e of c.eq||[])toZone(S,e,"grave");for(const f of TF)delete c[f];
  S.fx=S.fx.filter(f=>{if(!f.ids||!f.ids.includes(id))return true;f.ids=f.ids.filter(i=>i!=id);return f.ids.length})}
@@ -403,11 +414,12 @@ function toZone(S,id,z,p,top){const c=S.c[id],was=c.z,e={id,p:c.p,eq:eqs(S,id)};
  if(isTok(S,id)&&/field|base|eq|stack/.test(was)){c.z="gone";c.p=c.o}else put(S,id,p==null?c.o:p,z,top);
  if(was=="field"){ev(S,"LEAVE_FIELD",e);if(z=="hand")ev(S,"RETURNED_TO_HAND",e)}if(z=="grave")ev(S,"SENT_TO_GRAVE",e)}
 function make(S,k,p){const id=S.c.length;S.c.push({k,o:p,p,z:"new",tok:1});return id}
-function shufD(S,p){shuf(S,S.p[p].deck);ev(S,"DECK_SHUFFLED",{p})}
-function draw(S,p){const P=S.p[p];if(hasP(S,p,"UNABLE_P","DRAW"))return;
- if(!P.deck.length){ev(S,"DECK_EMPTY",{p});for(const id of P.prison.filter(id=>S.c[id].o==p)){take(S,id);put(S,id,p,"deck")}shufD(S,p)}
+// Online a shuffled deck gets new secrets from its owner, so cards everyone has seen are hidden again.
+function* shufD(S,p){const K=S.p[p].deck;if(S.on){if(K.length){if(yield{p,t:"seal",ids:K.slice()})for(const id of K){const c=S.c[id];S.c[id]={k:"?",o:c.o,p:c.p,z:c.z}}for(const id of K)S.c[id].ns=1}}else shuf(S,K);ev(S,"DECK_SHUFFLED",{p})}
+function* draw(S,p){const P=S.p[p];if(hasP(S,p,"UNABLE_P","DRAW"))return;
+ if(!P.deck.length){ev(S,"DECK_EMPTY",{p});for(const id of P.prison.filter(id=>S.c[id].o==p)){take(S,id);put(S,id,p,"deck")}yield*shufD(S,p)}
  if(!P.deck.length){if(!P.out){P.out=1;P.why="deck"}return}
- const id=P.deck[0];take(S,id);put(S,id,p,"hand");P.dn=(P.dn||0)+1;ev(S,"CARD_DRAWN",{p,id,dn:P.dn});return id}
+ yield*top(S,p,1);const id=P.deck[0];take(S,id);put(S,id,p,"hand");P.dn=(P.dn||0)+1;ev(S,"CARD_DRAWN",{p,id,dn:P.dn});return id}
 const exh=(S,id)=>{const c=S.c[id];if(!c.ex){c.ex=1;ev(S,"BECOMES_EXHAUSTED",{id,p:c.p})}};
 const rdy=(S,id)=>{const c=S.c[id];if(c.ex){delete c.ex;ev(S,"BECOMES_READY",{id,p:c.p});return 1}};
 // ---- paying. A slot is a material, GLASS (any material, never Tribute) or GENERIC (anything). T is Tribute, JEWEL any material, SAC a banked sacrifice. ----
@@ -430,12 +442,12 @@ function plan(S,p,cost){const P=S.p[p],sl=cost.slice().sort((a,b)=>sord(a)-sord(
   used[pk]=1;if(u[pk].c!=null)tap[u[pk].c]=1}
  return{c:Object.keys(tap).map(Number),b:u.filter((x,j)=>used[j]&&x.b!=null).map(x=>x.b)}}
 // Using a resource puts what it gives in the Bank. A trap may answer right then and negate it.
-function* useRes(S,p,id){const g=gives(S,id),steps=S.c[id].fd?[]:cd(S,id).ex;exh(S,id);S.c[id].tt=S.tn;const e=ev(S,"RESOURCE_SPENT",{p,id});S.q.pop();yield*onEv(S,e);
- if(e.neg)return;S.p[p].bank.push(...g);if(steps.length&&S.c[id].z=="base")yield*run(S,ctx(id,p),steps)}
+function* useRes(S,p,ids){const es=ids.map(id=>{exh(S,id);S.c[id].tt=S.tn;const e=ev(S,"RESOURCE_SPENT",{p,id});S.q.pop();return e});for(const e of es)yield*abils(S,e);yield*traps(S,es);
+ for(const e of es)if(!e.neg)S.p[p].bank.push(...e.g=gives(S,e.id));for(const e of es)if(e.g&&S.c[e.id].z=="base"){const x=S.c[e.id].fd?[]:cd(S,e.id).ex;if(x.length)yield*run(S,ctx(e.id,p),x)}}
 // Pays a cost, or returns null if it no longer can (a negated resource gives nothing).
 function* pay(S,p,cost){const P=S.p[p];for(;;){const pl=plan(S,p,cost);if(!pl)return null;
  if(!pl.c.length){const u=pl.b.map(i=>P.bank[i]);P.bank=P.bank.filter((k,i)=>!pl.b.includes(i));return u}
- for(const id of pl.c)if(S.c[id].z=="base"&&!S.c[id].ex)yield*useRes(S,p,id)}}
+ yield*useRes(S,p,pl.c)}}
 function costOf(S,id,x){let c=cd(S,id).cost.flatMap(s=>s=="X"?Array(x||0).fill("GENERIC"):[s]);
  for(const f of effs(S))if(f.ids&&f.ids.includes(id)){if(f.a=="FREE")return[];if(f.a=="COST"){c.sort((a,b)=>sord(b)-sord(a));c=c.slice(f.n)}}return c}
 const maxN=(S,p,f)=>{let x=0;while(x<40&&plan(S,p,f(x+1)))x++;return x};
@@ -456,7 +468,7 @@ function checkEnd(S){if(S.end)return;
  S.p.forEach((P,i)=>{if(!P.out&&P.hp<=0){P.out=1;P.why="hp"}if(P.out&&!P.done){P.done=1;ev(S,"out",{p:i,why:P.why});for(const z of["field","base","imp"])for(const id of P[z].slice())toZone(S,id,"grave")}});
  const w=S.p.findIndex(P=>!P.out&&P.vp>=VPW),a=alive(S);if(w>=0||a.length<=1){S.end={w:w>=0?w:a.length?a[0]:-1};ev(S,"end",S.end)}}
 // Deaths, the end check, then every ability that something set off, one at a time. Two cards setting each other off forever are stopped after LOOP steps (S.n).
-function* settle(S){for(;;){sweep(S);checkEnd(S);if(S.n>LOOP)S.q=[];if(S.end||!S.q.length){S.n=0;return}yield*onEv(S,S.q.shift())}}
+function* settle(S){for(;;){sweep(S);for(const P of S.p)if((P.hp<=0||P.out)&&!P.done)yield*open(S,P.base);checkEnd(S);if(S.n>LOOP)S.q=[];if(S.end||!S.q.length){S.n=0;return}yield*onEv(S,S.q.shift())}}
 // ---- what sets abilities off ----
 const ALI={PLAY_OR_FLIP:["PLAY","FLIPPED"],DEF_OR_DES:["DEFEATED","DESTROYED"]},TT=/^(TURN_START|UPKEEP|END_OF_TURN)$/,PT=/^(WAR_DECLARED|CARD_DRAWN|CARD_DISCARDED|CARD_SEARCHED|DECK_SHUFFLED|DECK_EMPTY|RESOURCE_GAINED|RESOURCE_SPENT|TRIBUTE_PLACED)$/;
 const ctx=(s,p,e)=>({s,p,e:e||{},v:{},n:{},res:[],dr:[],tk:[],ds:[]});
@@ -468,30 +480,36 @@ function match(S,s,p,a,e){const T=a.trigger,d=a.trigger_details||{};
  return side(d.who)&&(/CARD$/.test(d.who)||isU(S,e.id))&&(d.filters||[]).every(f=>ff(S,ctx(s,p,e),e.id,f))}
 function limOk(S,id,a){const l=a.limit||{},m=(S.c[id].lm||{})[cd(S,id).ab.indexOf(a)];return!m||l.type=="ONCE_PER_TURN"?!m||m.t!=S.tn:l.type=="ONCE_PER_ROUND"?m.r!=S.rd:l.type=="ONCE_PER_GAME"?false:l.type=="N_TIMES"?m.n<(l.n||1):true}
 function limUse(S,id,a){if(!a.limit||a.limit.type=="NONE")return;const c=S.c[id],i=cd(S,id).ab.indexOf(a),m=(c.lm=c.lm||{})[i];c.lm[i]={t:S.tn,r:S.rd,n:(m?m.n:0)+1}}
-function* onEv(S,e){const L=[];
+function* onEv(S,e){yield*abils(S,e);yield*traps(S,[e])}
+function* abils(S,e){const L=[];
  for(const p of from(S,S.a)){for(const s of tab(S,p))for(const a of cd(S,s).ab)if(match(S,s,p,a,e))L.push({s,p,a,on:1});
   for(const l of S.ls)if(l.p==p&&match(S,l.s,p,l,e))L.push({s:l.s,p,l})}
  // A card that just left (or was discarded, revealed…) still gets its own abilities, and so does what it had equipped.
- for(const s of new Set([e.id,...(e.eq||[])]))if(s!=null&&!onT(S,s)&&S.c[s].z!="stack"&&!(e.t=="PLAY"&&story(cd(S,s).t)))for(const a of cd(S,s).ab)if(!S.p[e.p].out&&match(S,s,e.p,a,e)&&!L.some(h=>h.s==s&&h.a==a))L.push({s,p:e.p,a});
+ if(!/^(CARD_DRAWN|TRIBUTE_PLACED)$/.test(e.t))for(const s of new Set([e.id,...(e.eq||[])]))if(s!=null&&!onT(S,s)&&S.c[s].z!="stack"&&!(e.t=="PLAY"&&story(cd(S,s).t)))for(const a of cd(S,s).ab)if(!S.p[e.p].out&&match(S,s,e.p,a,e)&&!L.some(h=>h.s==s&&h.a==a))L.push({s,p:e.p,a});
  for(const h of L){if(S.end)return;const x=preX(ctx(h.s,h.p,e),!h.l&&h.s==e.id&&e.pre,cd(S,h.s).ab.indexOf(h.a));if(h.l){yield*run(S,x,h.l.do);continue}
-  if(h.on&&!onT(S,h.s)&&h.s!=e.id||!limOk(S,h.s,h.a)||!(yield*cond(S,x,h.a.conditions)))continue;limUse(S,h.s,h.a);ev(S,"ability",{id:h.s,p:h.p});yield*run(S,x,h.a.sequence)}
- // Traps: any player whose Activate condition just happened may flip it and pay its cost.
- for(const p of from(S,S.a))for(const id of S.p[p].base.slice()){const c=S.c[id],d=cd(S,id);if(d.t!="Trap"||S.end||c.z!="base"||c.tt==S.tn)continue;
+  if(h.on&&!onT(S,h.s)&&h.s!=e.id||!limOk(S,h.s,h.a)||!(yield*cond(S,x,h.a.conditions)))continue;limUse(S,h.s,h.a);ev(S,"ability",{id:h.s,p:h.p});yield*run(S,x,h.a.sequence)}}
+// Traps: any player whose Activate condition just happened may flip it and pay its cost. es: what just happened (paying with several resources is asked about once).
+function* traps(S,es){es=es.filter(e=>TRG.has(e.t));if(!es.length||S.end)return;const ps=from(S,S.a).filter(p=>S.p[p].base.some(id=>S.c[id].fd&&S.c[id].tt!=S.tn)),sk=S.p.map(()=>({})),q=p=>()=>trapQ(S,p,es,sk[p]),rev=r=>r?[r.id]:[];
+ let R=S.on&&ps.length?yield{m:ps.map(p=>({p,t:"sub",g:q(p),rev}))}:null;
+ for(let k=0;k<ps.length;k++)for(let r=R?R[k]:yield*q(ps[k])();r&&!S.end;r=yield*own(S,ps[k],q(ps[k]),rev))yield*spring(S,ps[k],r,es[r.e])}
+function* trapQ(S,p,es,sk){for(let n=0;n<es.length;n++)for(const id of S.p[p].base){const c=S.c[id],d=cd(S,id),e=es[n];if(d.t!="Trap"||S.end||c.tt==S.tn||sk[id+":"+n])continue;
   const i=d.ab.findIndex(a=>match(S,id,p,a,e));if(i<0||sync(cond(S,ctx(id,p,e),d.ab[i].conditions))===false||!feas(S,ctx(id,p,e),d.ab[i].sequence[0]))continue;
   const co=costOf(S,id),ex=c.ex;c.ex=1;const can=plan(S,p,co);if(!ex)delete c.ex;if(!can)continue;
-  if((yield{p,t:"pick",q:"Activate this Trap?",id,e,o:[{a:"yes"},{a:"no"}]})||!(yield*cond(S,ctx(id,p,e),d.ab[i].conditions)))continue;
-  take(S,id);put(S,id,p,"stack");if(!(yield*pay(S,p,co))){toZone(S,id,"grave");continue}
-  ev(S,"trap",{p,id});const b=S.st.length,W=S.war,r=W&&p==W.p?W.q:W&&p==W.q?W.p:p!=S.a?S.a:null;S.st.push({k:"trap",p,id,i,e});if(r!=null)yield*exch(S,r,p);yield*unwind(S,b)}}
+  sk[id+":"+n]=1;if(!(yield{p,t:"pick",q:"Activate this Trap?",id,e,o:[{a:"yes"},{a:"no"}]}))return{id,i,e:n}}return null}
+function* spring(S,p,{id,i},e){const d=cd(S,id);if(S.c[id].z!="base"||d.t!="Trap"||!d.ab[i]||!(yield*cond(S,ctx(id,p,e),d.ab[i].conditions)))return;
+ const co=costOf(S,id);take(S,id);put(S,id,p,"stack");if(!(yield*pay(S,p,co)))return toZone(S,id,"grave");
+ ev(S,"trap",{p,id});const b=S.st.length,W=S.war,r=W&&p==W.p?W.q:W&&p==W.q?W.p:p!=S.a?S.a:null;S.st.push({k:"trap",p,id,i,e});if(r!=null)yield*exch(S,r,p);yield*unwind(S,b)}
 // ---- answering. Up to 3 actions, then the other player may answer that with up to 3, until one passes. Then the stack resolves, last one first. ----
 function* exch(S,a,b){let any=0;for(;;){let n=0;
- while(n<ACTS&&!S.end){const o=acts(S,a);if(!o.length)break;const i=yield{p:a,t:"pick",q:"Respond?",left:ACTS-n,o:[...o,{a:"pass"}]};if(i==o.length)break;yield*announce(S,a,o[i]);n++;yield*settle(S)}
+ while(n<ACTS&&!S.end){const m=yield*own(S,a,function*(){const o=acts(S,a);return o.length?o[yield{p:a,t:"pick",q:"Respond?",left:ACTS-n,o:[...o,{a:"pass"}]}]||null:null},m=>m?[m.id]:[]);if(!m||!may(S,a,m))break;yield*announce(S,a,m);n++;yield*settle(S)}
  if(!n)return any;any=1;[a,b]=[b,a]}}
 function* unwind(S,b){while(S.st.length>b&&!S.end){const it=S.st.pop();if(it.neg)toZone(S,it.id,"grave");else yield*resolve(S,it);yield*settle(S)}}
 // ---- what a player can play, flip or use right now ----
+const may=(S,p,m)=>{const c=S.c[m.id];return!!c&&c.p==p&&c.k!="?"&&(m.a=="play"?c.z=="hand":m.a=="flip"?c.z=="base"&&!!c.fd&&!/Trap|\?/.test(cd(S,m.id).t):m.a=="use"&&onT(S,m.id)&&!!cd(S,m.id).ab[m.i])};
 const acts=(S,p)=>still(S,()=>acts1(S,p));
-function acts1(S,p){const P=S.p[p],o=[];if(P.out)return o;const us=units(S,p),fit=t=>t!="Trap"&&t!="Resource"&&!(isE(t)&&!us.length)&&!(story(t)&&hasP(S,p,"UNABLE_P","PLAY_STORY"));
+function acts1(S,p){const P=S.p[p],o=[];if(P.out)return o;const us=units(S,p),fit=t=>t!="?"&&t!="Trap"&&t!="Resource"&&!(isE(t)&&!us.length)&&!(story(t)&&hasP(S,p,"UNABLE_P","PLAY_STORY"));
  for(const id of P.hand)if(fit(cd(S,id).t)&&plan(S,p,costOf(S,id))&&extra(S,id).every(a=>feas(S,ctx(id,p),a.sequence[0])))o.push({a:"play",id});
- for(const id of P.base){const c=S.c[id],t=cd(S,id).t;if(c.fd&&c.tt!=S.tn&&t!="Trap"&&!(isE(t)&&!us.length))o.push({a:"flip",id})}
+ for(const id of P.base){const c=S.c[id],t=cd(S,id).t;if(c.fd&&c.tt!=S.tn&&t!="Trap"&&t!="?"&&!(isE(t)&&!us.length))o.push({a:"flip",id})}
  for(const id of tab(S,p))if(cd(S,id).t!="Resource")cd(S,id).ab.forEach((a,i)=>{if(a.trigger=="USE"&&canUse(S,p,id,a))o.push({a:"use",id,i})});
  return o}
 const extra=(S,id)=>cd(S,id).ab.filter(a=>a.trigger=="EXTRA_COST");
@@ -528,8 +546,8 @@ function* resolve(S,it){const{p,id}=it,d=cd(S,id),c=S.c[id];
   yield*excavate(S,p,id);if(c.z=="stack")toZone(S,id,"grave");return}
  if(!(yield*arrive(S,p,id,!pl)))return toZone(S,id,"grave");ev(S,pl?"PLAY":"FLIPPED",e);if(pl){ev(S,"DEPLOY",e);yield*excavate(S,p,id)}}
 // Excavate N: look at the top N, put one on top, shuffle the rest in.
-function* excavate(S,p,id){const n=num(kwv(S,id,"EXCAVATE")),P=S.p[p],L=P.deck.slice(0,n);if(!L.length)return;
- const c=L[yield{p,t:"pick",q:"Pick a card for the top of your deck",id,o:L.map(id=>({id}))}];shufD(S,p);P.deck.splice(P.deck.indexOf(c),1);P.deck.unshift(c)}
+function* excavate(S,p,id){const n=num(kwv(S,id,"EXCAVATE")),P=S.p[p];if(!n)return;yield*top(S,p,n);const L=P.deck.slice(0,n);if(!L.length)return;
+ const c=L[yield{p,t:"pick",q:"Pick a card for the top of your deck",id,o:L.map(id=>({id}))}];P.deck.splice(P.deck.indexOf(c),1);yield*shufD(S,p);P.deck.unshift(c)}
 // A card reaching the table: units exhausted (unless Rush, or Ambush after a flip), Structures ready. False if it can't stay there.
 function* arrive(S,p,id,fl){const d=cd(S,id),c=S.c[id];
  if(isE(d.t)){const us=units(S,p);if(!us.length)return false;attach(S,id,us[us.length<2?0:yield{p,t:"pick",q:"Attach to which unit?",id,o:us.map(id=>({id}))}]);return true}
@@ -540,7 +558,7 @@ function attach(S,id,on){take(S,id);const c=S.c[id],u=S.c[on];c.p=u.p;c.z="eq";c
 // ---- numbers, players, cards and conditions ----
 const cmp=(o,a,b)=>o==">="?a>=b:o=="<="?a<=b:o==">"?a>b:o=="<"?a<b:o=="!="?a!=b:a==b;
 const st=(S,id,w)=>(w=UK(w),w=="ARMOR"?arm(S,id):w=="ATK"?atk(S,id):def(S,id));
-function* val(S,x,v){if(isPlain(v))return num(v);if(v.v=="VAR")return x.n[v.name]||0;if(v.v=="COUNT")return pool(S,x,v.t).length;if(v.v=="STAT"){const l=pool(S,x,v.t);return l.length?st(S,l[0],v.s):0}
+function* val(S,x,v){if(isPlain(v))return num(v);if(v.v=="VAR")return x.n[v.name]||0;if(v.v=="COUNT")return yield*look(S,x,v.t,()=>pool(S,x,v.t).length);if(v.v=="STAT")return yield*look(S,x,v.t,()=>{const l=pool(S,x,v.t);return l.length?st(S,l[0],v.s):0});
  if(x.x==null){const c=S.c[x.s];x.x=cd(S,x.s).cost.includes("X")?c.x||0:yield{p:x.p,t:"pick",q:"Choose X",id:x.s,o:Array.from({length:(x.mx??10)+1},(_,x)=>({x}))}}return x.x}
 const tpOf=x=>x.e.tp??x.e.p??x.p;
 function* askP(S,x,l){x.sp=l[l.length<2?0:yield{p:x.p,t:"pick",q:"Choose a player",id:x.s,o:l.map(p=>({p}))}];return x.sp==null?[]:[x.sp]}
@@ -572,21 +590,21 @@ function pool1(S,x,t){const b=t.base,p=x.p,P=S.p[p],W=S.war,e=x.e,fs=t.filters||
 // What may be chosen for a step: no protected units, and only cards the step works on.
 function cands(S,x,s,t){return still(S,()=>pool1(S,x,t).filter(id=>{const c=S.c[id];if(c.z=="field"&&c.p!=x.p&&has(S,id,"UNABLE","TARGETED"))return false;
  return s.action=="SACRIFICE"&&/^CHOSEN/.test(t.base)&&cd(S,id).t=="General"?false:s.action=="HEAL"?c.dmg>0:s.action=="SUMMON"?isU(S,id)&&(s.params.free=="1"||!!plan(S,x.p,costOf(S,id))):true}))}
+function* pickC(S,x,s,t){let L=cands(S,x,s,t);if(t.each){const n={};L=L.filter(id=>!n[S.c[id].k]&&(n[S.c[id].k]=1))}
+ const n=t.any||t.each?L.length:t.n||1,o=L.map(id=>({id}));if(t.each||L.length<=n&&!t.any&&!t.upto)return L;
+ if(n==1&&!t.any&&!t.upto)return[L[yield{p:x.p,t:"pick",q:"Choose a card",id:x.s,s,o}]];
+ return!L.length?[]:(yield{p:x.p,t:"multi",q:"Choose cards",id:x.s,s,min:t.any||t.upto?0:n,max:n,o}).map(i=>L[i])}
 function* tg(S,x,s){const t=s.target||{base:"SELF"},a=aimed(S,x,s);if(a&&a.ids){const L=cands(S,x,s,t);return a.ids.filter(id=>L.includes(id))}if(a){x.sp=a.q;return pool(S,x,t)}
- if(t.base=="CHOSEN_PLAYERS_UNITS")yield*askP(S,x,from(S,x.p));if(!CNT.test(t.base))return pool(S,x,t);
- let L=cands(S,x,s,t),R;if(t.each){const n={};L=L.filter(id=>!n[S.c[id].k]&&(n[S.c[id].k]=1))}
- const n=t.any||t.each?L.length:t.n||1,o=L.map(id=>({id}));
- if(/^RAND/.test(t.base))R=shuf(S,L).slice(0,n);else if(t.each||L.length<=n&&!t.any&&!t.upto)R=L;
- else if(n==1&&!t.any&&!t.upto)R=[L[yield{p:x.p,t:"pick",q:"Choose a card",id:x.s,s,o}]];
- else R=!L.length?[]:(yield{p:x.p,t:"multi",q:"Choose cards",id:x.s,s,min:t.any||t.upto?0:n,max:n,o}).map(i=>L[i]);
+ if(t.base=="CHOSEN_PLAYERS_UNITS")yield*askP(S,x,from(S,x.p));if(!CNT.test(t.base))return yield*look(S,x,t,()=>pool(S,x,t));
+ const R=/^RAND/.test(t.base)?shuf(S,cands(S,x,s,t)).slice(0,t.any?1e9:t.n||1):hz(t)?yield*own(S,x.p,()=>pickC(S,x,s,t),l=>OPN.test(s.action)||s.action=="MOVE_CARD"&&s.params.zone=="FIELD"?l:[]):yield*pickC(S,x,s,t);
  for(const id of R)if(S.c[id].z=="field")ev(S,"TARGETED",{id,p:S.c[id].p,src:x.s});return R}
 function* cond(S,x,g){if(!g||!g.children||!g.children.length)return true;const or=g.op=="OR";for(const c of g.children){const r=c.type=="group"?yield*cond(S,x,c):yield*leaf(S,x,c);if(!!r==or)return or}return!or}
 function* leaf(S,x,l){const q=/^(RES|DRAWN|ZONE)$/.test(l.left)?(yield*pt(S,x,l.target))[0]:0,P=S.p[q];let v;if(!P)return false;
- switch(l.left){case"IS":{const L=pool(S,x,l.target);return L.length>0&&L.every(id=>ff(S,x,id,l.f))}
+ switch(l.left){case"IS":return yield*look(S,x,l.target,()=>{const L=pool(S,x,l.target);return L.length>0&&L.every(id=>ff(S,x,id,l.f))});
   case"TURN":return l.whose=="OPP"?S.a!=x.p:S.a==x.p;case"WAR":return(!!S.war&&(S.war.p==x.p||S.war.q==x.p))!=!!l.neg;case"DID":return!!x.did;
   case"AGREE":{const w=l.target.base=="CHOSEN_PLAYER"?yield*askP(S,x,foes(S,x.p)):yield*pt(S,x,l.target);if(w[0]==null)return false;return(yield{p:w[0],t:"pick",q:"Do you agree?",id:x.s,o:[{a:"yes"},{a:"no"}]})==0}
-  case"STAT":{const L=pool(S,x,l.target);if(!L.length)return false;v=st(S,L[0],l.stat);break}
-  case"COUNT":v=pool(S,x,l.target).length;break;case"NAMES":v=new Set(pool(S,x,l.target).map(id=>S.c[id].k)).size;break;case"VAR":v=x.n[l.name]||0;break;
+  case"STAT":v=yield*look(S,x,l.target,()=>{const L=pool(S,x,l.target);return L.length?st(S,L[0],l.stat):null});if(v==null)return false;break;
+  case"COUNT":v=yield*look(S,x,l.target,()=>pool(S,x,l.target).length);break;case"NAMES":v=yield*look(S,x,l.target,()=>new Set(pool(S,x,l.target).map(id=>S.c[id].k)).size);break;case"VAR":v=x.n[l.name]||0;break;
   case"ZONE":v=P[low(l.zone||"HAND")].length;break;case"RES":v=P.base.filter(id=>!S.c[id].ex).length;break;case"DRAWN":v=x.e.t=="CARD_DRAWN"&&x.e.p==q?x.e.dn:P.dn||0}
  return cmp(l.operator,v,yield*val(S,x,l.right))}
 // ---- running an ability, step by step ----
@@ -605,26 +623,26 @@ function* run(S,x,l,use){for(let i=0;i<(l||[]).length;i++){const s=l[i];if(S.end
   else{const n=s.mode=="COUNT"?yield*val(S,x,s.count):100;for(let k=0;k<n&&!S.end&&S.n++<LOOP;k++){if(s.mode!="COUNT"&&!!(yield*cond(S,x,s.condition))==(s.mode=="UNTIL"))break;yield*run(S,x,s.do)}}}}}
 function* discard(S,p,n,rand){const P=S.p[p];n=Math.min(n,P.hand.length);if(n<=0)return[];const h=P.hand.slice();
  const R=rand?shuf(S,h).slice(0,n):n==h.length?h:(yield{p,t:"multi",q:"Discard",min:n,max:n,o:h.map(id=>({id}))}).map(i=>h[i]);
- for(const id of R){toZone(S,id,"grave");ev(S,"DISCARDED",{id,p});ev(S,"CARD_DISCARDED",{p,id})}return R}
+ yield*open(S,R);for(const id of R){toZone(S,id,"grave");ev(S,"DISCARDED",{id,p});ev(S,"CARD_DISCARDED",{p,id})}return R}
 // Puts a card where an ability says. "That player" is the one chosen before, or the one who set it off.
-function* place(S,x,id,z){const o=S.c[id].o;switch(z){case"FIELD":return yield*arrive(S,x.p,id);case"HAND":toZone(S,id,"hand");break;case"PRISON":toZone(S,id,"prison",x.p);break;case"PRISON_THAT":toZone(S,id,"prison",x.sp??tpOf(x));break;
- case"DECK_TOP":toZone(S,id,"deck",null,1);break;case"DECK_BOTTOM":toZone(S,id,"deck");break;case"DECK":case"DECK_SHUFFLE":toZone(S,id,"deck");shufD(S,o);break;default:toZone(S,id,"grave")}return true}
+function* place(S,x,id,z){const o=S.c[id].o;if(!/^(HAND|PRISON|PRISON_THAT|DECK.*)$/.test(z))yield*open(S,[id]);switch(z){case"FIELD":return yield*arrive(S,x.p,id);case"HAND":toZone(S,id,"hand");break;case"PRISON":toZone(S,id,"prison",x.p);break;case"PRISON_THAT":toZone(S,id,"prison",x.sp??tpOf(x));break;
+ case"DECK_TOP":toZone(S,id,"deck",null,1);break;case"DECK_BOTTOM":toZone(S,id,"deck");break;case"DECK":case"DECK_SHUFFLE":toZone(S,id,"deck");yield*shufD(S,o);break;default:toZone(S,id,"grave")}return true}
 // One action. Returns whether it did anything ("if you did").
 function* act1(S,x,s){const a=s.action,p=s.params||{},me=x.p,b=(s.target||{}).base,isP=/^(YOU|CHOSEN_PLAYER|ENEMY_PLAYER|EACH_PLAYER|EACH_ENEMY|TRIGGER_PLAYER|DEFENDING_PLAYER|SAME_PLAYER)$/.test(b);
  if(a=="END_TURN"){S.et=1;return 1}if(a=="NEGATE")return yield*negate(S,x,p.what);
- if(a=="SEARCH_DECK"){const L=pool(S,x,{base:"DECK",filters:s.target&&s.target.filters}),n=yield*val(S,x,p.amount);x.res=!L.length?[]:(yield{p:me,t:"multi",q:"Search your deck",id:x.s,s,min:0,max:Math.min(n,L.length),o:L.map(id=>({id}))}).map(i=>L[i]);
-  for(const id of x.res)if(!(yield*place(S,x,id,p.zone)))toZone(S,id,"grave");ev(S,"CARD_SEARCHED",{p:me});shufD(S,me);return x.res.length}
+ if(a=="SEARCH_DECK"){const n=yield*val(S,x,p.amount);x.res=yield*own(S,me,function*(){const L=pool(S,x,{base:"DECK",filters:s.target&&s.target.filters});return!L.length?[]:(yield{p:me,t:"multi",q:"Search your deck",id:x.s,s,min:0,max:Math.min(n,L.length),o:L.map(id=>({id}))}).map(i=>L[i])});
+  for(const id of x.res)if(!(yield*place(S,x,id,p.zone)))toZone(S,id,"grave");ev(S,"CARD_SEARCHED",{p:me});yield*shufD(S,me);return x.res.length}
  if(isP){const Q=yield*pt(S,x,s.target,s);let did=0;if(/_P$/.test(a)){if(Q.length)addFx(S,x,s,Object.assign(yield*mk(S,x,s),{pl:Q}));return Q.length}
   if(a=="DRAW_CARD")x.dr=[];if(a=="CREATE_TOKEN")x.tk=[];x.res=[];x.mx=a=="PAY"?maxN(S,Q[0]??me,n=>Array(n).fill(p.resource_kind)):/DISCARD/.test(a)&&Q[0]!=null?S.p[Q[0]].hand.length:undefined;const n="amount"in p?yield*val(S,x,p.amount):0;
-  for(const q of Q){const P=S.p[q];if(!P||P.out)continue;const top=P.deck.slice(0,n);switch(a){
-   case"DRAW_CARD":for(let i=0;i<n;i++){const id=draw(S,q);if(id!=null)x.dr.push(id)}x.res=x.dr.slice();did+=x.dr.length;break;
+  for(const q of Q){const P=S.p[q];if(!P||P.out)continue;if(/^(LOOK_AT_TOP_N|SPY|REVEAL_TOP_CARD|MILL|DIG)$/.test(a))yield*top(S,q,n);const tp=P.deck.slice(0,n);if(S.on&&q!=me&&tp.length&&/^(LOOK_AT_TOP_N|SPY|DIG)$/.test(a)&&!(yield{p:q,t:"show",to:me,ids:tp}))continue;if(/^(REVEAL_TOP_CARD|MILL)$/.test(a))yield*open(S,tp);switch(a){
+   case"DRAW_CARD":yield*top(S,q,n);for(let i=0;i<n;i++){const id=yield*draw(S,q);if(id!=null)x.dr.push(id)}x.res=x.dr.slice();did+=x.dr.length;break;
    case"DISCARD_CARD":case"DISCARD_RANDOM":{const R=yield*discard(S,q,n,a=="DISCARD_RANDOM");x.res.push(...R);did+=R.length;break}
-   case"LOOK_AT_TOP_N":case"SPY":ev(S,"look",{p:me,q,ids:top});x.res.push(...top);did=1;break;
-   case"REVEAL_TOP_CARD":for(const id of top)ev(S,"REVEALED",{id,p:q});x.res.push(...top);did+=top.length;break;
-   case"MILL":for(const id of top)toZone(S,id,"grave");x.res.push(...top);did+=top.length;break;
-   case"SHUFFLE_DECK":shufD(S,q);did=1;break;
-   case"DIG":{if(!top.length)break;const k=Math.min(num(p.keep),top.length),R=k==top.length?top:(yield{p:me,t:"multi",q:"Keep",id:x.s,s,min:k,max:k,o:top.map(id=>({id}))}).map(i=>top[i]);
-    for(const id of R)if(!(yield*place(S,x,id,p.zone)))toZone(S,id,"grave");for(const id of top)if(!R.includes(id)){if(p.rest=="TOP")continue;if(p.rest=="SACRIFICE"){toZone(S,id,"grave");ev(S,"SACRIFICED",{id,p:q})}else toZone(S,id,p.rest=="BOTTOM"?"deck":"grave")}x.res=R;did=1;break}
+   case"LOOK_AT_TOP_N":case"SPY":ev(S,"look",{p:me,q,ids:tp});x.res.push(...tp);did=1;break;
+   case"REVEAL_TOP_CARD":for(const id of tp)ev(S,"REVEALED",{id,p:q});x.res.push(...tp);did+=tp.length;break;
+   case"MILL":for(const id of tp)toZone(S,id,"grave");x.res.push(...tp);did+=tp.length;break;
+   case"SHUFFLE_DECK":yield*shufD(S,q);did=1;break;
+   case"DIG":{if(!tp.length)break;const k=Math.min(num(p.keep),tp.length),R=k==tp.length?tp:(yield{p:me,t:"multi",q:"Keep",id:x.s,s,min:k,max:k,o:tp.map(id=>({id}))}).map(i=>tp[i]);
+    for(const id of R)if(!(yield*place(S,x,id,p.zone)))toZone(S,id,"grave");if(!/^(TOP|BOTTOM)$/.test(p.rest))yield*open(S,tp.filter(id=>!R.includes(id)));for(const id of tp)if(!R.includes(id)){if(p.rest=="TOP")continue;if(p.rest=="SACRIFICE"){toZone(S,id,"grave");ev(S,"SACRIFICED",{id,p:q})}else toZone(S,id,p.rest=="BOTTOM"?"deck":"grave")}x.res=R;did=1;break}
    case"PAY":{const u=yield*pay(S,q,Array(n).fill(p.resource_kind));did+=u?1:0;break}
    case"REFUND":{const u=(S.c[x.s].pk||[]);P.bank.push(...u);if(u.length)ev(S,"RESOURCE_GAINED",{p:q,n:u.length});did+=u.length;break}
    case"GAIN_RESOURCE":P.bank.push(...Array(n).fill(RK(p.resource_kind)));ev(S,"RESOURCE_GAINED",{p:q,n});did+=n;break;
@@ -637,7 +655,7 @@ function* act1(S,x,s){const a=s.action,p=s.params||{},me=x.p,b=(s.target||{}).ba
  const L=yield*tg(S,x,s);x.res=L;if(!L.length)return 0;let did=0;
  if("duration"in p&&a!="TAKE_CONTROL"){const f=Object.assign(yield*mk(S,x,s),{ids:L.slice()});if(a=="SET_STAT"&&f.w=="ARMOR"){for(const id of L)S.c[id].arm=f.n;return 1}
   if(f.R)for(const id of L)S.c[id].arm=Math.max(0,(S.c[id].arm||0)+f.R);addFx(S,x,s,f);if(/KEYWORD/.test(a))for(const id of L){ev(S,a=="GRANT_KEYWORD"?"GAINS_KEYWORD":"LOSES_KEYWORD",{id,p:S.c[id].p,w:f.w});if(a=="GRANT_KEYWORD"&&f.w=="RUSH"&&S.c[id].ar==S.tn&&S.c[id].at!=S.tn)delete S.c[id].ex}return L.length}
- const n="amount"in p?yield*val(S,x,p.amount):0;if(a=="DESTROY"||a=="DEAL_DAMAGE")x.ds=[];
+ const n="amount"in p?yield*val(S,x,p.amount):0;if(a=="DESTROY"||a=="DEAL_DAMAGE")x.ds=[];if(OPN.test(a))yield*open(S,L);
  for(const id of L){const c=S.c[id];switch(a){
   case"DEAL_DAMAGE":if(c.z=="field"&&n>0){hit(S,id,n,x.s,me);did++}break;
   case"HEAL":if(c.dmg>0){c.dmg=Math.max(0,c.dmg-n);ev(S,"HEALED",{id,p:c.p,n});did++}break;
@@ -666,18 +684,19 @@ function* negate(S,x,w){const W=S.war,e=x.e,o=[],en=p=>p!=x.p;
 function ok(a,x){if(a.t=="pick")return Number.isInteger(x)&&x>=0&&x<a.o.length;if(!Array.isArray(x)||x.some(n=>!Number.isInteger(n)||n<0))return false;
  return a.t=="split"?x.length==a.o.length&&x.reduce((s,n)=>s+n,0)==a.tot:new Set(x).size==x.length&&x.every(i=>i<a.o.length)&&x.length>=(a.min||0)&&x.length<=(a.max??a.o.length)&&!(a.no1&&x.length==1)}
 // ---- the match ----
+const gs=d=>d.ab.some(a=>a.trigger=="GAME_START");
 function* game(S){
- const gens=S.p.map((P,p)=>{const g=P.deck.find(id=>cd(S,id).t=="General");if(g!=null){take(S,g);put(S,g,p,"hand")}shuf(S,P.deck);return g});
+ const gens=S.p.map((P,p)=>{const g=P.deck.find(id=>cd(S,id).t=="General");if(g!=null){take(S,g);put(S,g,p,"hand")}if(S.on)for(const id of P.deck)S.c[id].ns=1;else shuf(S,P.deck);return g});
  let tied=alive(S),sc=p=>gens[p]==null?-1:cd(S,gens[p]).cost.length;
  for(let g=0;g<60;g++){const best=Math.max(...tied.map(sc));tied=tied.filter(p=>sc(p)==best);if(tied.length<2)break;
-  const rv={};for(const p of tied){const id=S.p[p].deck[0];if(id==null){rv[p]=-1;continue}toZone(S,id,"prison");rv[p]=cd(S,id).cost.length;ev(S,"reveal",{p,id})}sc=p=>rv[p]}
+  const rv={};for(const p of tied){yield*top(S,p,1);const id=S.p[p].deck[0];if(id==null){rv[p]=-1;continue}yield*open(S,[id]);toZone(S,id,"prison");rv[p]=cd(S,id).cost.length;ev(S,"reveal",{p,id})}sc=p=>rv[p]}
  S.f=S.a=tied[0];ev(S,"first",{p:S.f});
- S.p.forEach((P,p)=>{for(let i=0;i<PRI&&P.deck.length;i++)toZone(S,P.deck[0],"prison");for(let i=0;i<HAND;i++)draw(S,p)});
+ for(let p=0;p<S.p.length;p++){const P=S.p[p];yield*top(S,p,PRI+HAND);for(let i=0;i<PRI&&P.deck.length;i++)toZone(S,P.deck[0],"prison");for(let i=0;i<HAND;i++)yield*draw(S,p)}
  const asks=S.p.map((P,p)=>({p,t:"multi",q:"Pick cards to swap",o:P.hand.filter(id=>cd(S,id).t!="General").map(id=>({id}))}));
  const ans=yield{m:asks};
- asks.forEach((a,p)=>{const P=S.p[p];for(const i of ans[p]){if(!P.deck.length)break;const id=a.o[i].id,h=P.hand.indexOf(id);toZone(S,id,"prison");const n=P.deck[0];take(S,n);put(S,n,p,"hand");P.hand.splice(h,0,P.hand.pop());ev(S,"swap",{p,id,n})}});
+ for(let p=0;p<asks.length;p++){const P=S.p[p];yield*top(S,p,ans[p].length);for(const i of ans[p]){if(!P.deck.length)break;const id=asks[p].o[i].id,h=P.hand.indexOf(id);toZone(S,id,"prison");const n=P.deck[0];take(S,n);put(S,n,p,"hand");P.hand.splice(h,0,P.hand.pop());ev(S,"swap",{p,id,n})}}
  S.q=[];S.rd=1;
- S.p.forEach((P,p)=>{for(const id of[...P.hand,...P.deck])if(cd(S,id).ab.some(a=>a.trigger=="GAME_START"))S.q.push({t:"GAME_START",id,p})});yield*settle(S);
+ if(Object.values(D).some(gs))for(let p=0;p<S.p.length;p++)for(const id of yield*own(S,p,function*(){return[...S.p[p].hand,...S.p[p].deck].filter(id=>gs(cd(S,id)))},l=>l))S.q.push({t:"GAME_START",id,p});yield*settle(S);
  while(!S.end){yield*turn(S);if(S.end)break;const n=S.p.length;let a=S.a;do a=(a+1)%n;while(S.p[a].out);
   if((a-S.f+n)%n<=(S.a-S.f+n)%n){S.rd++;expire(S,f=>f.d=="UNTIL_END_OF_ROUND")}S.a=a}
 }
@@ -692,14 +711,15 @@ function* turn(S){const p=S.a,P=S.p[p];P.pl=0;P.wr={};S.tn++;S.et=0;for(const Q 
  for(const id of P.imp.slice()){const c=S.c[id];if(S.end||P.out)return;if(--c.im>0)continue;ev(S,"impend",{p,id});
   for(const a of cd(S,id).ab)if(a.trigger=="IMPENDING"){const x=ctx(id,p);if(yield*cond(S,x,a.conditions))yield*run(S,x,a.sequence)}if(c.z=="imp")toZone(S,id,"grave");shufD(S,p);yield*settle(S)}
  yield*settle(S);if(S.end||P.out)return;
- draw(S,p);yield*settle(S);
- while(!S.end&&!P.out&&!S.et){const o=moves(S,p),x=o[yield{p,t:"pick",q:"Your move",o}];if(x.a=="end")break;yield*doMove(S,p,x);yield*settle(S)}
+ yield*draw(S,p);yield*settle(S);
+ while(!S.end&&!P.out&&!S.et){const x=yield*own(S,p,function*(){const o=moves(S,p);return o[yield{p,t:"pick",q:"Your move",o}]},x=>/^(res|play|flip)$/.test(x.a)?[x.id]:[]);if(!x||x.a=="end"||S.on&&!mayMv(S,p,x))break;yield*doMove(S,p,x);yield*settle(S)}
  if(S.end)return;ev(S,"END_OF_TURN",{p});yield*settle(S);
  for(const Q of S.p){Q.bank=[];for(const id of Q.field){delete S.c[id].dmg;delete S.c[id].by}}
  expire(S,f=>f.d=="UNTIL_END_OF_TURN"||f.d=="THEIR_NEXT_TURN"&&f.on&&f.tp==p||f.d=="FOR_N_TURNS"&&--f.left<=0)}
+const mayMv=(S,p,x)=>{const c=S.c[x.id];return x.a=="war"?foes(S,p).includes(x.q)&&!S.p[p].wr[x.q]&&units(S,p).some(id=>canAtk(S,id)):x.a=="tap"?!!c&&c.z=="base"&&c.p==p&&!c.ex:/^(res|trib)$/.test(x.a)?!!c&&c.z=="hand"&&c.p==p&&S.p[p].pl<(S.rd==1?2:1)&&(x.a=="trib"||cd(S,x.id).t=="Resource"):may(S,p,x)};
 const moves=(S,p)=>still(S,()=>moves1(S,p));
 function moves1(S,p){const P=S.p[p],o=[];
- if(P.pl<(S.rd==1?2:1)&&!hasP(S,p,"UNABLE_P","PLAY_RES"))for(const id of P.hand){const t=cd(S,id).t;if(t=="Resource"&&plan(S,p,costOf(S,id)))o.push({a:"res",id});if(!story(t)&&t!="General")o.push({a:"trib",id})}
+ if(P.pl<(S.rd==1?2:1)&&!hasP(S,p,"UNABLE_P","PLAY_RES"))for(const id of P.hand){const t=cd(S,id).t;if(t=="Resource"&&plan(S,p,costOf(S,id)))o.push({a:"res",id});if(!story(t)&&t!="General"&&t!="?")o.push({a:"trib",id})}
  o.push(...acts(S,p));
  for(const id of P.base)if(!S.c[id].ex)o.push({a:"tap",id});
  if(!hasP(S,p,"UNABLE_P","WAR")&&!hasP(S,p,"UNABLE_P","ATTACK")&&units(S,p).some(id=>canAtk(S,id)))for(const q of foes(S,p))if(!P.wr[q])o.push({a:"war",q});
@@ -707,7 +727,7 @@ function moves1(S,p){const P=S.p[p],o=[];
 function* doMove(S,p,x){const P=S.p[p],id=x.id,c=S.c[id];
  if(x.a=="res"||x.a=="trib"){const late=S.rd==1&&p==S.f&&P.pl==1;if(x.a=="res"&&!(yield*pay(S,p,costOf(S,id))))return;take(S,id);put(S,id,p,"base");P.pl++;
   if(late){c.ex=1;c.tt=S.tn}if(x.a=="trib"){c.fd=1;ev(S,"TRIBUTE_PLACED",{p,id})}else ev(S,"PLAY",{p,id});return}
- if(x.a=="tap")return yield*useRes(S,p,id);if(x.a=="war")return yield*war(S,p,x.q);
+ if(x.a=="tap")return yield*useRes(S,p,[id]);if(x.a=="war")return yield*war(S,p,x.q);
  // Provoke: one opponent may answer. Each is offered it until one takes it: whoever the card is aimed at first, then turn order.
  if(yield*announce(S,p,x)){if(x.a!="use"&&kws(S,id,"PROVOKE").length){const A=Object.values(S.st[0].pre||{}).flatMap(o=>Object.values(o)).flatMap(t=>t.ids?t.ids.map(i=>S.c[i].p):[t.q]),F=foes(S,p);
   for(const q of[...F.filter(q=>A.includes(q)),...F.filter(q=>!A.includes(q))])if(yield*exch(S,q,p))break}yield*unwind(S,0)}}
@@ -721,7 +741,7 @@ function* war(S,p,q){const P=S.p[p],Q=S.p[q];P.wr[q]=1;const rd=units(S,p).filte
  let at=(yield{p,t:"multi",q:"Pick your attackers",min:1,o:rd.map(id=>({id}))}).map(i=>rd[i]);const all=new Set(at),W=S.war={p,q},over=()=>S.end||P.out||Q.out,inW=(id,w)=>S.c[id].z=="field"&&S.c[id].p==w;
  for(let r=0;at.length&&!over();r++){Object.assign(W,{at,bl:{},na:{},nh:{},ag:{}});
   for(const a of at){exh(S,a);S.c[a].at=S.tn}if(!r)ev(S,"WAR_DECLARED",{p,q});for(const a of at)ev(S,"ATTACK_DECLARED",{id:a,p,q,a});
-  if(!r)draw(S,q);yield*settle(S);if(!over())yield*window2(S,q,p);if(over())break;
+  if(!r)yield*draw(S,q);yield*settle(S);if(!over())yield*window2(S,q,p);if(over())break;
   const cap={};
   for(const a of at){W.bl[a]=[];if(!inW(a,p)||W.na[a])continue;const no1=kws(S,a,"CLEAVE").length>0,el=still(S,()=>Q.field.filter(id=>canBlk(S,id,a)&&(cap[id]||0)<(kws(S,id,"NITO").length||has(S,id,"ABLE","BLOCK_TWO")?2:1)));if(el.length<(no1?2:1))continue;
    W.bl[a]=(yield{p:q,t:"multi",q:"Block this attacker?",id:a,no1,o:el.map(id=>({id}))}).map(i=>el[i]);for(const b of W.bl[a])cap[b]=(cap[b]||0)+1}
@@ -739,18 +759,77 @@ function* war(S,p,q){const P=S.p[p],Q=S.p[q];P.wr[q]=1;const rd=units(S,p).filte
  for(const a of all)if(inW(a,p)&&kws(S,a,"RANGED").length)toZone(S,a,"hand");S.war=null}
 // ---- driver: G.ask is the open question (or {m:[...]} when several players answer at once) ----
 function go(G,x){const r=G.it.next(x);G.ev.push(...G.S.ev);G.S.ev=[];G.ask=r.done?null:r.value}
-function start(cards,cfg){D={};BN={};for(const c of cards){const d=norm(c);D[d.k]=d;BN[low(d.n)]=d.k}
+let TRG=new Set();
+function read(cards){D={"?":norm({k:"?",name:"?",type:"?"})};BN={};for(const c of cards){const d=norm(c);D[d.k]=d;BN[low(d.n)]=d.k}
+ TRG=new Set(Object.values(D).filter(d=>d.t=="Trap").flatMap(d=>d.ab.flatMap(a=>ALI[a.trigger]||[a.trigger])))}
+function start(cards,cfg){read(cards);
  const S={r:cfg.seed>>>0,tn:0,n:0,c:[],ev:[],q:[],st:[],fx:[],ls:[],war:null,p:cfg.pl.map(q=>({n:q.n,hp:HP0,vp:0,bank:[],pl:0,wr:{},...Object.fromEntries(ZL.map(z=>[z,[]]))}))};
  cfg.pl.forEach((q,p)=>{for(const k of q.deck){if(!D[k])continue;S.p[p].deck.push(S.c.length);S.c.push({k,o:p,p,z:"deck"})}});
  const G={S,it:game(S),ev:[],log:[],mp:{}};go(G);return G}
+// Online: 50 cards per seat, only the General is known. Seat p's cards have the ids p*50 to p*50+49.
+function startN(cards,cfg){read(cards);const S={r:cfg.seed>>>0,on:1,tn:0,n:0,c:[],ev:[],q:[],st:[],fx:[],ls:[],war:null,p:cfg.pl.map(q=>({n:q.n,hp:HP0,vp:0,bank:[],pl:0,wr:{},...Object.fromEntries(ZL.map(z=>[z,[]]))}))},com={};
+ cfg.pl.forEach((q,p)=>{for(let i=0;i<50;i++){const id=S.c.length;S.p[p].deck.push(id);S.c.push({k:i?"?":q.g,o:p,p,z:"deck"});if(i)com[id]=q.com[i-1]}});
+ const G={S,it:game(S),ev:[],com};go(G);return G}
+// Runs f as if this phone's secret cards were known. Everything else sees them as "?" again afterwards.
+function priv(G,sec,f){const S=G.S,u=[];for(const id in sec){const c=S.c[id];if(c&&c.k=="?"&&D[sk(sec[id])]){c.k=sk(sec[id]);if(sec[id][0][0]=="*")c.tok=1;u.push(c)}}
+ const i0=IN;IN=1;try{return f()}finally{IN=i0;for(const c of u){c.k="?";delete c.tok}}}
+const sk=x=>x[0].replace("*","");
+// One step's answers: [{v, r: [[id, name, salt]]}] in the order of the questions. A name that doesn't match its seal is refused.
+function feed(G,A,seal){const S=G.S,L=G.ask.m||[G.ask];
+ for(let i=0;i<L.length;i++){const a=L[i],x=A[i];for(const[id,v,t]of x.r||[]){const c=S.c[id];if(!c||c.k!="?")continue;if(seal([v,t])!=G.com[id]||!D[sk([v])])return false;c.k=sk([v]);if(v[0]=="*")c.tok=1}
+  if(a.t=="open"){for(const id of a.ids)if(S.c[id].k=="?")return false}else if(a.t=="seal"){if(x.v)a.ids.forEach((id,j)=>G.com[id]=x.v[j])}else if(/^(pick|multi|split)$/.test(a.t)&&!ok(a,x.v))return false}
+ go(G,G.ask.m?A.map(x=>x.v):A[0].v);return true}
 function act(G,p,x){const a=G.ask;if(!a)return false;
  if(a.m){const i=a.m.findIndex(q=>q.p==p);if(i<0||G.mp[i]!=null||!ok(a.m[i],x))return false;G.mp[i]=x;G.log.push([p,x]);
   if(a.m.every((q,j)=>G.mp[j]!=null)){const ans=a.m.map((q,j)=>G.mp[j]);G.mp={};go(G,ans)}return true}
  if(a.p!=p||!ok(a,x))return false;G.log.push([p,x]);go(G,x);return true}
 function hash(S){const s=JSON.stringify(S);let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
-return{start,act,hash,atk,def,arm,kws,still,canAtk,card:cd,pays:(S,p,id)=>!!plan(S,p,costOf(S,id))};
+return{start,startN,priv,feed,ok,act,hash,atk,def,arm,kws,still,canAtk,card:cd,pays:(S,p,id)=>!!plan(S,p,costOf(S,id))};
 })();
 /*}MME*/
+/*MNT{*/
+// An online match on one phone. All phones answer the same list of steps in order; io.send(n, slot, answer, extra) delivers an
+// answer to everyone, recv() takes them in. my: the seats whose cards this phone keeps (mine; the host also the computers').
+// sec: {card: [name, salt]}, only for those seats. Everyone else only ever gets seals (hashes) until a card is revealed.
+const MNT=(()=>{
+// SHA-256
+const KC=[],H0=[];{let n=2;const fr=x=>(x-Math.floor(x))*4294967296|0;while(KC.length<64){let p=1;for(let i=2;i*i<=n;i++)if(n%i==0)p=0;if(p){if(H0.length<8)H0.push(fr(Math.sqrt(n)));KC.push(fr(Math.cbrt(n)))}n++}}
+function sha(t){const b=[...new TextEncoder().encode(t)],l=b.length*8;b.push(128);while(b.length%64!=56)b.push(0);for(let i=7;i>=0;i--)b.push(i>3?0:l>>>i*8&255);const h=H0.slice(),w=[];
+ for(let o=0;o<b.length;o+=64){for(let i=0;i<64;i++){if(i<16)w[i]=b[o+i*4]<<24|b[o+i*4+1]<<16|b[o+i*4+2]<<8|b[o+i*4+3];else{const R=(x,n)=>x>>>n|x<<32-n,x=w[i-15],y=w[i-2];w[i]=w[i-16]+(R(x,7)^R(x,18)^x>>>3)+w[i-7]+(R(y,17)^R(y,19)^y>>>10)|0}}
+  let[a,c,d,e,f,g,j,k]=h;for(let i=0;i<64;i++){const R=(x,n)=>x>>>n|x<<32-n,t1=k+(R(f,6)^R(f,11)^R(f,25))+(f&g^~f&j)+KC[i]+w[i]|0,t2=(R(a,2)^R(a,13)^R(a,22))+(a&c^a&d^c&d)|0;k=j;j=g;g=f;f=e+t1|0;e=d;d=c;c=a;a=t1+t2|0}
+  [a,c,d,e,f,g,j,k].forEach((v,i)=>h[i]=h[i]+v|0)}
+ return h.map(v=>(v>>>0).toString(16).padStart(8,"0")).join("")}
+const seal=x=>sha(x[0]+"|"+x[1]).slice(0,24),salt=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const mix=a=>{const r=crypto.getRandomValues(new Uint32Array(a.length));for(let i=a.length-1;i>0;i--){const j=r[i]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+// a deck (General first) turned into secrets in an order only this phone knows
+const pack=(deck,p)=>{const sec={};mix(deck.slice(1)).forEach((k,i)=>sec[p*50+1+i]=[k,salt()]);return sec};
+const slot=a=>a.any?"a":String(a.p);
+// A: the answers so far ({step: {slot: answer}}). Never answer before they are all in: join again after a gap or a refused answer.
+function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A||{},T:{},me,sec,my,qs:[],bad:0};
+ const L=()=>M.G.ask?M.G.ask.m||[M.G.ask]:[];
+ // the first answer to a step counts
+ M.recv=(n,s,x)=>{const o=M.A[n]=M.A[n]||{};if(n<M.n||o[s])return;o[s]=x;M.pump()};
+ M.pump=()=>{for(let a;(a=L()).length&&!M.bad;){const o=M.A[M.n]||{};if(!a.every(q=>o[slot(q)]))break;const X=a.map(q=>o[slot(q)]);if(!MME.feed(M.G,X,seal)){M.bad=1;break}delete M.A[M.n];M.n++;M.T={};M.qs=[];io.fed(X,a)}M.work()};
+ const send=(i,x,ex)=>{const t=M.T[i];if(t.done)return;t.done=1;t.ask=null;io.send(M.n,slot(t.q),x,ex)},rv=ids=>ids.filter(id=>M.G.S.c[id].k=="?"&&M.sec[id]).map(id=>[id,...M.sec[id]]);
+ // Starts whatever this phone has to answer; what needs a person (or the computer) ends up in M.qs as {i, p, ask}.
+ M.work=(as=q=>M.my.includes(q.p)||q.any&&M.me!=q.p)=>{const n=M.n;L().forEach((q,i)=>{if(n==M.n&&!M.T[i]&&!((M.A[M.n]||{})[slot(q)])&&as(q))go(i,q,M.sec)});M.qs=Object.entries(M.T).filter(([,t])=>t.ask).map(([i,t])=>({i:+i,p:t.q.p,ask:t.ask}))};
+ function go(i,q,sec){const t=M.T[i]={q,sec};switch(q.t){
+  case"sub":t.it=q.g();return sub(i);
+  case"rnd":return send(i,{v:crypto.getRandomValues(new Uint32Array(1))[0]|0});
+  case"open":return send(i,{v:1,r:rv(q.ids)});
+  case"seal":{const v=q.ids.map(id=>{const c=M.G.S.c[id];return c.k=="?"?M.sec[id]&&M.sec[id][0]:(c.tok?"*":"")+c.k});if(v.some(k=>!k))return send(i,{v:0});mix(v);const s={};q.ids.forEach((id,j)=>s[id]=[v[j],salt()]);Object.assign(M.sec,s);return send(i,{v:q.ids.map(id=>seal(s[id]))},{sec:s,p:q.p})}
+  case"show":return send(i,{v:1},{to:q.to,show:Object.fromEntries(q.ids.map(id=>[id,M.G.S.c[id].k=="?"?M.sec[id][0]:M.G.S.c[id].k]))});
+  default:t.ask=q}}
+ function sub(i,x){const t=M.T[i],r=MME.priv(M.G,t.sec,()=>MME.still(M.G.S,()=>t.it.next(x)));if(!r.done){t.ask=r.value;return}send(i,{v:r.value??null,r:t.q.rev?rv(t.q.rev(r.value)):[]})}
+ M.reply=(i,x)=>{const t=M.T[i];if(!t||!t.ask||!MME.ok(t.ask,x))return false;if(t.q.t=="sub"){t.ask=null;sub(i,x)}else send(i,{v:x});M.work();return true};
+ // Someone is gone: this phone answers for seat p, but without their cards: it plays only what is on the table.
+ // What must be shown anyway comes from open(ids), which leaves a mark everyone can see.
+ M.stand=(p,open)=>{L().forEach((q,i)=>{if(q.p!=p||q.any||M.T[i]||(M.A[M.n]||{})[slot(q)])return;M.T[i]={q,sec:{},st:1};
+  if(q.t=="open"){const n=M.n;open(q.ids.filter(id=>M.G.S.c[id].k=="?")).then(o=>{if(M.n==n)send(i,{v:1,r:Object.entries(o).map(([id,x])=>[+id,...x])});else 0}).catch(()=>{if(M.n==n)delete M.T[i]})}
+  else if(q.t=="seal"||q.t=="show")send(i,{v:0});else{delete M.T[i];go(i,q,{});if(M.T[i])M.T[i].st=1}});M.work(()=>0)};
+ M.pump();return M}
+return{join,pack,seal,sha,slot}})();
+/*}MNT*/
 {
 const VER="0.16.0";
 // ---------- data tables ----------

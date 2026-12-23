@@ -25,9 +25,11 @@ const steps=d=>Array.from({length:1+Math.floor(R()*2)},()=>step(d));
 const trig=l=>{let t;do t=k(pick(F.TRIG)[2]);while(l&&!/[ctp]/.test(F.TK[t].k));return{trigger:t,trigger_details:{who:pick(["SELF","EQUIPPED","ALLY","ENEMY","ANY","MY_CARD","ANY_CARD","YOU","OPP","ANYP"]),whose:k(F.TWHOSE),filters:P(.2)?[filt()]:undefined,keyword:P(.1)?"RUSH":"",ex:P(.5)?1:undefined,dep:P(.3)?1:undefined,trib:P(.2)?1:undefined,disc:P(.1)?1:undefined,sac:P(.1)?1:undefined}}};
 const ability=()=>F.abFix(Object.assign(trig(),{conditions:grp(),sequence:steps(0),limit:{type:k(F.LIM),n:2}}));
 const{MME,cards,bot,check,deck,seedBot}=require("./games.js");names=cards.map(c=>c.name);
+const wild=()=>cards.map(c=>Object.assign({},c,{keywords:[...(c.keywords||[]),...(P(.4)?[pick(F.KEYW)].map(w=>w in F.KVAL?w+":"+F.KVAL[w]:w):[])],abilities:Array.from({length:1+Math.floor(R()*2)},ability)}));
+module.exports={wild,seed:n=>seed=n};if(require.main!==module)return;
 let bad=0,most=0,ends=0,asks=0;
 for(let g=0;g<N&&bad<5;g++){seed=(s0*100000+g)*2654435761>>>0;seedBot(seed);
- const cs=cards.map(c=>Object.assign({},c,{keywords:[...(c.keywords||[]),...(P(.4)?[pick(F.KEYW)].map(w=>w in F.KVAL?w+":"+F.KVAL[w]:w):[])],abilities:Array.from({length:1+Math.floor(R()*2)},ability)}));
+ const cs=wild();
  const np=2+g%3,cfg={seed:seed,pl:Array.from({length:np},(_,i)=>({n:"P"+i,deck:deck()}))},t0=Date.now();let G,a;
  try{G=MME.start(cs,cfg);let n=0;while(G.ask&&n++<1500){a=G.ask;let q=a;if(a.m)q=a.m[a.m.findIndex((_,j)=>G.mp[j]==null)];const x=bot(q);if(!MME.act(G,q.p,x))throw Error("refused "+JSON.stringify(q).slice(0,300)+" -> "+JSON.stringify(x));check(G);}
   asks+=n;if(G.S.end)ends++;if(g%5==0){const I=MME.start(cs,cfg);for(const[p,x]of G.log)MME.act(I,p,x);if(MME.hash(I.S)!=MME.hash(G.S))throw Error("replay differs")}}
