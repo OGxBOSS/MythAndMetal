@@ -102,6 +102,9 @@ add('chant',mix([(lp(cut('omm',0,3.6,fi=.1,fo=1.4),3000),0,0,0),(lp(cut('omm',.2
 add('whisper',mix([(cut('whi',.75,3.4,fi=.1,fo=.3),0,0,0),(cut('whi',.75,2.4,p=1.12,fi=.1,fo=.3),.35,-7,0)],2.6,.2))
 add('panic',mix([(hp(cut('scr',.4,3.6,fi=.1,fo=1.0),250),0,0,0)],3.1,.25))
 add('eiei',tail(mix([(cut('@eiei'),0,0,0)]+dr(.9,-9,.05)+dr(.9,-9,.75)+dr(.8,-5,1.45),3.4,.2,BIG),.6))
+# "it's waiting on you": two short low toots on the cow horn, brrp-brrp
+tt=lambda p,t,g:[(hp(cut('hn3',.9,.9+.13*p,p=p,fi=.012,fo=.045),160),t,g,0),(lp(cut('b:hit_07'),500),t,g-14,0)]
+add('nudge',mix(tt(1.0,.01,0)+tt(1.12,.19,-1),.5,.08,ROOM))
 if __name__=='__main__':
     # one file: .15 s silence, then every clip with .06 s between them
     out=[np.zeros(int(.15*SR))];t=.15;idx={}
