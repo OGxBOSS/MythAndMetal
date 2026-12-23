@@ -149,6 +149,9 @@ Remind the owner to set effort to high before work on the ability builder or the
 - When you drag a card to attack (or target), the opponent's board grows to fill the screen and their cards are laid out as a neat grid of upright cards (3–4 rows of 3–4), so every target is big and easy to hit.
 - On a phone you see one opponent board at a time and swipe through the others; the computer shows the full 2×2 table.
 - Event cards are held upright in the hand and played sideways into the centre Event zone. Exhausted cards are tilted.
+- Sideways Events (owner, v0.27.0): at rest in the hand every card is upright and uniform; an Event turns on its side when it grows under the thumb, while dragged, in the middle of the table, on the field (Impending) and in every big picture (hold, hover, mulligan, showcase, Binder). `isEv(c)` = type Event or subtype Event: its thumbnail and field spot are wide (`.lie`). `lies(c)` = an Event still using its old picture, which is printed sideways, so the whole card is turned 90° clockwise. An Event with new art uses the upright template and is not turned; it needs its own sideways template when the owner starts redrawing Events. Other Stories (Propaganda) are printed upright and never turned.
+- Big pictures go through `cvas(c)` (canvas of the right shape) and `cardOn(canvas,c)` (loads and draws, turned if needed).
+- Mulligan (owner, v0.27.0): the General first, then by total cost, then by name. Only the display is sorted.
 - The main menu is a card binder holding everything from the lobby to the deck builder on one screen (the Godot version's layout is the model).
 
 ## Binder (phone layout v0.12.0, computer layout v0.13.0)
