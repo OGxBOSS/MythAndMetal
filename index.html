@@ -248,6 +248,11 @@ body.table #tbl{display:block}
 #t_sh b{font:700 16px/1.25 Cinzel,serif;color:#ffe7ae;background:#000c;border-radius:9px;padding:6px 14px;text-align:center;max-width:90%}
 .fxr{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;border:4px solid #b266ff;background:#b266ff44;z-index:46;pointer-events:none}
 .fxo{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:radial-gradient(#fff,#ffb35c 35%,#ff5a3c00 72%);z-index:46;pointer-events:none}
+#tw.fv .un:not(.fo){filter:brightness(.4)}#tw.fv #t_ar{opacity:.25}.tc.die>img{filter:grayscale(1) brightness(.55)}.tc.die::before{content:"💀";position:absolute;inset:0;z-index:1;display:grid;place-items:center;font-size:calc(var(--w)*.5);filter:drop-shadow(0 2px 5px #000)}
+#t_sh .gx{position:absolute;inset:0;overflow:hidden;z-index:-1}#t_sh .gx i{position:absolute;display:block}#t_sh .gw{position:relative}#t_sh .gw canvas+canvas{position:absolute;left:0;top:0}
+#t_sh .gx.slam{background:radial-gradient(circle at 50% 44%,#7a100acc,#120201f2 72%)}#t_sh .gx.dash{background:linear-gradient(100deg,#120726f2,#4b1f86d9 50%,#120726f2)}#t_sh .gx.court{background:radial-gradient(circle at 50% 40%,#3a3f8ed9,#07081cf5 74%)}#t_sh .gx.cut{background:#050608fa}#t_sh .gx.wild{background:radial-gradient(circle at 50% 44%,#a8240fd9,#1a0503f5 76%)}
+.slam i{width:7px;height:7px;border-radius:50%;background:#ffb060;box-shadow:0 0 9px 3px #ff5a1c}.dash i{height:3px;border-radius:3px;background:linear-gradient(90deg,#0000,#d9b8ff)}.court i{width:9px;height:6px;border-radius:60% 0;background:#ffd77a}.court i.fg{width:19%;height:62%;top:0;border-radius:0;background:linear-gradient(90deg,#0000 6%,#d8a850 6% 12%,#2b2f86 12% 88%,#d8a850 88% 94%,#0000 94%);clip-path:polygon(0 0,100% 0,100% 100%,50% 88%,0 100%)}.cut i{left:-20%;top:44%;width:140%;height:5px;background:#fff;box-shadow:0 0 26px 7px #bfe0ff;rotate:-24deg}.wild i{border-radius:46% 54% 60% 40%/52% 44% 56% 48%;background:#1b0402}
+#t_sh .gt{font:800 clamp(25px,8vw,38px)/1.1 Cinzel,serif;color:#ffe7ae;background:none;padding:0 12px;text-shadow:0 2px 12px #000,0 0 26px #d4a84b}#t_sh em{font:italic 600 17px/1.35 'Crimson Pro',serif;color:#f1e6cf;max-width:86%;text-align:center;text-shadow:0 1px 5px #000}
 #t_vg{position:absolute;inset:0;z-index:43;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 14px #ff2a1a}
 .mtop{display:flex;gap:6px;align-items:flex-start;padding:0 2px 6px}.mtop>div:first-child{flex:1}.mz{flex:0 0 50px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 10px system-ui,sans-serif;color:#b9ab90;border:1px solid #6b4a2a;border-radius:6px;background:#000a}.mz b{font-size:17px;color:var(--ink)}
 .mbig{flex:1;min-height:0;display:flex;justify-content:center;padding:4px 0 12px}.mbig canvas{height:100%;max-width:100%;aspect-ratio:5/7;object-fit:contain;border-radius:4.2%/3%;box-shadow:0 6px 26px #000;background-size:100% 100%}
@@ -785,18 +790,25 @@ function* guard(S,W,over,more){const{p,q}=W,Q=S.p[q];for(;;){
  const r=yield*own(S,q,function*(){const o=more?[]:acts(S,q);if(!o.length&&!a.vs.some(x=>x.o.length))return null;const x=yield{...a,o,left:ACTS};return typeof x=="number"?{m:o[x]}:{b:x}},r=>r&&r.m?[r.m.id]:[]);
  if(r&&r.m&&!more&&may(S,q,r.m)){yield*exch(S,q,p,r.m);yield*unwind(S,0);if(over())return 0;continue}
  if(!r||!okB(a,r.b))return 0;let n=0;a.vs.forEach((x,i)=>{for(const b of r.b[i]){W.bl[x.id].push(b);ev(S,"BLOCK_DECLARED",{id:b,p:q,q:p,a:x.id,b});n++}});return n}}
+// one attacker against its blockers B (sp = its damage on each of them)
+function fight(S,W,a,B,sp){const{p,q}=W,hit1=id=>W.nh[id]?0:atk(S,id),n=hit1(a);if(!B.length)return hitP(S,q,n,a,p,1);
+ const pi=num(kwv(S,a,"PIERCE")),back=b=>!kws(S,a,"RANGED").length||kws(S,b,"RANGED").length||kws(S,b,"CAVALRY").length;if(n&&pi)hitP(S,q,pi,a,p,1);
+ for(const ph of[true,false]){const h=[],up=id=>!dead(S,id);if(!up(a))break;if(first(S,a)==ph)B.forEach((b,i)=>h.push([a,b,sp[i]||0,p]));
+  for(const b of B)if(first(S,b,a)==ph&&back(b)&&up(b))h.push([b,a,hit1(b),q]);for(const[s,t,n,w]of h)hit(S,t,n,s,w,1)}}
+// What would happen in attacker x's fight with these blockers (bl), worked out on a copy with the real rules. With several blockers the
+// attacker is taken to kill as many as it can. Answers and abilities that set each other off are not guessed.
+function fore(S0,bl,x){const S=JSON.parse(JSON.stringify(S0)),W=S.war,on=(id,p)=>S.c[id].z=="field"&&S.c[id].p==p,left=id=>def(S,id)-(S.c[id].dmg||0)+arm(S,id);
+ for(const a of W.at){const go=on(a,W.p)&&!W.na[a];if(!go&&a!=x)continue;if(!go)return null;const B=bl[a].filter(b=>on(b,W.q)),o=B.map((b,i)=>i).sort((i,j)=>left(B[i])-left(B[j])),sp=[],h=S.p[W.q].hp;let l=W.nh[a]?0:atk(S,a);
+  o.forEach((i,j)=>{sp[i]=j==o.length-1?l:Math.min(l,left(B[i]));l-=sp[i]});fight(S,W,a,B,sp);const die=sweep(S);if(a==x)return{a,B,die,hp:h-S.p[W.q].hp}}return null}
 function* war(S,p,q){const P=S.p[p],Q=S.p[q];P.wr[q]=1;const rd=units(S,p).filter(id=>canAtk(S,id));
  let at=(yield{p,t:"multi",q:"Pick your attackers",min:1,o:rd.map(id=>({id}))}).map(i=>rd[i]);const all=new Set(at),W=S.war={p,q},over=()=>S.end||P.out||Q.out,inW=(id,w)=>S.c[id].z=="field"&&S.c[id].p==w;
  for(let r=0;at.length&&!over();r++){Object.assign(W,{at,bl:Object.fromEntries(at.map(a=>[a,[]])),na:{},nh:{},nx:[],ag:{}});
   for(const a of at){exh(S,a);S.c[a].at=S.tn}if(!r)ev(S,"WAR_DECLARED",{p,q});for(const a of at)ev(S,"ATTACK_DECLARED",{id:a,p,q,a});
   if(!r)yield*draw(S,q);yield*settle(S);if(over())break;
   for(let m=0;yield*guard(S,W,over,m);m=1){yield*settle(S);if(over())break;const any=yield*exch(S,p,q);yield*unwind(S,0);if(!any||over())break}
-  for(const a of at){if(over())break;if(!inW(a,p)||W.na[a])continue;const B=W.bl[a].filter(b=>inW(b,q)),hit1=id=>W.nh[id]?0:atk(S,id);
-   if(!B.length)hitP(S,q,hit1(a),a,p,1);
-   else{const n=hit1(a),sp=B.length<2||!n?[n]:yield{p,t:"split",q:"Split your damage",id:a,tot:n,o:B.map(id=>({id}))},pi=num(kwv(S,a,"PIERCE"));if(n&&pi)hitP(S,q,pi,a,p,1);
-    const back=b=>!kws(S,a,"RANGED").length||kws(S,b,"RANGED").length||kws(S,b,"CAVALRY").length;
-    for(const ph of[true,false]){const h=[],up=id=>!dead(S,id);if(!up(a))break;if(first(S,a)==ph)B.forEach((b,i)=>h.push([a,b,sp[i]||0,p]));
-     for(const b of B)if(first(S,b,a)==ph&&back(b)&&up(b))h.push([b,a,hit1(b),q]);for(const[s,t,n,w]of h)hit(S,t,n,s,w,1)}
+  for(const a of at){if(over())break;if(!inW(a,p)||W.na[a])continue;const B=W.bl[a].filter(b=>inW(b,q)),n=W.nh[a]?0:atk(S,a);
+   if(!B.length)fight(S,W,a,B);
+   else{fight(S,W,a,B,B.length<2||!n?[n]:yield{p,t:"split",q:"Split your damage",id:a,tot:n,o:B.map(id=>({id}))});
     const down=sweep(S),fell=id=>down.includes(id);for(const id of[a,...B]){const f={id,p:id==a?p:q,a};if(fell(id))ev(S,"LOSES_COMBAT",f);else{ev(S,"SURVIVES_COMBAT",f);if(id==a?B.some(fell):fell(a))ev(S,"WINS_COMBAT",f)}}}
    yield*settle(S)}
   at=at.filter(a=>W.ag[a]&&inW(a,p))}
@@ -829,7 +841,7 @@ function act(G,p,x){const a=G.ask;if(!a)return false;
   if(a.m.every((q,j)=>G.mp[j]!=null)){const ans=a.m.map((q,j)=>G.mp[j]);G.mp={};go(G,ans)}return true}
  if(a.p!=p||!ok(a,x))return false;G.log.push([p,x]);go(G,x);return true}
 function hash(S){const s=JSON.stringify(S);let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
-return{start,startN,priv,feed,ok,act,hash,atk,def,arm,kws,still,canAtk,card:cd,pays:(S,p,id)=>!!plan(S,p,costOf(S,id))};
+return{start,startN,fore,priv,feed,ok,act,hash,atk,def,arm,kws,still,canAtk,card:cd,pays:(S,p,id)=>!!plan(S,p,costOf(S,id))};
 })();
 /*}MME*/
 /*MNT{*/
@@ -878,7 +890,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
 return{V:2,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.19.0";
+const VER="0.20.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -2006,7 +2018,7 @@ function open(){if(on)return;on=1;LOADED.then(()=>{if(!on)return;if(ON.here())re
 function net(g,p,cards,deck){if(!on)return;const n=!G||!G.on||G.id!=g.id;if(n){me=p;cfg={pl:g.S.p.map(()=>({deck}))};BK=Object.fromEntries(cards.map(c=>[c.k,c]));BK["?"]={k:"?",name:"a card",type:"?"};thRun()}
  G=g;if(n)reset();news();if(!dg)next()}
 function wait(t){if(on)panel(()=>`<div class="tend"><b>${esc(t)}</b></div><footer>${pb0("Back to the Binder",()=>location.hash="binder","go")}</footer>`)}
-function close(){if(!on)return;on=0;ON.hide();clearTimeout(tm);tm=0;rn++;play=0;Q=[];was=null;skip=null;$("t_sh").className=$("t_big").className=$("t_gh").className="";$("tw").querySelectorAll(":scope>.tc,.fxr,.fxo,.tfl").forEach(e=>e.remove())}
+function close(){if(!on)return;on=0;ON.hide();clearTimeout(tm);tm=0;rn++;play=0;Q=[];was=null;skip=null;$("t_sh").className=$("t_big").className=$("t_gh").className="";$("tw").classList.remove("fv");$("tw").querySelectorAll(":scope>.tc,.fxr,.fxo,.tfl").forEach(e=>e.remove())}
 // pictures this match needs first
 const pics=()=>{const u=new Set(cfg.pl[me].deck);return Object.values(BK).sort((a,b)=>u.has(b.k)-u.has(a.k))};
 // ---- the loop ----
@@ -2028,7 +2040,7 @@ function say1(t){lines.push(t);if(lines.length>3)lines.shift()}
 function news(){const n=id=>esc(K(id).name),q=G.ev;G.ev=[];for(const e of q){const p=e.p,s=(v,o)=>esc(sv(p,v,o));switch(e.t){
  case"first":say1(s("go","goes")+" first.");break;
  case"TURN_START":if(p!=me)V=p;at=null;Q.push({k:"ban",t:p==me?"Your turn":nm(p)+"'s turn",c:p==me?"":"bn",ms:p==me?700:550});break;
- case"PLAY":star(e,"plays");say1(`${s("play")} ${n(e.id)}.`);break;case"FLIPPED":star(e,"flips");say1(`${s("flip")} ${n(e.id)}.`);break;
+ case"PLAY":arrive(e,"plays");say1(`${s("play")} ${n(e.id)}.`);break;case"FLIPPED":arrive(e,"flips");say1(`${s("flip")} ${n(e.id)}.`);break;
  case"use":star(e,"uses");say1(`${s("use")} ${n(e.id)}.`);break;case"trap":star(e,"springs");say1(`${s("spring")} ${n(e.id)}!`);break;case"impend":star(e,"");say1(`${n(e.id)} takes effect.`);break;
  case"TRIBUTE_PLACED":say1(s("place")+" a card face down.");break;
  case"WAR_DECLARED":say1(`${s("declare")} War on ${esc(e.q==me?"you":nm(e.q))}!`);V=p==me?e.q:p;Q.push({k:"ban",t:p==me?"War!":e.q==me?nm(p)+" attacks you!":`${nm(p)} attacks ${nm(e.q)}`,c:"wr bn",ms:p==me?500:e.q==me?1000:800});break;
@@ -2039,6 +2051,8 @@ function news(){const n=id=>esc(K(id).name),q=G.ev;G.ev=[];for(const e of q){con
  case"vp":if(e.n)say1(`${s("get")} ${e.n} victory point${e.n==1?"":"s"}.`);break;case"out":say1(p==me?"You are out of the game.":esc(nm(p))+" is out of the game.");if(p==V){const i=G.S.p.findIndex((P,i)=>i!=me&&!P.out);if(i>=0)V=i}break;
  case"REVEALED":if(p!=me){say1(`${s("reveal")} ${n(e.id)}.`)}break;
  case"look":if(p==me&&e.ids.length)looks.push({t:e.q==me?"Top of your deck":"Top of "+nm(e.q)+"'s deck",ids:e.ids,k:e.ids.map(id=>cc(id).k)});break}}}
+// a General arriving gets the whole screen, whoever plays it
+const arrive=(e,w)=>K(e.id).type=="General"?Q.push({k:"gen",c:cc(e.id).k,p:e.p}):star(e,w);
 // a card somebody else plays, flips or uses is shown big for a moment
 function star(e,w){if((e.p!=me||!w)&&cc(e.id).k!="?"&&K(e.id).type!="Resource")Q.push({k:"star",c:cc(e.id).k,p:e.p,t:w?`${nm(e.p)} ${w} ${K(e.id).name}`:K(e.id).name+" takes effect"})}
 // ---- motion ----
@@ -2070,17 +2084,33 @@ function glide(w0,noOf){const S=G.S,now=seen(),z0=pz,done=new Set();pz=S.c.map(c
 function gone2(o,t){const g=o.e.cloneNode(true);ghost(g);g.style.cssText=`--w:${o.w}px;left:${o.x-o.w/2}px;top:${o.y-o.h/2}px;width:${o.w}px;height:${o.h}px;z-index:64;pointer-events:none`;$("tw").append(g);g.animate([{translate:"0 0",scale:1},{translate:`${t.x-o.x}px ${t.y-o.y}px`,scale:.4}],{duration:320,easing:EASE}).onfinish=()=>{g.remove();ring(t.e,"#ffd77a")}}
 async function run(){const n=rn;while(Q.length&&on&&n==rn){const q=Q.shift();
  if(q.k=="ban"){const b=$("t_ban");b.textContent=q.t;b.className=q.c;void b.offsetWidth;b.classList.add("on");await nap(q.ms)}
- else if(q.k=="star")await stage(q);else{const L=[q];while(Q[0]&&Q[0].k=="hit")L.push(Q.shift());await blows(L,n)}}}
+ else if(q.k=="star")await stage(q);else if(q.k=="gen")await enter(q);else{const L=[q];while(Q[0]&&Q[0].k=="hit")L.push(Q.shift());await blows(L,n)}}}
 async function stage(q){const s=$("t_sh"),d=BK[q.c];s.innerHTML=`<canvas width="${W}" height="${H}"></canvas><b>${esc(q.t)}</b>`;s.className="on";const c=s.firstChild,t=box(tab(q.p)||c),b=box(c);paint(c,q.c);
  c.animate([{translate:`${t.x-b.x}px ${t.y-b.y}px`,scale:.12,opacity:.3},{translate:"0 0",scale:1,opacity:1}],{duration:300,easing:EASE});await nap(isStory(d)?1700:1250);
  c.animate([{scale:1,opacity:1},{scale:isStory(d)?1.1:.5,opacity:0}],{duration:200,easing:"ease-in",fill:"forwards"});await sleep(180);s.className=""}
+const shake=n=>{if(!matchMedia("(prefers-reduced-motion:reduce)").matches)$("tw").animate([0,1,-.9,.7,-.5,.3,0].map((k,i)=>({translate:`${k*n}px ${(i%2?-.7:.6)*k*n}px`})),{duration:240+n*16})};
+// Each General has its own way in: Ono slams down in fire, Cougar dashes through, Hizu rises between banners, Jin is one silent cut,
+// Mugen tumbles in. Any other General always gets the same one of the five. The Forge's Entry line shows under the name.
+const ENT={ono_shogun_of_death:"slam",cougar_the_speed_demon:"dash",hizu_the_feudal_lord:"court",jin_the_silent_blade:"cut",mugen_the_mad_wanderer:"wild"},EK=Object.values(ENT);
+async function enter(q){const s=$("t_sh"),d=BK[q.c],e=ENT[q.c]||EK[Math.abs(hsh(q.c))%5],R=(a,b)=>a+Math.random()*(b-a),n=rn,ok=()=>on&&n==rn;
+ s.innerHTML=`<div class="gx ${e}"></div><div class="gw"><canvas width="${W}" height="${H}"></canvas></div><b class="gt">${esc(d.name)}</b>${d.narr&&d.narr.entry?`<em>${esc(d.narr.entry)}</em>`:""}`;
+ const[bg,w,t]=s.children,c=w.firstChild,A=(x,k,o)=>x.animate(k,{fill:"both",...o}),bit=(css,k,o,cl)=>{const i=document.createElement("i");i.style.cssText=css;if(cl)i.className=cl;bg.append(i);A(i,k,o)},P=(m,f)=>{for(let i=0;i<m;i++)f(i)};
+ s.style.visibility="hidden";s.className="on";await paint(c,q.c);s.style.visibility="";if(!ok())return;
+ A(bg,[{opacity:0},{opacity:1}],{duration:e=="cut"?120:260});A(t,[{opacity:0,scale:e=="slam"?1.8:1,translate:e=="dash"?"60vw 0":"0 0"},{opacity:1,scale:1,translate:"0 0"}],{duration:300,delay:e=="cut"?760:620,easing:EASE});
+ if(e=="slam"){P(26,()=>bit(`left:${R(0,100)}%;top:100%`,[{translate:"0 0",opacity:1},{translate:`${R(-50,50)}px ${-R(35,95)}vh`,opacity:0}],{duration:R(900,2200),delay:R(200,900)}));A(c,[{scale:3.2,opacity:0},{scale:1,opacity:1}],{duration:300,delay:180,easing:"cubic-bezier(.7,0,1,.6)"});await nap(480);if(ok())shake(13)}
+ else if(e=="dash"){P(20,()=>bit(`left:0;top:${R(4,92)}%;width:${R(30,75)}%`,[{translate:"-90vw 0"},{translate:"120vw 0"}],{duration:R(260,520),delay:R(0,900)}));A(c,[{translate:"-130vw 0",transform:"skewX(24deg)"},{translate:"9vw 0",transform:"skewX(-9deg)",offset:.75},{translate:"0 0",transform:"none"}],{duration:560,delay:160,easing:"ease-out"});await nap(560);if(ok())shake(6)}
+ else if(e=="court"){for(const x of["3%","78%"])bit(`left:${x}`,[{translate:"0 -105%"},{translate:"0 0"}],{duration:620,easing:EASE},"fg");P(22,()=>bit(`left:${R(0,100)}%;top:-3%`,[{translate:"0 0",rotate:"0deg"},{translate:`${R(-70,70)}px 108vh`,rotate:`${R(300,900)}deg`}],{duration:R(1700,3000),delay:R(100,900)}));A(c,[{translate:"0 50vh",opacity:0},{translate:"0 0",opacity:1}],{duration:760,delay:260,easing:EASE});await nap(760)}
+ else if(e=="cut"){const f=document.createElement("canvas");f.width=W;f.height=H;f.getContext("2d").drawImage(c,0,0);w.append(f);c.style.clipPath="polygon(0 0,100% 0,100% 32%,0 68%)";f.style.clipPath="polygon(0 68%,100% 32%,100% 100%,0 100%)";
+  bit("",[{scale:"0 1",transformOrigin:"0 50%"},{scale:"1 1",transformOrigin:"0 50%",offset:.5},{scale:"1 0",transformOrigin:"0 50%"}],{duration:420,delay:260});for(const[x,k]of[[c,1],[f,-1]])A(x,[{translate:`${46*k}px ${-22*k}px`,opacity:0},{translate:`${46*k}px ${-22*k}px`,opacity:1,offset:.3},{translate:"0 0",opacity:1}],{duration:520,delay:440,easing:"ease-in"});await nap(960);if(ok())shake(4)}
+ else{P(13,()=>{const z=R(20,120);bit(`left:${R(-5,95)}%;top:${R(0,92)}%;width:${z}px;height:${z*R(.6,1)}px`,[{scale:0},{scale:1.2,offset:.6},{scale:1}],{duration:220,delay:R(150,800)})});A(c,[{translate:"70vw -45vh",rotate:"-560deg",scale:.4},{translate:"-7vw 3vh",rotate:"14deg",scale:1.06,offset:.7},{translate:"0 0",rotate:"0deg",scale:1}],{duration:760,delay:120,easing:"ease-out"});await nap(650);if(ok())shake(7)}
+ if(ok())await nap(d.narr&&d.narr.entry?2000:1350);if(!ok())return;s.animate([{opacity:1},{opacity:0}],{duration:200});await sleep(190);if(ok())s.className=""}
 // damage: the card that deals it rushes into what it hits; anything that isn't on the field throws a bolt
 async function blows(L,n){const gap=Math.min(360,2800/L.length),was=new Set();for(const h of L){if(n!=rn)return;const s=h.src!=null&&card(h.src),t=h.id!=null?card(h.id):tab(h.p),back=was.has(h.id+">"+h.src);was.add(h.src+">"+h.id);if(!t)continue;const T=box(t);
   if(!back){const S0=s?box(s):held&&held.id==h.src?held:box($("t_st"));
    if(s&&s!=t){const z=s.style.zIndex;s.style.zIndex=65;s.animate([{translate:"0 0",scale:1},{translate:`${(S0.x-T.x)*.08}px ${(S0.y-T.y)*.08}px`,scale:1.08,offset:.25},{translate:`${(T.x-S0.x)*.8}px ${(T.y-S0.y)*.8}px`,scale:1.05,offset:.55},{translate:"0 0",scale:1}],{duration:460,easing:"ease-in-out"}).onfinish=()=>s.style.zIndex=z}
    else{const o=document.createElement("div");o.className="fxo";o.style.cssText=`left:${S0.x}px;top:${S0.y}px`;$("tw").append(o);o.animate([{translate:"0 0",scale:.6},{translate:`${T.x-S0.x}px ${T.y-S0.y}px`,scale:1.5}],{duration:240,easing:"ease-in"}).onfinish=()=>o.remove()}
    await sleep(240)}
-  t.animate([{translate:"0 0"},{translate:"5px -3px"},{translate:"-5px 3px"},{translate:"3px 2px"},{translate:"0 0"}],{duration:220});float(t,"-"+h.n);{const x=h.id==null&&t.querySelector(".hp");if(x)x.textContent=x.textContent.replace(/\d+/,v=>Math.max(0,v-h.n))}
+  if(h.n>4)shake(Math.min(12,h.n+1));t.animate([{translate:"0 0"},{translate:"5px -3px"},{translate:"-5px 3px"},{translate:"3px 2px"},{translate:"0 0"}],{duration:220});float(t,"-"+h.n);{const x=h.id==null&&t.querySelector(".hp");if(x)x.textContent=x.textContent.replace(/\d+/,v=>Math.max(0,v-h.n))}
   if(h.p==me)$("t_vg").animate([{opacity:.42},{opacity:0}],{duration:420});await sleep(back?60:Math.max(40,gap-240))}
  await sleep(300)}
 // slow pulsing arrows from every attacking card to what it attacks (its blocker once it has one)
@@ -2147,7 +2177,7 @@ function zoom(back){const el=$("t_of"),T=[...el.querySelectorAll(".tc")];$("t_op
 // the middle: what waits to resolve, what is going on, the big button
 function mid(a){const S=G.S,st=S.st.map(t=>t.id),n=st.length,wn=S.war&&(S.war.q==me?"you":nm(S.war.q)),L=[...lines.slice(-2),...(G.note?[esc(G.note)]:[])],bw=a&&a.t=="blk"?blkN():0;let t,x;
  $("t_st").innerHTML=st.map((id,i)=>{const sd=isStory(K(id));return tile([id],`left:${(sd?17:12)+i*Math.min(14,22/Math.max(1,n-1))}px;top:4px;width:40px;height:56px;transform:${sd?"rotate(90deg)":"none"}`,"")}).join("");
- if(a&&a.t=="blk"){t=nm(S.war.p)+" attacks"+(a.more?"":" for "+a.vs.filter(w=>!w.n&&!(bk[w.id]||[]).length).reduce((s,w)=>s+MME.atk(S,w.id),0));x=pb!=null?"Now tap the attacker.":a.vs.some(w=>w.o.length)?a.more?"You can add more blockers.":"Drag a unit onto an attacker to block.":"You have nothing that can block. Play a card or let it through."}
+ if(a&&a.t=="blk"){t=nm(S.war.p)+" attacks"+(a.more?"":" for "+a.vs.filter(w=>!w.n&&!(bk[w.id]||[]).length).reduce((s,w)=>s+MME.atk(S,w.id),0));x=pb!=null?"Now tap the attacker.":a.vs.some(w=>w.o.length)?a.more?"You can add more blockers.":"Drag a unit onto an attacker to block. Hold one to see who dies.":"You have nothing that can block. Play a card or let it through."}
  else if(at){t="War on "+nm(at.q);x="Add more units, or declare it."}
  else if(a&&a.q=="Respond?"){t=a.left<3?"It happens when you press Done":"Respond?";x=(S.war&&!n?`${esc(nm(S.war.p))} against ${esc(wn)}. `:L.slice(-1)+" ")+`${a.left} action${a.left==1?"":"s"} left.`}
  else{t=S.war?`${nm(S.war.p)} against ${wn}`:S.a==me?"Your turn":S.a!=null?nm(S.a)+"'s turn":"";x=L.slice(-2).join("<br>")}
@@ -2161,6 +2191,12 @@ const blkN=()=>new Set(Object.values(bk).flat()).size;
 function block(t,b){const a=mine(),w=a&&a.t=="blk"&&grpOf(t).map(i=>a.vs.find(w=>w.id==i)).filter(w=>w&&w.o.includes(b)).sort((x,y)=>(bk[x.id]||[]).length-(bk[y.id]||[]).length)[0];if(!w)return 0;if((bk[w.id]||[]).includes(b))return 1;
  const on=Object.keys(bk).filter(k=>bk[k].includes(b));if(on.length>=a.cap[b])bk[on[0]]=bk[on[0]].filter(x=>x!=b);(bk[w.id]=bk[w.id]||[]).push(b);return 1}
 const unblock=b=>{for(const k in bk)bk[k]=bk[k].filter(x=>x!=b)};
+// hold an attacker or a blocker: how that fight would end, before you commit
+const names=L=>L.map(id=>K(id).name).join(", ").replace(/, ([^,]*)$/," and $1");
+function fightOn(id){const w=G.S.war;if(!w||!w.bl||cc(id).z!="field")return 0;const bl=Object.fromEntries(w.at.map(a=>[a,[...(w.bl[a]||[]),...(bk[a]||[])]])),a=w.at.includes(id)?id:w.at.find(a=>bl[a].includes(id)),f=a!=null&&MME.fore(G.S,bl,a);if(!f)return 0;
+ $("tw").classList.add("fv");for(const i of new Set([f.a,...f.B,...f.die])){const e=card(i);if(e){e.classList.add("fo");if(f.die.includes(i))e.classList.add("die")}}
+ $("t_tx").innerHTML=`<b>${esc(names([f.a])+(f.B.length?" against "+names(f.B):""))}</b>${[f.B.length?f.die.length?esc(names(f.die))+" would die.":"Nobody would die.":"",f.hp?`${w.q==me?"You":esc(nm(w.q))} would take ${f.hp} damage.`:""].filter(Boolean).join(" ")}`;return 1}
+function fightOff(){$("tw").classList.remove("fv");$("tw").querySelectorAll(".fo").forEach(e=>e.classList.remove("fo","die"));if(G)MME.still(G.S,()=>mid(mine()))}
 const CU={};function coinU(k){if(CU[k])return CU[k];const c=document.createElement("canvas"),X0=X;c.width=c.height=48;X=c.getContext("2d");try{k=="T"?icon("tribute",2,24,44):k=="SAC"?icon("sacrifice",2,24,44):coin(24,24,44,k,null)}finally{X=X0}return CU[k]=c.toDataURL()}
 // damage and healing numbers rise from the card or the player's name
 function float(e,t,g){const b=box(e),d=document.createElement("div");d.className="tfl"+(g?" g":"");d.textContent=t;d.style.left=b.x+"px";d.style.top=b.y-14+"px";$("tw").append(d);setTimeout(()=>d.remove(),1100)}
@@ -2255,19 +2291,19 @@ function drop1(e){const d=dg,el=document.elementFromPoint(e.clientX,e.clientY),o
   else{const f=x=>d.os.find(o=>o.a==x),base=on("#t_mb"),o=base?f("res")||f("trib"):f("play")||f("res");if(o){aim=o.a=="play"?t:null;return go(o)}note(base&&a.q=="Your move"?K(d.id).type=="General"?"A General can't go in your base.":isStory(K(d.id))?"Stories can't go in your base.":"You already placed a card in your base this turn.":why(d.id))}}
  draw()}
 function note(t){const e=$("t_no");e.textContent=t;e.classList.remove("on");void e.offsetWidth;e.classList.add("on")}
-{let P=null;const T=$("tbl"),HOLD=170,end=()=>{const p=P;P=null;if(p)clearTimeout(p.t);if(p&&p.pv)shutBig();if(pop!=null)lift(null);return p};
+{let P=null;const T=$("tbl"),HOLD=170,end=()=>{const p=P;P=null;if(p)clearTimeout(p.t);if(p&&p.fv)fightOff();if(p&&p.pv)shutBig();if(pop!=null)lift(null);return p};
  // the big view opens after a short rest on a card and closes as soon as the finger moves on
- const rest=()=>{clearTimeout(P.t);P.hx=P.lx;P.hy=P.ly;if(P.k)P.t=setTimeout(()=>{if(P&&!dg){P.pv=1;big(P.v!=null?null:P.id,P.k,null,1)}},P.h?HOLD*2:HOLD)};
+ const rest=()=>{clearTimeout(P.t);P.hx=P.lx;P.hy=P.ly;if(P.k)P.t=setTimeout(()=>{if(P&&!dg){if(!P.h&&P.v==null&&P.o==null&&fightOn(P.id))return P.fv=1;P.pv=1;big(P.v!=null?null:P.id,P.k,null,1)}},P.h?HOLD*2:HOLD)};
  const slide=t=>{if(!t||+t.dataset.id===pop)return;P.id=+t.dataset.id;P.k=t.dataset.k;lift(P.id)};
  T.addEventListener("pointerdown",e=>{if(skip&&!e.target.closest("#t_ch,#t_pk,#t_big"))skip();if(P||!G||e.target.closest("button")||e.target.closest("#t_big"))return;const h=!!e.target.closest("#t_hd"),t=h?under(e.clientX):e.target.closest(".tc");P={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,by:e.clientY,h:h&&!!t,at:Date.now(),op:!!e.target.closest("#t_op"),pid:e.pointerId};
   if(t){P.v=t.dataset.v;P.id=+(t.dataset.v??t.dataset.id);P.k=t.dataset.k;P.o=t.dataset.o;P.m=t.dataset.m;if(h)lift(P.id);if(P.m==null)rest()}});
  addEventListener("pointermove",e=>{if(!P||e.pointerId!=P.pid)return;if(dg)return moveD(e);const x=e.clientX,y=e.clientY,dx=x-P.x,dy=y-P.y;
   if(Math.abs(x-P.lx)>Math.abs(y-P.ly))P.by=y;P.lx=x;P.ly=y;if(P.off)return;if(Math.hypot(dx,dy)>9)P.mv=1;
-  if(P.id!=null&&Math.hypot(x-P.hx,y-P.hy)>8){if(P.pv){P.pv=0;shutBig()}P.h?rest():clearTimeout(P.t)}
+  if(P.id!=null&&Math.hypot(x-P.hx,y-P.hy)>8){if(P.pv){P.pv=0;shutBig()}if(P.fv){P.fv=0;fightOff()}P.h?rest():clearTimeout(P.t)}
   if(P.h){if(P.by-y>36){clearTimeout(P.t);drag(P,e);if(dg)lift(null)}else slide(under(x));return}
   if(P.mv){if(P.id!=null&&P.v==null&&!P.op&&!P.tr){P.tr=1;drag(P,e)}
    if(!dg&&P.op&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){P.off=1;const S=G.S.p,n=S.length;let i=V;do i=(i+(dx<0?1:n-1))%n;while(i==me||S[i].out&&i!=V);if(i!=V){V=i;draw()}}}});
- addEventListener("pointerup",e=>{if(!P||e.pointerId!=P.pid)return;if(dg){end();return drop(e)}const p=end();if(p.mv||p.id==null||p.pv&&Date.now()-p.at>380)return;
+ addEventListener("pointerup",e=>{if(!P||e.pointerId!=P.pid)return;if(dg){end();return drop(e)}const p=end();if(p.mv||p.id==null||(p.pv||p.fv)&&Date.now()-p.at>380)return;
   if(p.m!=null)return mtap(p.id);if(p.v!=null)return big(null,p.k,[]);if(p.o!=null)return tap(+p.o);if(pb!=null&&p.op){const b=pb;pb=null;if(!block(p.id,b))note("That unit can't block this one.");return draw()}if(!p.k)return;const g=cc(p.id).z=="stack"||cc(p.id).z=="eq"?[p.id]:grpOf(p.id);big(p.id,p.k,acts(g))});
  addEventListener("pointercancel",e=>{if(!P||e.pointerId!=P.pid)return;end();if(dg)drop(e)});
  T.addEventListener("contextmenu",e=>e.preventDefault());

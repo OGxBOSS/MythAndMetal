@@ -90,4 +90,11 @@ T("Cougar",(G,S,C)=>{const a=C(0,"cougar_the_speed_demon","field");eq(MME.atk(S,
 T("Hashi",(G,S,C)=>{res(G,0,"farm",3);const k=C(0,"hashi_of_the_7","hand"),a=C(1,N,"field");play(G,k,[{q:"Choose a player",pl:1}]);eq(z(S,k,a),["field","grave"],"Hashi: 1 damage to a player's units")});
 T("Legend",(G,S,C)=>{res(G,0,"farm",5);const k=C(0,"legend","hand"),a=C(1,"t_wall","field"),g=C(1,"hizu_the_feudal_lord","field");play(G,k,[{q:"Choose a player",pl:1}]);eq([...z(S,a,g),S.p[1].prison.filter(id=>S.c[id].k=="corrupted_legend").length],["grave","field",1],"Legend: units but not Generals to the grave, Corrupted Legend in their Prison")});
 T("Leheart",(G,S,C)=>{res(G,0,"farm",4);const k=C(0,"leheart_of_the_7","hand"),a=C(1,"t_wall","field");play(G,k,[{q:"Choose a card",id:a}]);eq((S.c[a].eq||[]).map(e=>S.c[e].k),["pole_of_regret"],"Leheart hands out the Pole of Regret")});
+// ---- the preview of a fight (hold an attacker) says what the War then does ----
+T("Preview",()=>{const U=["t_inf","t_cav","t_fly","t_bow","t_cleave","t_wall","t_leech",N,"cougar_the_speed_demon","faceless_bodyguard"];let r=9,bad=0,dead=0;const R=n=>(r=(r*1103515245+12345)&0x7fffffff,(r>>8)%n);
+ for(let t=0;t<80;t++){const G=mk([],[]);go(G);const S=G.S,A=[0,1,2].map(()=>nw(G,0,U[R(U.length)],"field")),B=[0,1,2,3].map(()=>nw(G,1,U[R(U.length)],"field"));for(const id of[...A,...B])if(R(3)==0)S.c[id].arm=2;
+  mv(G,{a:"war",q:1});ans(G,A.map((_,i)=>i));let g=0;while(G.ask.t!="blk"&&g++<20)ans(G,G.ask.o.length-1);const a=G.ask,used=new Set(),x=a.vs.map(w=>{const o=w.o.filter(b=>!used.has(b));if(w.no1||!o.length||R(3)==0)return[];const b=o[R(o.length)];used.add(b);return[b]});
+  const h0=JSON.stringify(S),bl=Object.fromEntries(a.vs.map((w,i)=>[w.id,x[i]])),f=a.vs.map(w=>MME.fore(S,bl,w.id)),die=f.flatMap(q=>q.die).sort(),hp=S.p[1].hp-f.reduce((s,q)=>s+q.hp,0);if(JSON.stringify(S)!=h0)bad++;
+  ans(G,x);drive(G);const real=[...A,...B].filter(id=>S.c[id].z=="grave"||S.c[id].z=="gone"||S.c[id].z=="hand"&&!(MME.kws(S,id,"RANGED").length||S.c[id].k=="t_bow")).sort();dead+=real.length;if(JSON.stringify(real)!=JSON.stringify(die)||hp!=S.p[1].hp){bad++;if(bad<3)console.log(t,real,die,hp,S.p[1].hp,JSON.stringify(x),[...A,...B].map(i=>S.c[i].k))}}
+ eq([bad,dead>40],[0,true],"The fight preview matches 80 real Wars")});
 done();
