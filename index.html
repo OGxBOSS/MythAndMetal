@@ -926,7 +926,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
 return{V:3,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.30.1";
+const VER="0.30.2";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -1140,8 +1140,8 @@ function glyph(k,x,y,s,col){X.save();X.translate(x,y);X.fillStyle=X.strokeStyle=
  else if(k=="armor"){X.rect(-h*.5,-h*.6,h,h*1.1);X.moveTo(-h*.5,-h*.2);X.lineTo(h*.5,-h*.2);X.moveTo(-h*.5,h*.15);X.lineTo(h*.5,h*.15);X.stroke()}
  X.restore()}
 function coin(x,y,d,kind,n){if(kind.includes("/")){ // either of two materials: one coin cut diagonally
-  const h=d/2;kind.split("/").forEach((k,i,l)=>{const a=-Math.PI*.75-i*Math.PI*2/l.length;X.save();X.beginPath();X.moveTo(x,y);X.arc(x,y,d,a-Math.PI*2/l.length,a);X.closePath();X.clip();coin(x,y,d,k,null);X.restore()});
-  X.save();X.strokeStyle="#1a0c06";X.lineCap="round";X.lineWidth=d*.05;X.beginPath();kind.split("/").forEach((k,i,l)=>{const a=-Math.PI*.75-i*Math.PI*2/l.length;X.moveTo(x,y);X.lineTo(x+h*.97*Math.cos(a),y+h*.97*Math.sin(a))});X.stroke();X.restore();if(n!=null)bigNum(String(n),x,y+1,d*.78,"#fff");return}
+  const h=d/2;kind.split("/").forEach((k,i,l)=>{const a=-Math.PI/4-i*Math.PI*2/l.length;X.save();X.beginPath();X.moveTo(x,y);X.arc(x,y,d,a-Math.PI*2/l.length,a);X.closePath();X.clip();coin(x,y,d,k,null);X.restore()});
+  X.save();X.strokeStyle="#1a0c06";X.lineCap="round";X.lineWidth=d*.05;X.beginPath();kind.split("/").forEach((k,i,l)=>{const a=-Math.PI/4-i*Math.PI*2/l.length;X.moveTo(x,y);X.lineTo(x+h*.97*Math.cos(a),y+h*.97*Math.sin(a))});X.stroke();X.restore();if(n!=null)bigNum(String(n),x,y+1,d*.78,"#fff");return}
  const k=KIND[kind]||KIND.GENERIC,r=d/2;
  if(kind=="GENERIC"&&n!=null&&pic("cost_generic_"+n,x,y,d))return;
  if(!pic("cost_"+kind.toLowerCase(),x,y,d,d)){X.save();
