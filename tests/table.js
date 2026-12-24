@@ -16,6 +16,9 @@ const cards=MME.cards.concat([
  {name:"T No",type:"Story",cost:["GENERIC"],abilities:[{trigger:"PLAY",trigger_details:{who:"SELF"},conditions:null,sequence:[{type:"action",action:"NEGATE",params:{what:"STORY"}}],limit:{type:"NONE"}}]},
  {name:"T Dig",type:"Story",cost:["GENERIC"],keywords:["EXCAVATE:3"]},
  {name:"T Tick",type:"Structure",cost:[],structure_def:1,abilities:[{trigger:"USE",trigger_details:{},conditions:null,sequence:[],limit:{type:"NONE"}}]},
+ {name:"T Blend",type:"Resource",cost:[],produces:["FOOD/STEEL"]},
+ {name:"T Alloy",type:"Resource",cost:[],abilities:[{trigger:"USE",trigger_details:{ex:1},conditions:null,sequence:[{type:"choose",mode:"ONE",options:[[{type:"action",action:"GAIN_RESOURCE",params:{amount:1,resource_kind:"FOOD"},target:{base:"YOU"}}],[{type:"action",action:"GAIN_RESOURCE",params:{amount:1,resource_kind:"STEEL"},target:{base:"YOU"}}]]}],limit:{type:"NONE"}}]},
+ {name:"T Meal",type:"Story",cost:["FOOD"]},{name:"T Forge",type:"Story",cost:["STEEL"]},{name:"T Feast",type:"Story",cost:["FOOD","STEEL"]},{name:"T Jade",type:"Story",cost:["JADE"]},{name:"T Pane",type:"Story",cost:["GLASS"]},
  {name:"T Wall",type:"Unit",subtype:"Beast",cost:["GENERIC"],atk:0,def:20}]);
 const slug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,"_");
 let fails=0;const eq=(a,b,m)=>{const A=JSON.stringify(a),B=JSON.stringify(b);if(A!=B){fails++;console.log("FAIL",m,"got",A,"want",B)}else console.log("ok  ",m)};

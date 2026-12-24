@@ -48,7 +48,7 @@ label{display:block;font-size:13px;color:var(--dim)}label>*{margin-top:3px}
 .chip{min-height:34px;padding:5px 10px;border-radius:17px;font-size:14px}
 .chip.on{background:#4a3417;border-color:var(--gold);color:#fff}
 .kv{display:inline-flex;gap:4px;align-items:center}.kv input{width:90px;padding:5px 8px;font-size:15px}
-.cr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.cr input{width:60px}.cr select{width:120px}
+.cr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.cr input{width:60px}.cr select{width:120px}#prods select{width:104px}
 .ins{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.ins button{min-height:30px;padding:2px 8px;font-size:13px}
 #f_rules{background:#120d09;border:1px solid var(--ln);border-radius:7px;padding:8px 10px;min-height:80px;white-space:pre-wrap;word-break:break-word;font:500 18px/1.55 "Crimson Pro",Georgia,serif;outline:none}
 #f_rules:focus{border-color:var(--gold)}
@@ -402,15 +402,18 @@ const num=v=>Math.round(+v)||0,low=s=>String(s).trim().toLowerCase();
 const slug=n=>low(n).replace(/[^a-z0-9]+/g,"_");
 const UK=s=>String(s).trim().toUpperCase().replace("Ō","O"),RK=s=>/^(GENERIC|TRIBUTE)$/.test(s=UK(s))?"T":s;
 const story=t=>t=="Story"||t=="Event",isE=t=>t=="Equipment"||t=="Item";
+// What a step gives: a list of materials, or nothing if it isn't a plain gain. "Choose one: gain A, or gain B" is one material that is either (A/B).
+const gain=x=>{if(x.action=="GAIN_RESOURCE")return Array(num(x.params.amount)).fill(RK(x.params.resource_kind));if(x.type!="choose"||x.mode!="ONE")return;const o=x.options.map(l=>l.length==1&&l[0].action=="GAIN_RESOURCE"&&gain(l[0]));
+ if(o.every(l=>l&&l.length&&l.length==o[0].length&&l[0]!="T"))return o[0].map(()=>[...new Set(o.map(l=>l[0]))].join("/"))};
 // One card's data, read once.
 function norm(c){
  const kw={};for(const s of c.keywords||[]){const[a,b]=String(s).split(":");(kw[UK(a)]=kw[UK(a)]||[]).push(b==null||b===""?1:isNaN(+b)?b.trim():+b)}
  const s=c.subtype||"",ab=c.abilities||[],us=ab.find(a=>a.trigger=="USE"&&a.trigger_details.ex);
  const t=c.type!="Token"?c.type:/Equipment|Weapon/.test(s)?"Equipment":/Item/.test(s)?"Item":c.atk!=null?"Unit":"Story";
- let prod=(c.produces||[]).map(RK);if(t=="Resource"&&!prod.length&&us)prod=us.sequence.filter(x=>x.action=="GAIN_RESOURCE").flatMap(x=>Array(num(x.params.amount)).fill(RK(x.params.resource_kind)));
+ let prod=(c.produces||[]).map(RK);if(t=="Resource"&&!prod.length&&us)prod=us.sequence.flatMap(x=>gain(x)||[]);
  return{k:c.k||slug(c.name),n:c.name,t,sub:s.split(",").map(low).filter(Boolean),fac:c.faction,tok:!!(c.tok||c.type=="Token"),cost:(c.cost||[]).map(UK),
   atk:num(c.atk),def:num(t=="Structure"?c.structure_def:c.def),arm:num(c.armor),wb:num(c.weapon_atk_bonus),eb:num(c.equip_def_bonus),kw,prod,ab,
-  al:ab.filter(a=>a.trigger=="ALWAYS"),ex:t=="Resource"&&us?us.sequence.filter(x=>x.action!="GAIN_RESOURCE"):[]};
+  al:ab.filter(a=>a.trigger=="ALWAYS"),ex:t=="Resource"&&us?us.sequence.filter(x=>!gain(x)):[]};
 }
 const cd=(S,id)=>D[S.c[id].k];
 // ---- hidden cards (online, S.on): every phone runs the same match, but a card nobody has revealed is "?" to all of them.
@@ -490,8 +493,9 @@ function* draw(S,p){const P=S.p[p];if(hasP(S,p,"UNABLE_P","DRAW"))return;
  yield*top(S,p,1);const id=P.deck[0];take(S,id);put(S,id,p,"hand");P.dn=(P.dn||0)+1;ev(S,"CARD_DRAWN",{p,id,dn:P.dn});return id}
 const exh=(S,id)=>{const c=S.c[id];if(!c.ex){c.ex=1;ev(S,"BECOMES_EXHAUSTED",{id,p:c.p})}};
 const rdy=(S,id)=>{const c=S.c[id];if(c.ex){delete c.ex;ev(S,"BECOMES_READY",{id,p:c.p});return 1}};
-// ---- paying. A slot is a material, GLASS (any material, never Tribute) or GENERIC (anything). T is Tribute, JEWEL any material, SAC a banked sacrifice. ----
-const rank=(s,k)=>k=="SAC"?-1:k=="T"?(s=="GENERIC"?0:-1):k=="JEWEL"?2:s=="GENERIC"||s=="GLASS"?1:k==s?0:-1;
+// ---- paying. A slot is a material, GLASS (any material, never Tribute) or GENERIC (anything). T is Tribute, JEWEL any material, FOOD/STEEL either one, SAC a banked sacrifice.
+// Lower is spent first, so the ones that can pay for more are kept. ----
+const rank=(s,k)=>k=="SAC"?-1:k=="T"?(s=="GENERIC"?0:-1):k=="JEWEL"?2:s=="GENERIC"||s=="GLASS"?k.includes("/")?1.5:1:k==s?0:k.split("/").includes(s)?.5:-1;
 const sord=s=>s=="GENERIC"?2:s=="GLASS"?1:0;
 function mm(sl,ks){const of=ks.map(()=>-1);let n=0;
  const tr=(s,seen)=>{for(let j=0;j<ks.length;j++){if(seen[j]||rank(sl[s],ks[j])<0)continue;seen[j]=1;if(of[j]<0||tr(of[j],seen)){of[j]=s;return 1}}return 0};
@@ -715,7 +719,7 @@ function* act1(S,x,s){const a=s.action,p=s.params||{},me=x.p,b=(s.target||{}).ba
    case"PAY":{const u=yield*pay(S,q,Array(n).fill(p.resource_kind));did+=u?1:0;break}
    case"REFUND":{const u=(S.c[x.s].pk||[]);P.bank.push(...u);if(u.length)ev(S,"RESOURCE_GAINED",{p:q,n:u.length});did+=u.length;break}
    case"GAIN_RESOURCE":P.bank.push(...Array(n).fill(RK(p.resource_kind)));ev(S,"RESOURCE_GAINED",{p:q,n});did+=n;break;
-   case"LOSE_RESOURCE":for(let i=0;i<n;i++){const j=P.bank.findIndex(k=>k!="SAC"&&(p.resource_kind=="GENERIC"||k==RK(p.resource_kind)));if(j<0)break;P.bank.splice(j,1);did++}break;
+   case"LOSE_RESOURCE":for(let i=0;i<n;i++){const j=P.bank.findIndex(k=>k!="SAC"&&(p.resource_kind=="GENERIC"||k.split("/").includes(RK(p.resource_kind))));if(j<0)break;P.bank.splice(j,1);did++}break;
    case"GAIN_VICTORY_POINT":P.vp+=n;ev(S,"vp",{p:q,n});did+=n;break;case"LOSE_VICTORY_POINT":P.vp=Math.max(0,P.vp-n);ev(S,"vp",{p:q,n:-n});did+=n;break;
    case"CREATE_TOKEN":{const k=BN[low(p.token_name)];if(!k)break;S.n+=n;for(let i=0;i<n;i++){const L=p.location||"FIELD",id=make(S,k,L=="PRISON_THAT"?x.sp??tpOf(x):q),y=Object.assign({},x,{p:q});if(!(yield*place(S,y,id,L))){S.c[id].z="gone";break}
      if(L=="FIELD")for(const w of String(p.granted_keywords||"").split(",").map(UK).filter(Boolean)){S.fx.push({a:"GRANT_KEYWORD",ids:[id],w,v:1,p:me,d:"PERMANENT",on:1});if(w=="RUSH")delete S.c[id].ex}
@@ -921,7 +925,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
 return{V:2,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.29.0";
+const VER="0.30.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -1134,7 +1138,10 @@ function glyph(k,x,y,s,col){X.save();X.translate(x,y);X.fillStyle=X.strokeStyle=
  else if(k=="shield"){X.moveTo(0,-h*.8);X.lineTo(h*.7,-h*.5);X.lineTo(h*.55,h*.3);X.lineTo(0,h*.8);X.lineTo(-h*.55,h*.3);X.lineTo(-h*.7,-h*.5);X.closePath();X.stroke()}
  else if(k=="armor"){X.rect(-h*.5,-h*.6,h,h*1.1);X.moveTo(-h*.5,-h*.2);X.lineTo(h*.5,-h*.2);X.moveTo(-h*.5,h*.15);X.lineTo(h*.5,h*.15);X.stroke()}
  X.restore()}
-function coin(x,y,d,kind,n){const k=KIND[kind]||KIND.GENERIC,r=d/2;
+function coin(x,y,d,kind,n){if(kind.includes("/")){ // either of two materials: one coin cut diagonally
+  const h=d/2;kind.split("/").forEach((k,i,l)=>{const a=-Math.PI*.75-i*Math.PI*2/l.length;X.save();X.beginPath();X.moveTo(x,y);X.arc(x,y,d,a-Math.PI*2/l.length,a);X.closePath();X.clip();coin(x,y,d,k,null);X.restore()});
+  X.save();X.strokeStyle="#1a0c06";X.lineCap="round";X.lineWidth=d*.05;X.beginPath();kind.split("/").forEach((k,i,l)=>{const a=-Math.PI*.75-i*Math.PI*2/l.length;X.moveTo(x,y);X.lineTo(x+h*.97*Math.cos(a),y+h*.97*Math.sin(a))});X.stroke();X.restore();if(n!=null)bigNum(String(n),x,y+1,d*.78,"#fff");return}
+ const k=KIND[kind]||KIND.GENERIC,r=d/2;
  if(kind=="GENERIC"&&n!=null&&pic("cost_generic_"+n,x,y,d))return;
  if(!pic("cost_"+kind.toLowerCase(),x,y,d,d)){X.save();
  if(kind=="GLASS"){X.beginPath();X.arc(x,y,r,0,7);const g=X.createRadialGradient(x-r*.3,y-r*.35,1,x,y,r);g.addColorStop(0,"#ffffffcc");g.addColorStop(.5,"#ffffff30");g.addColorStop(1,"#b8c8d8aa");X.fillStyle=g;X.fill();X.lineWidth=d*.11;X.strokeStyle="#e9eef3";X.stroke();X.lineWidth=d*.04;X.strokeStyle="#6a7480";X.stroke()}
@@ -1200,7 +1207,7 @@ function emblem(c,cx){const V=k=>fmt(c[k]),t=c.type;
   b.forEach((h,i)=>hex(h[0],b.length>1?cx+(i-(b.length-1)/2)*80:cx+2,b.length>2&&i==2?119:b.length>1?54:77,r,h[1],h[2],h[3],V(h[4])));return}
  if(t=="Structure"){if(!pic("type_structure",cx,70,112)){X.save();X.shadowColor="#000";X.shadowBlur=8;X.fillStyle="#7a1414";X.strokeStyle="#e0c080";X.lineWidth=4;const p=new Path2D();p.moveTo(cx-36,112);p.lineTo(cx-36,34);p.lineTo(cx-24,34);p.lineTo(cx-24,22);p.lineTo(cx-8,22);p.lineTo(cx-8,34);p.lineTo(cx+8,34);p.lineTo(cx+8,22);p.lineTo(cx+24,22);p.lineTo(cx+24,34);p.lineTo(cx+36,34);p.lineTo(cx+36,112);p.closePath();X.fill(p);X.stroke(p);X.restore()}bigNum(V("structure_def"),cx,72,72);return}
  // resource: one coin per material it makes, with how many it gives
- if(t=="Resource"){const g={};(c.produces||[]).forEach(k=>g[k]=(g[k]||0)+1);const p=Object.entries(g).slice(0,3),n=p.length||1,d=n>1?96:156;(p.length?p:[["FOOD",null]]).forEach(([k,m],i)=>coin(cx+(i-(n-1)/2)*(d*.62),n>1?60+i%2*50:78,d,k,m));return}
+ if(t=="Resource"){const g={};(c.produces||[]).forEach(k=>g[k]=(g[k]||0)+1);const p=Object.entries(g).slice(0,3),n=p.length||1,d=n>1?96:156;(p.length?p:[["GENERIC",null]]).forEach(([k,m],i)=>coin(cx+(i-(n-1)/2)*(d*.62),n>1?60+i%2*50:78,d,k,m));return}
  if(t=="Story"||t=="Event"){if(t=="Event"&&pic("type_event",cx,74,125)||pic("type_story",cx,68,134))return;X.save();X.translate(cx,66);X.fillStyle="#efe2c2";X.strokeStyle="#5a3a1a";X.lineWidth=3;X.fillRect(-40,-34,80,68);X.strokeRect(-40,-34,80,68);X.fillStyle="#c9b48c";for(const y of[-34,34]){X.beginPath();X.ellipse(0,y,46,9,0,0,7);X.fill();X.stroke()}X.fillStyle="#8a1a12";X.fillRect(-26,-14,52,4);X.fillRect(-26,-2,40,4);X.fillRect(-26,10,46,4);X.restore();return}
  if(t=="Trap"){if(pic("type_trap",cx,72,126))return;X.save();X.lineWidth=14;X.strokeStyle="#0f3a24";X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.lineWidth=6;X.strokeStyle="#8fd0a8";X.setLineDash([14,8]);X.beginPath();X.arc(cx,66,40,0,7);X.stroke();X.restore()}}
 const RH={Gem:102,Gold:88,Steel:80,Stone:73};
@@ -1341,8 +1348,8 @@ function showTab(t){tab=t;$("form").querySelectorAll(".pane").forEach(p=>p.class
 const kinds=Object.keys(KIND);
 const kindOpts=kinds.map(k=>[k,k=="GENERIC"?"TRIBUTE":k]);
 const costRow=(k,n)=>`<div class="cr"><input type="number" min="1" inputmode="numeric" value="${n}" aria-label="Amount">${sel("",kindOpts,k)}<button data-x aria-label="Remove">✕</button></div>`;
-const prodRow=k=>`<div class="cr">${sel("",kinds,k)}<button data-x aria-label="Remove">✕</button></div>`;
-function readCost(){cur.cost=[];$("costs").querySelectorAll(".cr").forEach(r=>{const n=Math.max(0,Math.min(20,parseInt(r.querySelector("input").value)||0)),k=r.querySelector("select").value;for(let i=0;i<n;i++)cur.cost.push(k)});if($("prods"))cur.produces=[...$("prods").querySelectorAll("select")].map(s=>s.value)}
+const prodRow=k=>`<div class="cr">${sel("",kinds,k.split("/")[0])}or${sel("",[["","—"],...kinds],k.split("/")[1]||"")}<button data-x aria-label="Remove">✕</button></div>`;
+function readCost(){cur.cost=[];$("costs").querySelectorAll(".cr").forEach(r=>{const n=Math.max(0,Math.min(20,parseInt(r.querySelector("input").value)||0)),k=r.querySelector("select").value;for(let i=0;i<n;i++)cur.cost.push(k)});if($("prods"))cur.produces=[...$("prods").children].map(r=>[...new Set([...r.querySelectorAll("select")].map(s=>s.value).filter(Boolean))].join("/"))}
 function readSubs(){const on=[...$("subs").querySelectorAll(".on")].map(b=>b.dataset.s),o=$("f_osub").value.split(",").map(s=>s.trim()).filter(Boolean);cur.subtype=[...on,...o].join(", ")}
 function readKw(){const old=cur.keywords||[],on=new Set([...$("kws").querySelectorAll(".chip.on")].map(b=>b.dataset.k.toUpperCase()));
  const keep=old.filter(x=>!KEYW.some(k=>k.toUpperCase()==x.split(":")[0].toUpperCase()));
@@ -2099,10 +2106,10 @@ const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){}};
 const save=()=>localStorage.setItem(KEY,JSON.stringify({sig,cfg,log:G.log}));
 // a computer's deck: one material, the cards that need nothing else, copies within the limits
 function cDeck(){const all=Object.values(BC).filter(c=>lim(c)),rs=a=>a[Math.floor(Math.random()*a.length)],mats=c=>new Set((c.cost||[]).filter(k=>!/^(GENERIC|GLASS|X)$/.test(k))),res=all.filter(c=>c.type=="Resource");
- const M=rs(res.flatMap(c=>(c.produces||[]).filter(k=>k!="JEWEL"))),n={},d=[rs(all.filter(c=>c.type=="General")).k];
+ const gv=c=>(c.produces||[]).flatMap(k=>k.split("/")),M=rs(res.flatMap(c=>gv(c).filter(k=>k!="JEWEL"))),n={},d=[rs(all.filter(c=>c.type=="General")).k];
  const fill=(L,to)=>{for(let g=0;d.length<to&&g<900&&L.length;g++){const c=rs(L);if((n[c.k]||0)<lim(c)){n[c.k]=(n[c.k]||0)+1;d.push(c.k)}}};
  const ok=all.filter(c=>c.type!="General"&&c.type!="Resource"&&[...mats(c)].every(k=>k==M));
- fill(res.filter(c=>(c.produces||[]).some(k=>k==M||k=="JEWEL")),16);fill(ok.filter(c=>c.type=="Unit"),38);fill(ok,DSZ);fill(all.filter(c=>c.type!="General"),DSZ);return d}
+ fill(res.filter(c=>gv(c).some(k=>k==M||k=="JEWEL")),16);fill(ok.filter(c=>c.type=="Unit"),38);fill(ok,DSZ);fill(all.filter(c=>c.type!="General"),DSZ);return d}
 const cName=(i,n)=>n>1?"Computer "+i:"Computer";
 const deckL=()=>{const d=dCur();return[d.g,...Object.entries(d.c).flatMap(([k,v])=>Array(v).fill(k))]};
 function start(n){const L=load();me=0;

@@ -1,5 +1,5 @@
 // Rule-by-rule checks with arranged tables (node tests/rules.js).
-const{MME,cards,eq,mk,to,mv,has,war,myTurn,fight,go,done}=require("./table.js");
+const{MME,cards,eq,mk,to,mv,has,war,myTurn,fight,go,done,fresh}=require("./table.js");
 {// Payment: Glass never takes Tribute.
  const G=mk(["farm","propaganda","ono_shogun_of_death"],[]);const S=G.S,p=0;
  const [x,y]=[0,1].map(()=>to(G,p,"deadly_ninja","base",{fd:1}));to(G,p,"farm","base");to(G,p,"propaganda","hand");to(G,p,"ono_shogun_of_death","hand");
@@ -50,4 +50,10 @@ const{MME,cards,eq,mk,to,mv,has,war,myTurn,fight,go,done}=require("./table.js");
  myTurn(G,q);eq([P.deck.length,P.prison.length],[pn-1,0],"Prison shuffled in as the deck");
  for(const id of P.deck.slice()){P.deck.splice(P.deck.indexOf(id),1);P.grave.push(id);S.c[id].z="grave"}myTurn(G,1-q);
  while(G.ask&&!S.end)MME.act(G,G.ask.p,G.ask.q=="Your move"?G.ask.o.length-1:G.ask.t=="multi"?[]:G.ask.t=="blk"?G.ask.vs.map(()=>[]):0);eq([S.end&&S.end.w,P.why],[1-q,"deck"],"empty deck and Prison loses");}
+{// A resource that gives either of two materials: one at a time, never both, and plain ones are spent first.
+ const G=mk(["t_blend","t_alloy","t_blend","farm","t_meal","t_forge","t_feast","t_jade","t_pane"],[]),S=G.S,p=S.a,P=S.p[p],h=k=>to(G,p,k,"hand"),C={};for(const k of["meal","forge","feast","jade","pane"])C[k]=h("t_"+k);
+ const base=(...k)=>{for(const id of P.base.splice(0)){P.prison.push(id);S.c[id].z="prison"}P.bank=[];return k.map(k=>to(G,p,k,"base",{ex:0}))},can=()=>Object.keys(C).filter(k=>MME.pays(S,p,C[k])).join(" ");
+ base("t_blend");eq(can(),"meal forge pane","one FOOD/STEEL pays either, not both, not JADE");base("t_alloy");eq(can(),"meal forge pane","the same made with Choose one");
+ base("t_blend","t_alloy");eq(can(),"meal forge feast pane","two pay for FOOD and STEEL");const[b,f]=base("t_blend","farm");fresh(G);mv(G,{a:"play",id:C.meal});eq([!!S.c[b].ex,!!S.c[f].ex],[false,true],"the plain one is spent first");
+ eq(MME.pays(S,p,C.forge),true,"so the other still pays STEEL");mv(G,{a:"tap",id:b});eq(P.bank,["FOOD/STEEL"],"in the Bank it is still either");mv(G,{a:"play",id:C.forge});eq(P.bank,[],"then spent as STEEL");}
 done();
