@@ -48,7 +48,7 @@ label{display:block;font-size:13px;color:var(--dim)}label>*{margin-top:3px}
 .chip{min-height:34px;padding:5px 10px;border-radius:17px;font-size:14px}
 .chip.on{background:#4a3417;border-color:var(--gold);color:#fff}
 .kv{display:inline-flex;gap:4px;align-items:center}.kv input{width:90px;padding:5px 8px;font-size:15px}
-.cr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.cr input{width:60px}.cr select{width:120px}#prods select{width:104px}
+.cr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.cr input{width:60px}.cr select{width:120px}#prods select{width:104px}#prods input{width:52px}
 .ins{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.ins button{min-height:30px;padding:2px 8px;font-size:13px}
 #f_rules{background:#120d09;border:1px solid var(--ln);border-radius:7px;padding:8px 10px;min-height:80px;white-space:pre-wrap;word-break:break-word;font:500 18px/1.55 "Crimson Pro",Georgia,serif;outline:none}
 #f_rules:focus{border-color:var(--gold)}
@@ -926,7 +926,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
 return{V:3,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.30.2";
+const VER="0.31.0";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -1269,7 +1269,8 @@ function paintCard(cx,c,a,o,m,md,fbm){const X0=X,H0=HIT;X=cx;HIT=[];TBX=[];cx.ca
 // what a card you can change still needs: [editor tab, field]. Narrator lines don't count.
 function miss(c){if(ro(c))return[];const o=[],t=s=>(s||"").trim();if(!hasArt(c))o.push(["","art"]);if(!t(c.name))o.push(["card","name"]);if(!t(c.credit))o.push(["card","credit"]);if(!t(c.flavor_text))o.push(["text","flavor"]);
  for(const[k]of STATS[c.type]||[])if(/^(atk|def|structure_def)$/.test(k)&&fmt(c[k])==="")o.push(["stats",k]);
- if(t(c.rules_text)&&!(c.abilities||[]).length&&!(c.keywords||[]).length)o.push(["ab","ab"]);return o}
+ const gv=c.type=="Resource"&&(c.produces||[]).length;if(c.type=="Resource"&&!gv)o.push(["stats","prods"]);
+ if(!gv&&t(c.rules_text)&&!(c.abilities||[]).length&&!(c.keywords||[]).length)o.push(["ab","ab"]);return o}
 function msShow(){const m=miss(cur);document.querySelectorAll("#ed [data-ms]").forEach(e=>e.classList.toggle("ms",m.some(x=>x[1]==e.dataset.ms)));document.querySelectorAll("#tabs [data-t]").forEach(e=>e.classList.toggle("ms",m.some(x=>x[0]==e.dataset.t)))}
 const total=c=>(c.cost||[]).length;
 // two lists: Official cards, and Community (every player's own cards; the owner picks which may go in decks)
@@ -1326,7 +1327,7 @@ function drawForm(){const c=cur,subs=(c.subtype||"").split(",").map(s=>s.trim())
 <div class="row2">
   ${(STATS[c.type]||[]).length?`<div><h2>Stats</h2><div class="grid num">${STATS[c.type].map(([k,l])=>`<label><span data-ms="${k}">${l}</span><input type="number" inputmode="decimal" data-n="${k}" value="${c[k]==null?"":fmt(c[k])}"></label>`).join("")}</div></div>`:""}
   <div><h2>Cost</h2><div id="costs">${(()=>{const g={};(c.cost||[]).forEach(k=>g[k]=(g[k]||0)+1);return Object.entries(g).map(([k,n])=>costRow(k,n)).join("")})()}</div><button id="addc">+ Add cost</button></div>
-  ${c.type=="Resource"?`<div><h2>Produces</h2><div id="prods">${(c.produces||[]).map(k=>prodRow(k)).join("")}</div><button id="addp">+ Add supply</button></div>`:""}</div></div>
+  <div><h2 data-ms="prods">Resources it gives</h2>${c.type=="Resource"?`<div class="note">Pick a second one after "or" and it gives either one.<br>Add another row and it gives that too.</div><div id="prods">${Object.entries((c.produces||[]).reduce((g,k)=>(g[k]=(g[k]||0)+1,g),{})).map(([k,n])=>prodRow(k,n)).join("")}</div><button id="addp">+ Add a resource</button>`:`<div class="note">Only for Resource cards. To use it, set Type to Resource in the Card tab.</div>`}</div></div></div>
  <div class="pane" data-p="text">
   <h2>Rules text</h2><div class="note">Tap a circled word to turn its underline off or on.<br>Tap a code to put it in at the cursor: keywords and icons.</div>
   <div class="ins" id="ins">${INS.map(s=>`<button data-i="${esc(s)}"${s=="↵"?' aria-label="New line"':""}>${/^#tribute/.test(s)?`<img src="${icoURL(parse(s)[0].i)}" alt="${s}">`:esc(s)}</button>`).join("")}</div>
@@ -1349,8 +1350,8 @@ function showTab(t){tab=t;$("form").querySelectorAll(".pane").forEach(p=>p.class
 const kinds=Object.keys(KIND);
 const kindOpts=kinds.map(k=>[k,k=="GENERIC"?"TRIBUTE":k]);
 const costRow=(k,n)=>`<div class="cr"><input type="number" min="1" inputmode="numeric" value="${n}" aria-label="Amount">${sel("",kindOpts,k)}<button data-x aria-label="Remove">✕</button></div>`;
-const prodRow=k=>`<div class="cr">${sel("",kinds,k.split("/")[0])}or${sel("",[["","—"],...kinds],k.split("/")[1]||"")}<button data-x aria-label="Remove">✕</button></div>`;
-function readCost(){cur.cost=[];$("costs").querySelectorAll(".cr").forEach(r=>{const n=Math.max(0,Math.min(20,parseInt(r.querySelector("input").value)||0)),k=r.querySelector("select").value;for(let i=0;i<n;i++)cur.cost.push(k)});if($("prods"))cur.produces=[...$("prods").children].map(r=>[...new Set([...r.querySelectorAll("select")].map(s=>s.value).filter(Boolean))].join("/"))}
+const prodRow=(k,n)=>`<div class="cr"><input type="number" min="1" inputmode="numeric" value="${n}" aria-label="How many">${sel("",kinds,k.split("/")[0])}or${sel("",[["","—"],...kinds],k.split("/")[1]||"")}<button data-x aria-label="Remove">✕</button></div>`;
+function readCost(){cur.cost=[];$("costs").querySelectorAll(".cr").forEach(r=>{const n=Math.max(0,Math.min(20,parseInt(r.querySelector("input").value)||0)),k=r.querySelector("select").value;for(let i=0;i<n;i++)cur.cost.push(k)});if($("prods"))cur.produces=[...$("prods").children].flatMap(r=>Array(Math.max(1,Math.min(20,parseInt(r.querySelector("input").value)||1))).fill([...new Set([...r.querySelectorAll("select")].map(s=>s.value).filter(Boolean))].join("/")))}
 function readSubs(){const on=[...$("subs").querySelectorAll(".on")].map(b=>b.dataset.s),o=$("f_osub").value.split(",").map(s=>s.trim()).filter(Boolean);cur.subtype=[...on,...o].join(", ")}
 function readKw(){const old=cur.keywords||[],on=new Set([...$("kws").querySelectorAll(".chip.on")].map(b=>b.dataset.k.toUpperCase()));
  const keep=old.filter(x=>!KEYW.some(k=>k.toUpperCase()==x.split(":")[0].toUpperCase()));
@@ -1373,7 +1374,7 @@ $("form").addEventListener("click",e=>{const u=e.target.closest(".uw");if(u){con
  else if(b.dataset.k!==undefined){b.classList.toggle("on");readKw();changed(true)}
  else if(b.dataset.i!==undefined)rIns(b.dataset.i=="↵"?"\n":b.dataset.i)
  else if(b.id=="addc"){$("costs").insertAdjacentHTML("beforeend",costRow("GENERIC",1));readCost();changed()}
- else if(b.id=="addp"){$("prods").insertAdjacentHTML("beforeend",prodRow("FOOD"));readCost();changed()}
+ else if(b.id=="addp"){$("prods").insertAdjacentHTML("beforeend",prodRow("FOOD",1));readCost();changed()}
  else if(b.dataset.rp){setRp((cur.rp??100)+ +b.dataset.rp);$("f_rp").value=cur.rp}
  else if(b.dataset.nc){cur.ncol=b.dataset.nc;changed(true)}
  else if(b.dataset.up){const f=$("afile");f.dataset.k=b.dataset.up;f.click()}
