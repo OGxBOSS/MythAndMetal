@@ -881,7 +881,7 @@ return{start,startN,fore,priv,feed,ok,act,hash,atk,def,arm,kws,still,canAtk,card
 /*}MME*/
 /*MNT{*/
 // An online match on one phone. All phones answer the same list of steps in order; io.send(n, slot, answer, extra) delivers an
-// answer to everyone, recv() takes them in. io.luck(p): does this phone supply the luck for seat p's deck? my: my: the seats whose cards this phone keeps (mine; the host also the computers').
+// answer to everyone, recv() takes them in. sec: a list, one {card: [name, salt]} per seat. io.luck(p): does this phone supply the luck for seat p's deck? my: my: the seats whose cards this phone keeps (mine; the host also the computers').
 // sec: {card: [name, salt]}, only for those seats. Everyone else only ever gets seals (hashes) until a card is revealed.
 const MNT=(()=>{
 // SHA-256
@@ -897,15 +897,16 @@ const mix=a=>{const r=crypto.getRandomValues(new Uint32Array(a.length));for(let 
 const pack=(deck,p)=>{const sec={};mix(deck.slice(1)).forEach((k,i)=>sec[p*50+1+i]=[k,salt()]);return sec};
 const slot=a=>(a.any?"a":"p")+a.p;
 // A: the answers so far ({step: {slot: answer}}). Never answer before they are all in: join again after a gap or a refused answer.
-function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A||{},T:{},me,sec,my,qs:[],bad:0,saw:io.saw||{}};
+function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A||{},T:{},me,sec:{},my,qs:[],bad:0,saw:io.saw||{}},K={};
+ // K: every [name, salt] this phone was ever told, by its seal. M.sec: the ones that still match a card's seal now, so a card that was shuffled since can't be mixed up.
+ const learn=s=>{for(const x of Object.values(s))K[seal(x)]=x},know=()=>{M.sec={};for(const id in M.G.com){const x=K[M.G.com[id]];if(x)M.sec[id]=x}};sec.forEach(learn);know();
  const L=()=>M.G.ask?M.G.ask.m||[M.G.ask]:[];
  // the first answer to a step counts
  M.recv=(n,s,x)=>{if(n<M.n)return;const o=M.A[n]=M.A[n]||{};if(o[s])return;o[s]=x;M.pump()};
  M.pump=()=>{for(let a;(a=L()).length&&!M.bad;){const o=M.A[M.n]||{};if(!a.every(q=>o[slot(q)]))break;
   // somebody's cards are shown to this phone: get them first
-  if(a[0].t=="show"&&a[0].to==me&&o[slot(a[0])].v){const w=M.saw[M.n];if(!w){const n=M.n;if(M.wait!=n){M.wait=n;io.shown(n).then(s=>{M.saw[n]=s||{};M.wait=-1;M.pump()})}return}Object.assign(M.sec,w)}
-  if(a[0].t=="seal"&&!my.includes(a[0].p))for(const id of a[0].ids)delete M.sec[id];
-  const X=a.map(q=>o[slot(q)]);if(!MME.feed(M.G,X,seal)){M.bad=1;break}delete M.A[M.n];M.n++;M.T={};M.qs=[];io.fed(X,a)}M.work()};
+  if(a[0].t=="show"&&a[0].to==me&&o[slot(a[0])].v){const w=M.saw[M.n];if(!w){const n=M.n;if(M.wait!=n){M.wait=n;io.shown(n).then(s=>{M.saw[n]=s||{};M.wait=-1;M.pump()})}return}learn(w);know()}
+  const X=a.map(q=>o[slot(q)]);if(!MME.feed(M.G,X,seal)){M.bad=1;break}if(a.some(q=>q.t=="seal"))know();delete M.A[M.n];M.n++;M.T={};M.qs=[];io.fed(X,a)}M.work()};
  const send=(i,x,ex)=>{const t=M.T[i];if(t.done)return;t.done=1;t.ask=null;io.send(M.n,slot(t.q),x,ex)},rv=ids=>ids.filter(id=>M.G.S.c[id].k=="?"&&M.sec[id]).map(id=>[id,...M.sec[id]]);
  // Starts whatever this phone has to answer; what needs a person (or the computer) ends up in M.qs as {i, p, ask}.
  M.work=()=>{const as=q=>q.any?io.luck(q.p):M.my.includes(q.p),n=M.n;L().forEach((q,i)=>{if(n==M.n&&!M.T[i]&&!((M.A[M.n]||{})[slot(q)])&&as(q))go(i,q)});M.qs=Object.entries(M.T).filter(([,t])=>t.ask).map(([i,t])=>({i:+i,p:t.q.p,ask:t.ask}))};
@@ -913,7 +914,7 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
   case"sub":t.it=q.g();return sub(i);
   case"rnd":return send(i,{v:crypto.getRandomValues(new Uint32Array(1))[0]|0});
   case"open":return send(i,{v:1,r:rv(q.ids)});
-  case"seal":{const v=q.ids.map(id=>{const c=M.G.S.c[id];return c.k=="?"?M.sec[id]&&M.sec[id][0]:(c.tok?"*":"")+c.k});if(v.some(k=>!k))return send(i,{v:0});mix(v);const s={};q.ids.forEach((id,j)=>s[id]=[v[j],salt()]);Object.assign(M.sec,s);return send(i,{v:q.ids.map(id=>seal(s[id]))},{sec:s,p:q.p})}
+  case"seal":{const v=q.ids.map(id=>{const c=M.G.S.c[id];return c.k=="?"?M.sec[id]&&M.sec[id][0]:(c.tok?"*":"")+c.k});if(v.some(k=>!k))return send(i,{v:0});mix(v);const s={};q.ids.forEach((id,j)=>s[id]=[v[j],salt()]);learn(s);return send(i,{v:q.ids.map(id=>seal(s[id]))},{sec:s,p:q.p})}
   case"show":return send(i,{v:1},{to:q.to,show:Object.fromEntries(q.ids.map(id=>[id,M.sec[id]||[M.G.S.c[id].k,""]]))});
   default:t.ask=q}}
  function sub(i,x){const t=M.T[i],r=MME.priv(M.G,M.sec,()=>MME.still(M.G.S,()=>t.it.next(x)));if(!r.done){t.ask=r.value;return}send(i,{v:r.value??null,r:t.q.rev?rv(t.q.rev(r.value)):[]})}
@@ -922,10 +923,10 @@ function join(cards,cfg,me,my,sec,io,A){const M={G:MME.startN(cards,cfg),n:0,A:A
  M.ask=(i,f)=>MME.priv(M.G,Object.fromEntries(Object.entries(M.sec).filter(([id])=>M.G.S.c[id]&&M.G.S.c[id].p==M.T[i].q.p)),()=>f(M.G.S,M.T[i].ask));
  M.pump();return M}
 // V: the rules version. Raise it whenever an engine change could make an old match play out differently.
-return{V:2,join,pack,seal,sha,slot}})();
+return{V:3,join,pack,seal,sha,slot}})();
 /*}MNT*/
 {
-const VER="0.30.0";
+const VER="0.30.1";
 // ---------- data tables ----------
 const TYPES=["Unit","General","Resource","Trap","Story","Event","Equipment","Vehicle","Structure","Item"];
 const RAR=[["","None"],["Stone","Stone (6)"],["Steel","Steel (3)"],["Gold","Gold (2)"],["Gem","Gem (1)"]];
@@ -2026,7 +2027,7 @@ async function begin(g,p){const t=tid;if(P.v!=MNT.V)return lost("The game was up
  const nk=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[+k.slice(1),v])),pl=Array.from({length:P.s},(_,i)=>P.p["p"+i]||P.go.c["p"+i]);
  view=0;ev=[];const io={luck,saw:Object.fromEntries(Object.entries(pv).map(([k,v])=>[+k.slice(1),nk(v)])),shown:n=>db("GET",`t/${t}/pv/${uid()}/s${n}`).then(nk),
   send:(n,s,x,ex)=>say(g,n,s,x,ex),fed:()=>{if(M&&g==gen)later()}};
- const m=MNT.join(cards,{seed:P.go.seed,pl:pl.map(x=>({n:x.n,g:x.g,com:x.com}))},p,my,Object.assign({},...S.map(nk)),io,answers());if(g!=gen)return;
+ const m=MNT.join(cards,{seed:P.go.seed,pl:pl.map(x=>({n:x.n,g:x.g,com:x.com}))},p,my,S.map(nk),io,answers());if(g!=gen)return;
  m.G.ev=[];M=m;for(const[n,o]of Object.entries(P.log||{}))for(const[s,x]of Object.entries(o))M.recv(+n.slice(1),s,JSON.parse(x.j));later()}
 // one answer goes to the table; whoever writes first counts
 async function say(g,n,s,x,ex){const u={[`pub/log/s${n}/${s}`]:{u:uid(),j:JSON.stringify(x)}};if(ex&&ex.sec)for(const[id,v]of Object.entries(ex.sec))u[`sec/p${ex.p}/c${id}`]=v;
